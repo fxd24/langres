@@ -202,6 +202,22 @@ rounds per PR.
 - **C13. `main`'s README never describes a command PyPI does not have.** The new opening merges directly before the release, not weeks earlier.
 - **C14. Order inside workstream B:** benchmark loader and scorer, then assignment replay, then prompt equality, then the remaining tables. The last two may stop at "mismatch explained".
 <!-- /autoplan-accepted:ceo -->
+
+<!-- autoplan-accepted:dx -->
+- **E1. The README's first run works from an empty folder.** The README gives a small CSV to paste into `customers.csv`, the command, the printed summary and the output rows, including one duplicate and one unmatched row. The gate runs those literal blocks in an empty folder, with the `langres` program of the environment under test, and compares the output file. This replaces the "committed sample CSV" in A2, C4 and C5. The README states that Python 3.12 or newer is needed. Target: under 2 minutes from `pip install` to reading the result; one person other than the author of the page tries it once before the release.
+- **E2. What each release contains, by D4.** With (a): 0.4.0 is PR 2, C12, E3, E9, E10 and A5, and keeps the current README opening with E3's limits beside it; 0.5.0 is PRs 1, 4 and 5 and its own A5. Goal 1 is then met by 0.5.0. With (b): the table above holds. PR 3 is independent either way. If C1 fails, the A1 prototype stays on its branch and only the measurements are merged.
+- **E3. The free path's limits stand beside the first example.** Wherever the README opens with `FuzzyString`, the next lines give the measured record limit and the over-merging result, and show how to look at the largest cluster.
+- **E4. The command's options are fixed before coding.** `langres dedupe INPUT.csv --out OUTPUT.csv`, with `--out` required. `--columns name,city` is the comma-separated list of columns to compare; without it, all columns except the id are compared, and the summary lists them. `--threshold` takes 0 to 1 and the help shows the default. `--id-column NAME`. `--max-token-records N` overrides the cap. `--delimiter` and `--encoding` default to comma and UTF-8, with or without a byte-order mark. `--log FILE` writes the same judgement log as Python's `log=`. `--force` replaces an existing output. No prompts. Row numbers mean the row a spreadsheet shows, with the header as row 1, in ids, errors and docs.
+- **E5. No option can damage the input.** The command refuses when input, `--out` and `--log` are the same file, also through a link and also with `--force`. Output goes to a temporary file in the same folder and is renamed at the end, so an error or Ctrl-C leaves no partial output.
+- **E6. Errors follow one contract.** Errors and warnings go to stderr as `error[code]: what happened. Fix: what to do.` Usage and input errors exit 2, runtime failures exit 1, and a C4 warning alone exits 0. Codes are stable and listed in the CSV tutorial. Messages name rows and columns, never cell values or ids, and list at most ten rows. Specified cases: missing, unreadable, empty or header-only file; wrong encoding (names `--encoding`); one column that contains semicolons or tabs (names `--delimiter`); uneven rows; missing or duplicate ids (names `--id-column`); `cluster_id` already present (says to rename or remove it); unknown column; threshold out of range; output exists (names `--force`); failed write (says that no output was written). An unexpected failure prints the exception, the langres and Python versions, and that no output was written; `--verbose` prints the full trace. Tests cover each case.
+- **E7. Large files do not fail silently.** The number of candidate pairs is printed before scoring. Above the largest size tested, the command warns, gives the measured time and memory, and names `--max-token-records`. Records with no usable token are counted and their rows listed, up to ten.
+- **E8. Command and Python agree, or the docs say where they differ.** `TokenFuzzyString` takes the same arguments as `FuzzyString` plus `max_token_records`. The Python example says that `.dedupe()` leaves out unmatched records and shows how to get them. README and both docstrings say which free class to use, in one table. `langres --help` starts with `dedupe` instead of describing review tooling only. After "accuracy: not measured" the summary says what to do next: look at the largest clusters, then calibrate with labels.
+- **E9. Upgrade notes cover every removed public name.** Comparing `__all__` in 0.3.0 and `main` gives 44 names gone from `langres` and `langres.core`, not only `link` and `dedupe`. The notes map each to its replacement, plus renamed result fields and moved modules. They open with `LANGRES_OFFLINE`: 0.3.0 reads it, 0.4 ignores it without a message, and only the choice of architecture now decides whether money can be spent. `langres.link`, `langres.dedupe` and the 42 others raise an error that names the replacement; this adds a message, not a working alias. The before/after example is run by the gate. The notes say how to stay on 0.3.0.
+- **E10. The release gate checks identity, and a failure after upload has a plan.** Tag, package metadata and `langres --version` must agree; PyPI's 0.3.0 reports itself as 0.2.0. If the check after upload fails: retry for up to 15 minutes for the index to update, then yank the version, fix, and publish the next patch number. The weekly check updates one open issue instead of adding a new one. `make publish`, which uploads without any check, is changed to point to the workflow.
+- **E11. README and PyPI switch together.** The new opening is prepared on the release branch. With D3, the candidate is published and checked from that branch, and the branch merges to `main` only with the final release. This completes C13.
+- **E12. One tested walkthrough in the docs.** `docs/GETTING_STARTED.md` and `docs/TUTORIAL_YOUR_OWN_CSV.md` start with the README's first run; the research path follows. The tutorial joins the gate's document list, stops sending people who outgrow `FuzzyString` straight to the paid model, and labels pandas as an extra install. Under D4(a) this lands with 0.5.0, and 0.4.0 changes only the wrong statements.
+- **E13. The reproduction cannot claim a match it did not check.** B1 reports each value as `verified`, `mismatch` or `skipped`, and exits non-zero on any unexplained mismatch. Prompt equality is part of that status, unlike in the Peeters script, which prints it but passes on F1 alone. A mismatch shows the row number and hashes, not a text difference (C8). A failed download is retried up to three times; a checksum mismatch shows both hashes, keeps nothing and is not retried. A short section in `docs/BENCHMARKS.md` gives the install, download, run and expected result.
+<!-- /autoplan-accepted:dx -->
 ## Review record
 
 <!-- autoplan-baseline-edits:ceo {"sourceSha256":"ca87197608527e65dbcafc9dda6c0522160bb98708f9feb8430692c5f322523d","replacements":[{"oldText":"- `FuzzyString` keeps `AllPairsBlocker` as its default below a record count, or\n  takes `blocker=`. **Decision D1.**\n","newText":"- A new architecture, `TokenFuzzyString`, uses it. `FuzzyString` is unchanged.\n  **Decision D1.**\n"},{"oldText":"David's Mac, with BCubed F1 within 0.01 of all-pairs on a subset where all-pairs\nis feasible. Recall per benchmark is published, including bad results.","newText":"David's Mac, and the cluster-quality test in C1 passes. Recall per benchmark is\npublished, including bad results."},{"oldText":"  **\"accuracy: not measured\"** unless labels were supplied.","newText":"  always **\"accuracy: not measured\"** (the command takes no labels in 0.4)."},{"oldText":"  `FuzzyString`, then the LLM architecture.","newText":"  `TokenFuzzyString`, then the LLM architecture."},{"oldText":"**D1. How `FuzzyString` should handle larger inputs**","newText":"**D1. How the free path should handle larger inputs**"},{"oldText":"| (a) Switch to `TokenBlocker` above a record count, and say so in the result **(recommended)** | Works out of the box; small inputs are unchanged | Behaviour changes at a boundary | Low |","newText":"| (a) `FuzzyString` switches to `TokenBlocker` above a record count, and says so in the result | Works out of the box; small inputs are unchanged | Behaviour changes at a boundary; contradicts the class's documented rule | Low |"},{"oldText":"| (c) Only when asked for | No surprises | The default still fails on real CSVs | None |","newText":"| (c) Only when asked for | No surprises | The default still fails on real CSVs | None |\n| (d) New `TokenFuzzyString`, used by the command and the README **(recommended)** | Own measured defaults; follows the rule that a new topology is a new class | Two free classes to explain; `FuzzyString` keeps its weak default | Low |"},{"oldText":"first avoids fixing an API before the benchmark has shown what it needs.\n","newText":"first avoids fixing an API before the benchmark has shown what it needs.\n\n**D3. Publish a release candidate first?** With `0.4.0rc1`, the PyPI check in A4\nruns on a real upload before the final version number is spent, and plain\n`pip install langres` keeps giving 0.3.0 meanwhile. It adds one publish step to\nA5. Without it, A5 is unchanged.\n\n**D4. One release or two?**\n\n| Option | Benefit | Risk | Undo cost |\n|---|---|---|---|\n| (a) Two releases **(recommended)**: 0.4.0 makes today's README work on PyPI, with the A4 gate, upgrade notes and honest limits; 0.5.0 adds `TokenFuzzyString` and `langres dedupe` | The confirmed failure is fixed without waiting for a tuning study that may fail | `FuzzyString`'s weak default ships once more, with a warning; two releases to run | Low |\n| (b) One release, as first agreed | One announcement, and the front page is right the first time | The broken README stays up until the study passes; if it fails, C11's fallback applies | Low |\n\n**D5. Who is the first real user?** Neither workstream shows that anyone wants\nthis. Recommended: name one recurring file (for example, a monthly supplier\nlist) and, before the `assign` rework, compare incorrect links, missed links and\nmanual fixes against a plain normalized-key match. It needs a file from David.\nWithout one, the work is steered by benchmarks alone.\n"},{"oldText":"| 1 | A1 blocker and measurements | none |\n| 2 | A4 release gates | none |","newText":"| 1 | A1 with C1, C2, C3 and C7: measurements first, then blocker and architecture | none |\n| 2 | A4 release gates with C6 | none |"},{"oldText":"| 4 | A2 CLI | 1 |\n| 5 | A3 docs | 4 |","newText":"| 4 | A2 CLI with C4 and C9 | 1 |\n| 5 | A3 docs with C5; merges directly before the release (C13) | 2, 4 |"}]} -->
@@ -343,3 +359,113 @@ REALITY: pr-count pass six PRs, no ship policy file; README and command stay in 
 **Approval readiness: PASS** for C1 to C14 under /autoplan's auto-decisions; D1 to D5 wait for David.
 
 **Summary:** selective expansion; 10 native and 5 outside findings; 2 scope proposals, 0 accepted; 5 decisions open.
+
+### Phase 2: Design review
+
+Phase 2 skipped — no UI scope detected.
+
+### Phase 2.5: Developer experience review
+
+<!-- autoplan-accepted:dx -->
+- **E1. The README's first run works from an empty folder.** The README gives a small CSV to paste into `customers.csv`, the command, the printed summary and the output rows, including one duplicate and one unmatched row. The gate runs those literal blocks in an empty folder, with the `langres` program of the environment under test, and compares the output file. This replaces the "committed sample CSV" in A2, C4 and C5. The README states that Python 3.12 or newer is needed. Target: under 2 minutes from `pip install` to reading the result; one person other than the author of the page tries it once before the release.
+- **E2. What each release contains, by D4.** With (a): 0.4.0 is PR 2, C12, E3, E9, E10 and A5, and keeps the current README opening with E3's limits beside it; 0.5.0 is PRs 1, 4 and 5 and its own A5. Goal 1 is then met by 0.5.0. With (b): the table above holds. PR 3 is independent either way. If C1 fails, the A1 prototype stays on its branch and only the measurements are merged.
+- **E3. The free path's limits stand beside the first example.** Wherever the README opens with `FuzzyString`, the next lines give the measured record limit and the over-merging result, and show how to look at the largest cluster.
+- **E4. The command's options are fixed before coding.** `langres dedupe INPUT.csv --out OUTPUT.csv`, with `--out` required. `--columns name,city` is the comma-separated list of columns to compare; without it, all columns except the id are compared, and the summary lists them. `--threshold` takes 0 to 1 and the help shows the default. `--id-column NAME`. `--max-token-records N` overrides the cap. `--delimiter` and `--encoding` default to comma and UTF-8, with or without a byte-order mark. `--log FILE` writes the same judgement log as Python's `log=`. `--force` replaces an existing output. No prompts. Row numbers mean the row a spreadsheet shows, with the header as row 1, in ids, errors and docs.
+- **E5. No option can damage the input.** The command refuses when input, `--out` and `--log` are the same file, also through a link and also with `--force`. Output goes to a temporary file in the same folder and is renamed at the end, so an error or Ctrl-C leaves no partial output.
+- **E6. Errors follow one contract.** Errors and warnings go to stderr as `error[code]: what happened. Fix: what to do.` Usage and input errors exit 2, runtime failures exit 1, and a C4 warning alone exits 0. Codes are stable and listed in the CSV tutorial. Messages name rows and columns, never cell values or ids, and list at most ten rows. Specified cases: missing, unreadable, empty or header-only file; wrong encoding (names `--encoding`); one column that contains semicolons or tabs (names `--delimiter`); uneven rows; missing or duplicate ids (names `--id-column`); `cluster_id` already present (says to rename or remove it); unknown column; threshold out of range; output exists (names `--force`); failed write (says that no output was written). An unexpected failure prints the exception, the langres and Python versions, and that no output was written; `--verbose` prints the full trace. Tests cover each case.
+- **E7. Large files do not fail silently.** The number of candidate pairs is printed before scoring. Above the largest size tested, the command warns, gives the measured time and memory, and names `--max-token-records`. Records with no usable token are counted and their rows listed, up to ten.
+- **E8. Command and Python agree, or the docs say where they differ.** `TokenFuzzyString` takes the same arguments as `FuzzyString` plus `max_token_records`. The Python example says that `.dedupe()` leaves out unmatched records and shows how to get them. README and both docstrings say which free class to use, in one table. `langres --help` starts with `dedupe` instead of describing review tooling only. After "accuracy: not measured" the summary says what to do next: look at the largest clusters, then calibrate with labels.
+- **E9. Upgrade notes cover every removed public name.** Comparing `__all__` in 0.3.0 and `main` gives 44 names gone from `langres` and `langres.core`, not only `link` and `dedupe`. The notes map each to its replacement, plus renamed result fields and moved modules. They open with `LANGRES_OFFLINE`: 0.3.0 reads it, 0.4 ignores it without a message, and only the choice of architecture now decides whether money can be spent. `langres.link`, `langres.dedupe` and the 42 others raise an error that names the replacement; this adds a message, not a working alias. The before/after example is run by the gate. The notes say how to stay on 0.3.0.
+- **E10. The release gate checks identity, and a failure after upload has a plan.** Tag, package metadata and `langres --version` must agree; PyPI's 0.3.0 reports itself as 0.2.0. If the check after upload fails: retry for up to 15 minutes for the index to update, then yank the version, fix, and publish the next patch number. The weekly check updates one open issue instead of adding a new one. `make publish`, which uploads without any check, is changed to point to the workflow.
+- **E11. README and PyPI switch together.** The new opening is prepared on the release branch. With D3, the candidate is published and checked from that branch, and the branch merges to `main` only with the final release. This completes C13.
+- **E12. One tested walkthrough in the docs.** `docs/GETTING_STARTED.md` and `docs/TUTORIAL_YOUR_OWN_CSV.md` start with the README's first run; the research path follows. The tutorial joins the gate's document list, stops sending people who outgrow `FuzzyString` straight to the paid model, and labels pandas as an extra install. Under D4(a) this lands with 0.5.0, and 0.4.0 changes only the wrong statements.
+- **E13. The reproduction cannot claim a match it did not check.** B1 reports each value as `verified`, `mismatch` or `skipped`, and exits non-zero on any unexplained mismatch. Prompt equality is part of that status, unlike in the Peeters script, which prints it but passes on F1 alone. A mismatch shows the row number and hashes, not a text difference (C8). A failed download is retried up to three times; a checksum mismatch shows both hashes, keeps nothing and is not retried. A short section in `docs/BENCHMARKS.md` gives the install, download, run and expected result.
+<!-- /autoplan-accepted:dx -->
+
+**Product type:** command-line tool plus Python library. **Mode:** DX polish.
+
+**Persona (inferred, not confirmed by David).** A Python-literate data or backend engineer with a CSV of customers or suppliers holding duplicates. They compare two or three tools in one sitting, copy from the README, give up after about five minutes, and expect no key or cost. Second reader: a coding agent running the command unattended.
+
+**Empathy narrative.** "PyPI says langres finds records for the same entity. I run `pip install langres`; it takes seconds. The README opens with resources, operations and recipes, which I skip. I paste the first example and get `No module named 'langres.architectures'`. I check the version: `0.2.0`, though pip installed 0.3.0. Is the README wrong, or my install? I try `langres dedupe customers.csv`: invalid choice. The help says 'Human review tooling for the langres flywheel'. I had duplicates to find, not a flywheel. I open Getting Started; its first command needs a git checkout. Four minutes in I have no result and three other tabs open." Install, import error, version and help text were observed on 2026-12-21; the feelings are predicted.
+
+**Benchmark** (clock: from install to reading a result on one's own CSV)
+
+| Tool | First run | Time | Choice | Source |
+|---|---|---|---|---|
+| langres 0.3.0 | example fails | never | Python only | observed; cold `uv` install 1.2 s, 45 MB |
+| langres, this plan | install, one command | about 2 min, estimated | accuracy shown as not measured | plan |
+| GoldenMatch | install, `goldenmatch dedupe customers.csv` | not measured | configures itself; about 50 options | its README and `cli/dedupe.py` |
+| csvdedupe | field names, then label pairs | not measured | asks for training; adds a `Cluster ID` column | [docs](https://csvdedupe.readthedocs.io/en/latest/) |
+| Splink | settings, blocking, estimation, predict, cluster | not measured | a model you specify; explains its scores | [docs](https://moj-analytical-services.github.io/splink/getting_started.html) |
+
+**Time to first result:** today none; target under 2 minutes. **Moment that convinces:** the user's own file comes back with `cluster_id`, and the summary admits what it does not know. Delivered by the README command.
+
+**Journey**
+
+| Stage | Does | Friction | Status |
+|---|---|---|---|
+| Discover | reads README | vocabulary before use | fixed, A3 |
+| Install | `pip install langres` | Python 3.12 unstated; wrong version printed | fixed, E1, E10 |
+| Hello world | runs first example | import error; no sample file | fixed, A4, E1 |
+| Real usage | own CSV | giant clusters, Excel files, slow | fixed, C1 to C4, E4 to E7 |
+| Debug | reads an error | errors on stdout, no codes | fixed, E6 |
+| Upgrade | 0.3 to 0.4 | 44 names gone, one spend guard ignored | fixed, E9 |
+
+**First-time report.** T+0:00 install works. T+0:30 example fails (A4). T+1:00 version looks wrong (E10). T+2:00 `langres dedupe` unknown (A2). T+3:00 Getting Started wants a checkout (E12). T+4:00 gave up.
+
+**Outside and native voices (DX)**
+
+| Dimension | Claude | Codex | Consensus |
+|---|---|---|---|
+| Getting started under 5 min? | not as written; no sample file | plausible, unproven; no sample file | CONFIRMED concern, E1 |
+| Names guessable? | options undefined | options undefined | CONFIRMED concern, E4 |
+| Errors actionable? | no contract, 6/10 cap | no contract | CONFIRMED concern, E6 |
+| Docs findable and complete? | tutorial goes stale | starts with research | CONFIRMED concern, E12 |
+| Upgrade safe? | bare error | matrix too thin | CONFIRMED concern, E9 |
+| Environment friction-free? | not judged directly | two publishing paths | one voice only, E10 |
+
+Severity disagreement: Codex rated three findings critical, the native reviewer none. (1) Ids in messages and logs: accepted for messages (E6). Hiding ids in the judgement log is rejected, because the review step joins on them; the log is a local file the user asked for. (2) Output or log overwriting the input: accepted as critical, E5. (3) Reproduction reporting success on a mismatch: accepted for the new harness, E13; the existing script is unchanged.
+
+Not accepted: `--json`, `--fail-on-warning`, `--cluster-column`, a `--no-id-column` switch, choosing the architecture or clusterer on the command line, configurable warning limits, a generated CLI page, a product-title notice on every run (help and README say it), a competitor table by the quickstart (C12 covers it). Each is an extra that no failure above depends on.
+
+**Error paths (agent-ready-v1), after E6 and E10**
+
+| Path | Class | what | fix | recovery | code | context | trace | redaction | channel | Cap |
+|---|---|---|---|---|---|---|---|---|---|---|
+| duplicate ids | usage | pass | pass | N/A | pass | N/A | N/A | pass | pass | none |
+| semicolon file | usage | pass | pass | N/A | pass | N/A | N/A | pass | pass | none |
+| failed write | environment | pass | pass | pass | pass | pass | N/A | pass | pass | none |
+| crash | unexpected | pass | partial | pass | pass | pass | pass | exception text may hold a cell value | pass | none |
+
+**Passes**
+
+1. Getting started 3 → 8. No sample file, import error. E1, E3.
+2. CLI and API 5 → 8. Options undefined. E4, E5, E8.
+3. Errors 4 → 8. Contract missing. E6, E7, E13.
+4. Documentation 5 → 7. One walkthrough; the docs remain large. E12.
+5. Upgrade 3 → 8. 44 names, one ignored setting. E9.
+6. Environment 6 → 7. Typed package, no prompts; one publishing path. E10.
+7. Community 3 → 3. Permissive licence, contributing guide, no question channel or outside users. D5, nothing added.
+8. Measurement 4 → 6. Weekly check plus one manual try. No telemetry, by choice.
+
+**Already exists and is reused:** `langres info`, `doc_snippets.py`, atomic refusal in `import-csv`, the lazy `__getattr__` in `langres/__init__.py`, `docs/BENCHMARKS.md`. **Not in scope:** the list under "Not accepted". No TODO written.
+
+**Checklist.** First result under 2 minutes; one install command; meaningful first output; errors follow E6; defaults shown in help; examples run by the gate; upgrade table complete; runs unattended; no key; changelog kept. Community channel: not planned.
+
+## DX Review Scorecard
+
+| Dimension | Before | After |
+|---|---|---|
+| Getting started | 3 | 8 |
+| API/CLI | 5 | 8 |
+| Errors | 4 | 8 |
+| Documentation | 5 | 7 |
+| Upgrade | 3 | 8 |
+| Environment | 6 | 7 |
+| Community | 3 | 3 |
+| Measurement | 4 | 6 |
+| **Overall** | **4.1** | **6.9** |
+
+"After" scores the plan, not a product. Community below 6 is adoption debt that this plan does not address. Time to first result: none today, under 2 minutes as target. Principles: friction, uncertainty, defaults with overrides, code in context, agents as users: covered. Learning by doing: README only.
+
+**Unresolved:** D1 to D5.
