@@ -745,7 +745,8 @@ class TestCoreLazyGetattr:
                 f"{name} is back in langres.core.__all__ -- it is an implementation "
                 f"and belongs to {owner}"
             )
-            with pytest.raises(AttributeError, match=name):
+            # ImportError where 0.3 exported the name (see tests/test_upgrade.py).
+            with pytest.raises((AttributeError, ImportError), match=name):
                 getattr(core, name)
 
     def test_contracts_are_still_re_exported(self) -> None:

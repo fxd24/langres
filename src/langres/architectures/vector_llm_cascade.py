@@ -11,6 +11,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel
 
+from langres._upgrade import warn_offline_flag_ignored
 from langres.core.clusterer import Clusterer
 from langres.core.comparators import StringComparator
 from langres.core.matchers.embedding_score import EmbeddingScoreMatcher
@@ -177,6 +178,7 @@ class VectorLLMCascade(ERModel):
         schema: type[BaseModel] | None = None,
         budget_usd: float | None = None,
     ) -> None:
+        warn_offline_flag_ignored()
         # Normalize both backbones HERE, at construction, so a malformed ref
         # raises now -- with the traceback pointing at the caller's own line --
         # rather than deep inside a blocker build on the first dedupe().

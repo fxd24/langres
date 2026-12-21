@@ -52,6 +52,7 @@ import importlib
 from typing import Any
 
 from langres import _exports
+from langres._upgrade import missing_attribute
 
 # Re-exported (`as` marks it explicit for type checkers -- langres ships
 # py.typed, and `__version__` is not in `__all__` to carry the re-export). The
@@ -90,12 +91,14 @@ def __getattr__(name: str) -> Any:
 
     Raises:
         AttributeError: ``name`` isn't a known attribute of this module.
+        ImportError: 0.3 exported ``name`` and 0.4 does not -- the message names
+            the replacement (:mod:`langres._upgrade`).
         ImportError: The owning module's optional dependency isn't installed --
             re-raised with a ``pip install langres[<extra>]`` hint when
             :data:`_EXTRA_BY_SYMBOL` knows the extra that fixes it.
     """
     if name not in _LAZY_SYMBOLS:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        raise missing_attribute(__name__, name)
     try:
         value = getattr(importlib.import_module(_LAZY_SYMBOLS[name]), name)
     except ImportError as exc:

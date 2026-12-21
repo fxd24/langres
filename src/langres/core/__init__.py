@@ -52,6 +52,7 @@ contract.
 import importlib
 from typing import Any
 
+from langres._upgrade import missing_attribute
 from langres.core import _exports
 
 # Bind each fragment's EAGER names into this namespace. Every star-import is
@@ -89,12 +90,14 @@ def __getattr__(name: str) -> Any:
 
     Raises:
         AttributeError: ``name`` isn't a known attribute of this module.
+        ImportError: 0.3 exported ``name`` and 0.4 does not -- the message names
+            the replacement (:mod:`langres._upgrade`).
         ImportError: The owning module's dependency isn't installed --
             re-raised with a ``pip install langres[<extra>]`` hint instead of
             the raw ``ModuleNotFoundError`` (:data:`_EXTRA_BY_SYMBOL`).
     """
     if name not in _LAZY_SYMBOLS:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        raise missing_attribute(__name__, name)
     try:
         value: Any = getattr(importlib.import_module(_LAZY_SYMBOLS[name]), name)
     except ImportError as exc:

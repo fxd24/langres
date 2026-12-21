@@ -140,6 +140,7 @@
     "langres": "root",
     "langres._method_names": "architectures",
     "langres._pretrained_artifact": "hub",
+    "langres._upgrade": "core",
     "langres._version": "core",
     "langres.cli": "root",
     "langres.hub": "hub",
