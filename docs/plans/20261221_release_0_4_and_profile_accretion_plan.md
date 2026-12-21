@@ -1,4 +1,3 @@
-<!-- /autoplan restore point: "/Users/davidgraf/work/langres/.claude/worktrees/plan-0.4/.gstack/tmp/autoplan/plan-0.4-release-and-accretion-autoplan-restore-20261221-233512.md" -->
 ## Implementation plan
 # Release 0.4 and the profile-accretion reproduction
 
