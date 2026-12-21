@@ -823,13 +823,16 @@ def main(argv: list[str] | None = None) -> int:
             # can produce a spurious failure on a dev's own checkout; True would
             # let a real `examples/` reference through unseen. This gate exists
             # because a check that passes when it cannot observe is worthless,
-            # so the unknown fails closed. (CI never takes this branch.)
-            # Absolute, resolved against the CALLER's directory. Snippets run
+            # so the unknown fails closed.
+            # Absolute, against the CALLER's directory. Snippets run
             # with cwd set to a scratch dir, so a relative `--interpreter
             # .venv/bin/python` would be looked up inside that scratch dir and
             # die with FileNotFoundError -- after the cleanliness probe (which
             # runs before the cwd change) had already passed.
-            interpreter = Path(args.interpreter).resolve()
+            # `absolute()`, NOT `resolve()`: a venv's `bin/python` is a symlink
+            # to the base Python, and following it leaves the venv, so the
+            # package under test would not be the one that runs.
+            interpreter = Path(args.interpreter).absolute()
             examples_shipped = False
             # The SAME cleanliness assertion the built venv gets. Skipping it
             # here meant `--interpreter .venv/bin/python` ran every snippet
