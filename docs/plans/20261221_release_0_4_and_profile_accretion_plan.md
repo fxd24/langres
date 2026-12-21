@@ -2,7 +2,10 @@
 ## Implementation plan
 # Release 0.4 and the profile-accretion reproduction
 
-> **Status:** DRAFT, awaiting `/autoplan` and David's approval.
+> **Status:** APPROVED by David on 2026-12-22. D1(d), D2 (harness), D3 (publish
+> `0.4.0rc1` first), D4(a) two releases, D6(a). **D5 is open:** no real file is
+> named yet, and `langres dedupe` does not ship until it has been tried on one.
+> Publishing to PyPI and any paid call still need David's separate approval.
 > **Date:** 2026-12-21
 > **Base:** `main@bb4d6da`
 > **Direction agreed with David (2026-12-21):** narrow langres to incremental
@@ -591,4 +594,6 @@ REALITY: pr-count pass six PRs, three lanes docs/plans/20261221_release_0_4_and_
 | 7 | Eng | F2 to F13 added | Mechanical | 1, 5 | Memory, publishing, replay and file-reading faults, several reproduced | Running `assign` as its own baseline |
 | 8 | Eng | F1 quality gate not decided | Owner decision | none | Relaxing a quality bar is David's call | Deciding it automatically |
 
-Open for David: D1 to D6 (D6 is in F1).
+David decided D1 to D4 and D6 as recommended on 2026-12-22. D5 stays open.
+
+The chosen options were already written into the reviewed text (E2, F1, D3), so no review phase was run again.
