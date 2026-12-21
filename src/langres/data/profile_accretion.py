@@ -24,9 +24,11 @@ The prompt wording is from the authors' code: MIT License, Copyright (c) 2026
 Huixue Han.
 """
 
+import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,6 +41,7 @@ __all__ = [
     "StreamBlock",
     "StreamRecord",
     "StreamScore",
+    "block_split",
     "load_blocks",
     "render_user_prompt",
     "run_stream",
@@ -136,6 +139,16 @@ def load_blocks(path: Path) -> list[StreamBlock]:
         )
         for block in json.loads(path.read_text(encoding="utf-8"))
     ]
+
+
+def block_split(block: StreamBlock) -> Literal["dev", "heldout"]:
+    """Assign a block to development or held-out data by the hash of its name.
+
+    Fixed before any linker was scored on these blocks. Choose settings on ``dev``
+    and report ``heldout``; do not change this rule after seeing results.
+    """
+    digest = hashlib.sha256(f"langres/profile-accretion/v1/{block.name}".encode()).digest()
+    return "heldout" if digest[0] % 2 else "dev"
 
 
 def run_stream(

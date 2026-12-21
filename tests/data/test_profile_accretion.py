@@ -10,6 +10,7 @@ from langres.data.profile_accretion import (
     MAX_SHOWN_MEMBERS,
     StreamBlock,
     StreamRecord,
+    block_split,
     load_blocks,
     render_user_prompt,
     run_stream,
@@ -48,6 +49,18 @@ def test_record_text_is_hidden_from_repr_and_validation_errors() -> None:
     with pytest.raises(ValidationError) as error:
         StreamRecord(text=["Invented Name"], entity="42")  # type: ignore[arg-type]
     assert "Invented" not in str(error.value)
+
+
+def test_block_split_is_fixed() -> None:
+    names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+    assert [block_split(StreamBlock(name=n, records=())) for n in names] == [
+        "heldout",
+        "heldout",
+        "dev",
+        "dev",
+        "dev",
+        "heldout",
+    ]
 
 
 def test_run_stream_resets_state_for_each_block() -> None:
