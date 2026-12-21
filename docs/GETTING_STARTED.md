@@ -167,8 +167,11 @@ what it costs before you ever call `.dedupe()`.
 ### `FuzzyString` — $0, offline
 
 No API key, no network, no model download. rapidfuzz string similarity does the
-matching. Good for a first taste and for CI; weaker on messy real data. **This
-snippet runs verbatim:**
+matching. Use it for files up to about 1,000 records (27.5 s and 3.5 GB of memory
+measured), and check the largest cluster: at the default `threshold=0.5` it put
+682 of the first 1,000 `febrl_dedup` records into one cluster. The README has the
+[measured limits](https://github.com/fxd24/langres/blob/main/README.md#first-run-one-command-offline-0).
+**This snippet runs verbatim:**
 
 ```python
 from langres.architectures import FuzzyString

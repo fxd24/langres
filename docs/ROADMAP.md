@@ -9,6 +9,22 @@
 
 ## 1. Vision — the PyTorch of Entity Resolution
 
+> **Direction, narrowed 2026-12-21.** langres concentrates on one job: **link new
+> records to known entities, with a measured false-merge rate and undo.** Today it
+> does only part of the first step (§2.4, M5): `assign` links a record to the
+> entities it was built with, does not search the records it adds, reports no
+> false-merge rate and cannot undo a link. The framework described below serves
+> that job.
+>
+> Existing tools already cover parts of it (their documentation, checked
+> 2026-12-22). [Splink](https://moj-analytical-services.github.io/splink/api_docs/inference.html)
+> finds matches between new records and an existing dataset.
+> [dedupe](https://docs.dedupe.io/en/latest/API-documentation.html) has a
+> `Gazetteer` that can be indexed, searched and un-indexed.
+> [GoldenMatch](https://pypi.org/project/goldenmatch/) describes single-record
+> matching, a stream processor, and unmerge and rollback. So linking and undo are
+> not new; langres still has to show the measured false-merge rate.
+
 langres is the **composable seam** for entity resolution: a framework where you
 **compose, benchmark, and tune** different ER methods behind common interfaces,
 **bootstrap** the labels you don't have, and **ship a versioned model artifact**
@@ -127,10 +143,10 @@ the consumer** (the consumer owns the stateful "body"; langres owns the "brain")
 | Use case (`USE_CASES.md`) | Where it lands | Status |
 |---|---|---|
 | **UC1 Deduplication** (batch → clusters) | M2 | **shipped** (M2 + `dedupe()`, now `ERModel.dedupe` / a named architecture's `.dedupe()`) |
-| **UC2 Entity Linking** (link to a target store) | M5 (incremental `assign`) | **shipped** — incremental `assign`; cross-source `stream_against` reserved |
-| **UC10 Fuzzy FK** (special case of UC2) | via M5 | **shipped** via `assign` |
+| **UC2 Entity Linking** (link to a target store) | M5 (incremental `assign`) | **partial** — `assign` links to the entities it was built with; records it adds are not searched by later calls. Cross-source `stream_against` reserved |
+| **UC10 Fuzzy FK** (special case of UC2) | via M5 | **partial** via `assign` (same limit as UC2) |
 | **UC4 Master Data Creation** (golden records / survivorship) | M5 — **promoted** (the consumer needs golden labels *now*, not V1.1) | **shipped** (`Canonicalizer` + enrichment) |
-| ⭐ **Flagship: incremental linking + progressive golden-record enrichment** (§2.4) | M5 (= UC2 ⊕ UC4 + Enricher loop) | **shipped** — `assign` ⊕ `Canonicalizer.enrich`, verified end-to-end |
+| ⭐ **Flagship: incremental linking + progressive golden-record enrichment** (§2.4) | M5 (= UC2 ⊕ UC4 + Enricher loop) | **partial** — `assign` and `Canonicalizer.enrich` both work, but new entities are not searchable, so the store does not grow; no measured false-merge rate, no undo |
 | **UC9 Negative constraints** (cannot-link) | M6 (constrained clustering) | on path |
 | **Human-in-the-loop** labeling | M1 (bootstrapper labeler — human option) | on path |
 | **Optimization** (Optuna + DSPy) | M3 / M4 / M6 | on path |
@@ -328,10 +344,14 @@ built speculatively):
   precision lever), both serializable without pickle.
 - (Full C / S / B delta table in the research doc + #55.)
 
-### M5 — Generalise + incremental + golden-record loop — SHIPPED
+### M5 — Generalise + incremental + golden-record loop — PARTIAL
 A **second entity type** resolved config-only; `assign` incremental linking against an
 entity store; **Canonicalizer** survivorship so a matched link **merges its features
 into the golden record** (§2.4 flagship loop).
+
+**Missing:** `assign` searches only the records given to `build_anchor_store`, so
+two new records for the same unseen entity become two entities. There is no
+measured false-merge rate for incremental linking, and no undo.
 
 **Shipped:**
 - **Generalise (config-only) — Person via FEBRL4 (#70).** A second entity type
@@ -352,8 +372,8 @@ into the golden record** (§2.4 flagship loop).
   labeled pairs → `derive_threshold` — held-out pair-F1 moves **0.558 → 0.708** after
   40 corrections, scored on gold the threshold was never fit on (self-training on
   verdicts alone teaches nothing; the human corrections carry the signal).
-- **Exit (met):** a second entity type with no new core code; incremental `assign`
-  returns the correct existing entity or "new"; a sparse mention links to a
+- **Exit (met, for entities already in the store):** a second entity type with no
+  new core code; incremental `assign` returns the correct existing entity or "new"; a sparse mention links to a
   feature-rich golden record and the golden record gains its features.
 - **Exit (north-star measurability — met).** Person resolution is now **measurable**
   on the FEBRL4 gold set (500/side, 500 cross-source matches), replacing "validated

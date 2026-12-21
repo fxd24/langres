@@ -1719,6 +1719,13 @@ class ERModel(ModelRun, ModelPersistence):
         :meth:`build_anchor_store`: returns a
         :class:`~langres.curation.anchor_store.ClusterDelta` that either ``link``\\ s
         the record to an existing entity (with a stable id) or marks it ``new``.
+
+        **New records are not searched by later calls.** ``assign`` compares only
+        against the records given to :meth:`build_anchor_store`. Two new records
+        for the same unseen entity therefore become two entities. To make new
+        records searchable, rebuild the store with all records; entity ids are
+        then assigned again.
+
         Distinct from the reserved cross-source :meth:`link` /
         :meth:`stream_against` stubs — ``assign`` is single-record incremental
         linking.

@@ -34,7 +34,7 @@ cohort.
 pip install langres
 ```
 
-That is the whole install for the offline path — **core only**, no extras, no
+It needs **Python 3.12 or newer**. That is the whole install for the offline path — **core only**, no extras, no
 API key, no network, no paid call:
 
 ```python
@@ -49,6 +49,35 @@ records = [
 print(FuzzyString(threshold=0.6).dedupe(records))
 # DedupeResult([{'1', '2'}], architecture='FuzzyString', backbone=None,
 #              score_type='heuristic', threshold=0.6)
+```
+
+**Before you use it on your own file, know its limits.** They were measured on
+bundled benchmarks:
+
+- **Size: about 1,000 records.** `FuzzyString` compares every pair. 1,000 records
+  took 27.5 s and 3.5 GB of memory at peak; 2,000 took 143.6 s and 8.1 GB.
+- **It can merge far too much.** One wrong match joins two whole clusters. At the
+  default `threshold=0.5`, the first 1,000 records of `febrl_dedup` gave one
+  cluster of 682 records (no real entity there has more than 6), and a sample of 350
+  restaurant records (`fodors_zagat`) became a single cluster.
+- **No single threshold is safe.** BCubed F1, a cluster score where 1.0 is
+  perfect, all pairs compared:
+
+  | Data | 0.5 (default) | 0.6 | 0.7 | 0.8 | 0.9 | Merging nothing |
+  |---|---|---|---|---|---|---|
+  | `febrl_dedup` (people), first 350 | 0.766 | 0.999 | 0.997 | 0.997 | 0.988 | 0.969 |
+  | `fodors_zagat` (restaurants), 350 sampled | 0.009 | 0.184 | 0.784 | 0.942 | 0.857 | 0.810 |
+  | `abt_buy` (product titles), 350 sampled | 0.399 | 0.603 | 0.665 | 0.670 | 0.668 | 0.672 |
+
+  On product titles, no threshold beat merging nothing.
+
+So look at the largest cluster first. If it holds unrelated records, raise
+`threshold` and run again:
+
+```python
+result = FuzzyString(threshold=0.6).dedupe(records)
+largest = max(result, key=len, default=set())
+print(len(largest), [r for r in records if r["id"] in largest])
 ```
 
 The result names the model that produced it, so you never have to remember
@@ -243,7 +272,8 @@ result = FuzzyString(threshold=0.6).dedupe(records)
 `FuzzyString` — all-pairs blocking + per-field string similarity, no schema
 required — runs offline, needs no API key, and touches no network: it has no
 paid model slot, so it *cannot* spend, not because a heuristic happened to
-fall back. Compare a single pair with `.compare()`:
+fall back. Check its [measured limits](#first-run-one-command-offline-0) before
+you use it on a real file. Compare a single pair with `.compare()`:
 
 ```python
 verdict = FuzzyString(threshold=0.6).compare(records[0], records[1])
@@ -324,7 +354,7 @@ custom pipelines. See [docs/DX_RESOLVER.md](docs/DX_RESOLVER.md) and
 | DSPy prompt-tuned judges (`DSPyMatcher`) — tune a smaller, cheaper LLM on harvested labels | ✅ shipped |
 | Classical/probabilistic baseline judges (`RandomForestMatcher`, `FellegiSunterMatcher`), `CascadeMatcher`, set-wise `SelectMatcher` | ✅ shipped |
 | Blocking algebra (`KeyBlocker`, `CompositeBlocker` union/intersection/difference) | ✅ shipped |
-| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | ✅ shipped |
+| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. Later calls do not search records added by `assign`; no measured false-merge rate, no undo |
 | **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`) | ✅ shipped |
 | Evaluation instrument: benchmark registry, `evaluate()`, `EvalReport` tearsheet | ✅ shipped |
 | **Self-tuning blocking search** (`langres.optimize` — `propose→run→eval→keep` over a `SearchSpace`, gated by a loss-like `Objective`) | ✅ shipped (blocking vertical; matching + fine-tuning roadmap) |
@@ -440,6 +470,12 @@ invented that loop. The delta:
   passed at construction), the resulting model can't be `save`/`load`-ed
   across processes — pass an explicit Pydantic schema (via `schema=` on the
   architecture, or `Resolver.from_schema`) for durable artifacts.
+- **`FuzzyString` is for small files and can merge unrelated records.** See the
+  [measured limits](#first-run-one-command-offline-0) beside the first example.
+- **`assign` does not learn from new records.** It searches only the records given
+  to `build_anchor_store`. Two new records for the same unseen entity become two
+  entities. To include them, rebuild the store with all records; the rebuilt
+  store numbers its entities again.
 - **Singletons are dropped.** `.dedupe()` / `Resolver.resolve` return only
   multi-record clusters (connected components with an edge); a record that
   matches nothing does not appear in the output.

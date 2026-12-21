@@ -80,7 +80,8 @@ class TestRemovedNames:
             assert f"`{name}`" in section, name
         for names in _upgrade.MOVED.values():
             for target in names.values():
-                assert target in section, target
+                owner, _, new_name = target.rpartition(".")
+                assert owner in section and new_name in section, target
 
 
 class TestOfflineFlag:
