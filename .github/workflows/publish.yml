@@ -1,32 +1,63 @@
 name: Publish to PyPI
 
+# build -> verify -> publish -> check-pypi, the same for both triggers.
+#
+#   build       refuses anything but a version tag whose commit has a green
+#               `test-full`; builds the wheel and sdist ONCE and hashes them
+#   verify      installs each file on its own and runs the docs against it
+#   publish     the only job that can upload; uploads those exact files and never
+#               installs or runs the package
+#   check-pypi  installs the published version the way a user would
+#
+# The checks live in tools/release_checks.py (tests/test_release_checks.py proves
+# each one can fail). Pre-releases work the same way: tag v0.4.0rc1.
+#
+# Nothing here yanks a release. If `check-pypi` reports "Check failed", confirm
+# the defect and yank by hand on PyPI. "Could not check" says nothing about the
+# release: re-run that job.
 on:
   release:
     types: [published]
-  workflow_dispatch:  # Allows manual triggering
+  workflow_dispatch:  # Choose the version tag under "Use workflow from"
 
 # Least-privilege GITHUB_TOKEN. The repo default is `write`, so without this
-# block every job here gets a read-write token it never uses (the publish job re-declares its own (id-token: write for
-# trusted publishing), and a job-level block replaces this one wholesale).
+# block every job here gets a read-write token it never uses (a job that needs
+# more declares its own block, which replaces this one wholesale).
 # Flagged by OpenSSF Scorecard (TokenPermissions, high).
 permissions:
   contents: read
 
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    environment: pypi  # Optional: matches what you set in PyPI
-    permissions:
-      id-token: write  # REQUIRED for trusted publishing
-      contents: read
+# One run per tag at a time, and never cancel one that may be uploading.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read  # Reads the test-full result
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+      # Passed as a job output, not inside the artifact, so that whatever could
+      # change the files cannot also change what they are compared with.
+      hashes: ${{ steps.hashes.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.12'
+          python-version: '3.13'
+
+      - name: Require a version tag and a green test-full on this commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release_checks.py gate
 
       - name: Install uv
         # Pinned action instead of `curl … | sh`: a hash-pinned install avoids
@@ -35,9 +66,133 @@ jobs:
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           version: "0.11.32"
+          # No shared cache in the release pipeline: other workflows can write it.
+          enable-cache: false
 
       - name: Build package
         run: uv build
 
+      - name: Record hashes
+        id: hashes
+        run: python tools/release_checks.py record-hashes dist
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [wheel, sdist]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Check that these are the files that were built
+        env:
+          EXPECTED_HASHES: ${{ needs.build.outputs.hashes }}
+        run: python tools/release_checks.py check-hashes dist
+
+      - name: Install it, check the version, run the docs
+        env:
+          KIND: ${{ matrix.kind }}
+        run: python tools/release_checks.py verify-install "$KIND" dist
+
+  publish:
+    needs: [build, verify]
+    runs-on: ubuntu-latest
+    environment: pypi  # Must match the trusted publisher configured on PyPI
+    permissions:
+      id-token: write  # REQUIRED for trusted publishing. Only this job has it.
+      contents: read
+      actions: read  # Reads the test-full result
+    steps:
+      # For tools/release_checks.py, which is standard library only. The package
+      # is never installed, imported or run in this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Check that these are the files that were built
+        env:
+          EXPECTED_HASHES: ${{ needs.build.outputs.hashes }}
+        run: python tools/release_checks.py check-hashes dist
+
+      # Again, not only in `build`: a re-run or a late approval can reach this
+      # job after a newer test-full failed.
+      - name: Require the tag and a green test-full once more
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release_checks.py gate
+
       - name: Publish to PyPI
-        run: uv publish
+        run: uv publish dist/*.whl dist/*.tar.gz
+
+  check-pypi:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: false
+
+      - name: Install the published version from PyPI and run the docs
+        run: python tools/release_checks.py check-pypi
