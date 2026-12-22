@@ -60,6 +60,14 @@ window get pulled in here. Commit the updated `pyproject.toml`. (`uv.lock` is
 gitignored — langres is a library and CI resolves fresh via `uv sync` — so it
 is not committed.)
 
+**Widening an upper bound does not install the new major.** The quarantine date
+or another package can still hold it back, and a green Dependabot PR then proves
+nothing about it. Check the resolved version before raising a bound:
+
+```bash
+uv lock --upgrade && uv tree --all-extras --invert --package <name>
+```
+
 ## Blocking a Flagged Version
 
 If a specific version is reported as malicious or broken, hard-block it in

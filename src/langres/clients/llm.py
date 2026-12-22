@@ -14,7 +14,7 @@ def create_llm_client(settings: Settings | None = None, enable_langfuse: bool = 
     """Create LiteLLM client with optional Langfuse tracing.
 
     This function configures LiteLLM with the Langfuse OpenTelemetry callback
-    (``langfuse_otel``) for tracing. langfuse 4.x is the OpenTelemetry-based SDK,
+    (``langfuse_otel``) for tracing. langfuse 4+ is the OpenTelemetry-based SDK,
     so LiteLLM emits traces via its ``langfuse_otel`` integration rather than the
     legacy v2 ``langfuse`` callback. LiteLLM's callback reads ``LANGFUSE_*``
     credentials directly from environment variables.
@@ -137,7 +137,7 @@ def create_llm_client(settings: Settings | None = None, enable_langfuse: bool = 
             raise ValueError(f"Langfuse initialization failed: {e}") from e
 
         # Configure LiteLLM to use the Langfuse OpenTelemetry callback.
-        # langfuse 4.x is OTel-based, so LiteLLM's "langfuse_otel" integration
+        # langfuse 4+ is OTel-based, so LiteLLM's "langfuse_otel" integration
         # (not the legacy v2 "langfuse" callback) is the correct one. It reads
         # LANGFUSE_* env vars for its own exporter.
         litellm.callbacks = ["langfuse_otel"]

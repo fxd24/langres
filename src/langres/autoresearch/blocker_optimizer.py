@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal, cast
 
 import optuna
 from optuna.integration.wandb import WeightsAndBiasesCallback
@@ -191,7 +191,9 @@ class BlockerOptimizer:
         Returns:
             Optuna Study object configured for optimization direction.
         """
-        return optuna.create_study(direction=self.direction)
+        # Checked in __init__; optuna >= 5 types this parameter as a Literal.
+        direction = cast(Literal["minimize", "maximize"], self.direction)
+        return optuna.create_study(direction=direction)
 
     def _objective_wrapper(self, trial: optuna.Trial) -> float:
         """Wrapper for objective function that suggests parameters from trial.
