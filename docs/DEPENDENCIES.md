@@ -11,7 +11,9 @@ These are what actually defend the dependency set:
 1. **7-day `exclude-newer` quarantine** — `[tool.uv] exclude-newer` in
    `pyproject.toml` makes `uv` ignore any version published less than 7 days
    ago, so a malicious upload has time to be detected and yanked before it can
-   enter a resolution.
+   enter a resolution. Two CI jobs install outside it on purpose, to see what
+   a user gets today: `check-pypi` in `publish.yml` and the weekly
+   `pypi-docs.yml`. Neither has publishing rights or a write token.
 2. **Dependabot `cooldown: 7 days`** — mirrors the quarantine on Dependabot's
    path: it waits 7 days before raising a PR for a new version.
 3. **Dependabot security PRs** — Dependabot still opens PRs for disclosed
