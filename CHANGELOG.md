@@ -862,44 +862,12 @@ hierarchy. But a caller who pinned the exact module —
 silently stops seeing those records. Configure at `langres` instead. This is
 inherent to moving code between modules, not a change of intent.
 
-#### Known limitation — `VectorLLMCascade` cannot `save()`
+#### `VectorLLMCascade` saves and loads
 
-`VectorLLMCascade(...).save(path)` raises `NotImplementedError`, by design,
-naming the real gap. `FuzzyString` saves and loads today.
-
-Its `VectorBlocker` is built with a `text_field_extractor` **closure** (blocking
-text = every comparable field concatenated), and a callable cannot round-trip
-through a JSON config. This is **inherited, not new**: the deleted `presets`
-path built the same closure — it simply never called `save()`, so nothing ever
-raised. Naming the architecture is what made the gap *visible*, because a class
-that looks persistable is expected to persist.
-
-To persist an embedding pipeline today, build the `ERModel` directly with a
-serializable single named field instead of the closure:
-
-```python
-ERModel.from_components(
-    blocker=VectorBlocker(
-        vector_index=FAISSIndex(embedder=SentenceTransformerEmbedder("BAAI/bge-small-en-v1.5")),
-        schema=MySchema,
-        text_field="name",   # a named field serializes; a closure does not
-    ),
-    comparator=StringComparator(feature_specs=[FeatureSpec(name="name", kind="string")]),
-    matcher=EmbeddingScoreMatcher(threshold=0.7),
-    clusterer=Clusterer(threshold=0.7),
-)
-```
-
-**Open design decision (not made here):** the fix is a named-extractor seam
-mirroring `LLMMatcher(response_parser=...)` — a registry of named extractors so
-the *name* serializes instead of the closure. That changes what `VectorBlocker`
-accepts on the paid path, so it is an architecture call, deliberately left to
-its owner rather than settled at the end of a wave.
-
-**Scope note for the HF-readiness gate:** the weightless-round-trip proof is
-green only for architectures **without a closure-bearing blocker**. It
-round-trips `FuzzyString`. It does not — and currently cannot — cover
-`VectorLLMCascade`.
+`VectorLLMCascade(...).save(path)` writes a config that `ERModel.load(path)`
+restores as a `VectorLLMCascade`. Its blocking text comes from a named,
+registered extractor (`concat_comparable_fields`), so the name is saved instead
+of a function.
 
 ### `Resolver` is spend-capped (B1) — **behavior change**
 

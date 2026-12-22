@@ -398,9 +398,8 @@ class ERModel(ModelRun, ModelPersistence):
                 per-feature similarities -- needs the ``[trained]`` extra and is
                 TRAINABLE, so ``fit(records, pairs=...)``/``labels=...`` it with
                 labeled data before it can score), or a ``Matcher`` instance. This
-                is the low-level, explicit switch: no ``"auto"`` key-based
-                resolution (that magic stays in ``langres.link``/``langres.dedupe``)
-                -- but a paid matcher IS spend-capped here, via ``budget_usd``.
+                is an explicit switch: there is no ``"auto"`` key-based
+                resolution. A paid matcher is spend-capped, via ``budget_usd``.
             model: Model id override for ``matcher="zero_shot_llm"``/``"prompt_llm"``.
             entity_noun: Domain noun woven into the LLM judge's prompt.
             prompt_template: ``matcher="prompt_llm"`` only: custom prompt with

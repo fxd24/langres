@@ -338,8 +338,10 @@ class AnchorStore:
         Cost: with no vector index (e.g. an ``AllPairsBlocker`` pipeline) assign
         judges the record against **every** anchor — O(n) judge calls per record.
         With a *paid* judge (``matcher="zero_shot_llm"``/any paid ``Matcher``) that
-        is O(n) paid calls per assign, uncapped; prefer a ``VectorBlocker`` (kNN
-        candidates) or a cheap judge for incremental assignment at scale.
+        is O(n) paid calls per assign. They count against the resolver's
+        cumulative ``budget_usd``, and going over it raises ``BudgetExceeded``;
+        prefer a ``VectorBlocker`` (kNN candidates) or a cheap judge for
+        incremental assignment at scale.
 
         This method mutates the store in place (it registers the record's
         assignment); a shared instance is not safe for concurrent ``assign``.
