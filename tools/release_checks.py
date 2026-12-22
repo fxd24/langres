@@ -48,12 +48,18 @@ INDEX_WAIT_SECONDS = 15 * 60
 RETRY_DELAY_SECONDS = 30
 
 _TAG_REF_RE = re.compile(r"refs/tags/v(?P<version>\d[0-9A-Za-z.]*)")
-_NETWORK_ERROR_RE = re.compile(r"Failed to (fetch|download)|Request failed|error sending request")
+#: The last alternative is uv's hint that an index refused access (401/403). It
+#: follows "No solution found", which on its own would mean a defect.
+_NETWORK_ERROR_RE = re.compile(
+    r"Failed to fetch|Failed to download(?! and build)|Request failed|error sending request"
+    r"|An index (URL )?\(.*?\) (could not be queried|returned a )"
+)
+_DEFECT_RE = re.compile(r"No solution found|Failed to (download and )?build")
 #: uv's wording when the index does not list the version (yet).
 _NOT_LISTED_RE = re.compile(r"no versions? of langres\b|\blangres was not found")
 
 _ISSUE_MARKER = "<!-- pypi-docs-check -->"
-_ISSUE_TITLE = "Docs on main do not work with the latest PyPI release"
+_ISSUE_TITLE = "The weekly check of the latest PyPI release fails"
 _ISSUE_AUTHOR = "github-actions[bot]"
 
 
@@ -154,7 +160,7 @@ def _install(python: Path, requirement: str, *, options: list[str], cwd: Path) -
     message = f"installing {requirement} failed:\n{proc.stderr.strip()}"
     if _NETWORK_ERROR_RE.search(proc.stderr) or _NOT_LISTED_RE.search(proc.stderr):
         raise CouldNotCheck(message)
-    if "No solution found" in proc.stderr or "Failed to build" in proc.stderr:
+    if _DEFECT_RE.search(proc.stderr):
         raise Defect(message)
     raise CouldNotCheck(message)
 
@@ -170,13 +176,16 @@ def check_identity(python: Path, version: str) -> None:
         ("package metadata", [str(python), "-c", probe], version),
         ("langres --version", [str(python.parent / "langres"), "--version"], f"langres {version}"),
     ):
-        proc = subprocess.run(
-            command,
-            cwd=python.parent,
-            capture_output=True,
-            text=True,
-            env=doc_snippets._snippet_env(python),
-        )
+        try:
+            proc = subprocess.run(
+                command,
+                cwd=python.parent,
+                capture_output=True,
+                text=True,
+                env=doc_snippets._snippet_env(python),
+            )
+        except OSError as error:  # e.g. the package installs no `langres` command
+            raise Defect(f"{source} could not be run: {error}") from error
         if proc.returncode != 0:
             raise Defect(f"{source} could not be read:\n{proc.stderr.strip()}")
         if proc.stdout.strip() != expected:
@@ -263,8 +272,8 @@ def check_pypi(version: str, workdir: Path) -> None:
 def report_issue(repo: str, report: str, run_url: str) -> None:
     """Create the weekly check's issue, or update it if one is open."""
     body = (
-        f"{_ISSUE_MARKER}\nThe weekly check ran the docs on `main` against the latest release on "
-        "PyPI, and they do not work together. Usually this means a release is due.\n\n"
+        f"{_ISSUE_MARKER}\nThe weekly check of the latest release on PyPI, run from `main`, found "
+        "the problem below. Often this means a release is due.\n\n"
         f"Latest run: {run_url}\n\n``````````text\n{report}\n``````````\n"
     )
     pages = _gh("--paginate", "--slurp", f"repos/{repo}/issues?state=open&per_page=100")

@@ -132,6 +132,7 @@ jobs:
     permissions:
       id-token: write  # REQUIRED for trusted publishing. Only this job has it.
       contents: read
+      actions: read  # Reads the test-full result
     steps:
       # For tools/release_checks.py, which is standard library only. The package
       # is never installed, imported or run in this job.
@@ -160,6 +161,13 @@ jobs:
         env:
           EXPECTED_HASHES: ${{ needs.build.outputs.hashes }}
         run: python tools/release_checks.py check-hashes dist
+
+      # Again, not only in `build`: a re-run or a late approval can reach this
+      # job after a newer test-full failed.
+      - name: Require the tag and a green test-full once more
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release_checks.py gate
 
       - name: Publish to PyPI
         run: uv publish dist/*.whl dist/*.tar.gz

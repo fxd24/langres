@@ -188,6 +188,14 @@ def test_a_command_that_reports_another_version_is_a_defect(tmp_path: Path) -> N
         release_checks.check_identity(tmp_path / "python", "0.3.0")
 
 
+def test_a_package_without_the_langres_command_is_a_defect(tmp_path: Path) -> None:
+    python = tmp_path / "python"
+    python.write_text("#!/bin/sh\necho 0.4.0\n")
+    python.chmod(0o755)
+    with pytest.raises(Defect, match="langres --version could not be run"):
+        release_checks.check_identity(python, "0.4.0")
+
+
 @pytest.mark.parametrize(
     ("docs_error", "reported"),
     [(Defect("example fails"), "example fails"), (CouldNotCheck("not clean"), "wrong version")],
@@ -235,6 +243,30 @@ def _uv_fails(monkeypatch: pytest.MonkeyPatch, stderr: str) -> None:
         (
             "  × No solution found when resolving dependencies:\n  ╰─▶ Because there is no version "
             "of langres==9.9.9 and you require langres==9.9.9, we can conclude that",
+            CouldNotCheck,
+        ),
+        (
+            "error: Failed to download and build `langres==1.0`\n  cause: `src` does not appear "
+            "to be a Python project",
+            Defect,
+        ),
+        (
+            "error: Failed to download and build `langres==1.0`\n  cause: Failed to fetch: "
+            "https://pypi.org/simple/hatchling/",
+            CouldNotCheck,
+        ),
+        ("error: Failed to download `numpy==2.4.6`\n  cause: connection reset", CouldNotCheck),
+        # Refused index access. The hints are uv's own templates, filled in by hand.
+        (
+            "error: No solution found when resolving dependencies\n  cause: Because numpy was not "
+            "found in the package registry\nhint: An index URL (https://pypi.org/simple) could not "
+            "be queried due to a lack of valid authentication credentials (403 Forbidden)",
+            CouldNotCheck,
+        ),
+        (
+            "error: No solution found when resolving dependencies\n  cause: Because numpy was not "
+            "found in the package registry\nhint: An index (https://pypi.org/simple) returned a "
+            "403 Forbidden error. Check that the index URL is correct",
             CouldNotCheck,
         ),
         ("error: Could not acquire lock", CouldNotCheck),
@@ -361,7 +393,11 @@ def test_an_open_issue_is_updated_not_duplicated(
     ((args, payload),) = writes
     assert args[1] == method
     assert args[2] == ("repos/o/r/issues/7" if method == "PATCH" else "repos/o/r/issues")
-    assert "FAIL README.md:1" in json.loads(payload)["body"]
+    issue = json.loads(payload)
+    assert "FAIL README.md:1" in issue["body"]
+    # A wrong version is reported here too, so the fixed text must not blame the docs.
+    fixed_text = issue["title"] + issue["body"].replace(release_checks._ISSUE_MARKER, "")
+    assert "docs" not in fixed_text.lower()
 
 
 # --- workflow wiring ---------------------------------------------------------------
@@ -379,10 +415,20 @@ def _commands(job: dict[str, Any]) -> list[str]:
 def test_only_the_publish_job_can_upload_and_it_never_runs_the_package() -> None:
     jobs = _jobs("publish.yml")
     assert [n for n, job in jobs.items() if "id-token" in job["permissions"]] == ["publish"]
+    assert jobs["publish"]["permissions"] == {
+        "id-token": "write",
+        "contents": "read",
+        "actions": "read",
+    }
+    # The gate runs again here: a re-run or a late approval can reach this job
+    # long after `build` saw a green test-full.
     assert _commands(jobs["publish"]) == [
         "python tools/release_checks.py check-hashes dist",
+        "python tools/release_checks.py gate",
         "uv publish dist/*.whl dist/*.tar.gz",
     ]
+    (gate,) = [s for s in jobs["publish"]["steps"] if s.get("run", "").endswith(" gate")]
+    assert "GH_TOKEN" in gate["env"]
 
 
 def test_nothing_is_published_before_the_gate_and_both_installs() -> None:
