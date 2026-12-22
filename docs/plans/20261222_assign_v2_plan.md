@@ -211,6 +211,12 @@ default is decision 2.
 
 ## 8. The one held-out run: frozen, not run
 
+> **Not run, held for the built feature; a new pre-registration is needed.** Decided by the team
+> lead on 2026-12-22. The variant below tests weights specific to this dataset, which we would not
+> ship. The one run is better spent on the built behaviour (growing, best score, review), if David
+> approves it. Do not use `--confirm-heldout` as it stands. The rest of this section is kept as a
+> record.
+
 Fixed in `examples/research/assign_linking_study.py` (commit `b4dbd59`):
 
 | | Setting |
@@ -246,6 +252,6 @@ python examples/research/assign_linking_study.py --confirm-heldout
    once fixes the surprise sooner, but changes results and file sizes for existing users.
 3. **Keep the content of every assigned record?** Needed for A, B and C, and for undo. It stores
    personal data for longer, so a delete function is needed too.
-4. **Is the held-out run approved with these rules?** It can be used once.
+4. **Held-out run:** no decision needed now. It is held for the built feature (section 8).
 5. **A second dataset?** Recommended before any default rule or threshold is chosen from this work. One
    recurring file of yours would be the best test.
