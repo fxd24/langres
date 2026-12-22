@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Dependencies rolled 2026-07-21 -> 2026-12-15
+
+- **New majors that really get installed:** openai 3, optuna 5 (dev), langfuse 5
+  (dev, bound now `<6`). Also GitHub Actions: setup-uv 10.3, and patch or minor
+  bumps of codeql-action, codecov-action, deploy-pages and upload-artifact.
+- **Held back: huggingface-hub stays `<2`.** `optimum[onnxruntime]` keeps
+  transformers on 4.57, which needs huggingface-hub below 1. That also holds
+  trackio at 0.20 and pillow at 11, so the known advisories for transformers and
+  pillow remain until optimum-onnx supports transformers 5 or is dropped.
+- **Ruff's rule set is now written out in `pyproject.toml`.** Ruff 0.16 changed
+  its defaults from 59 rules to 413. The enforced rules are the same as before.
+
 ### `paired_entity_bootstrap` now reports a p-value, so results can be corrected for multiplicity
 
 A study that publishes many intervals needs a multiplicity correction, and every
