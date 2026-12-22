@@ -537,7 +537,10 @@ def baseline_rows(blocks: Sequence[StreamBlock]) -> list[dict[str, Any]]:
                     "searchable": scope,
                     "false_merges": score.false_merges,
                     "missed_links": score.missed_links,
-                    **score.model_dump(),
+                    **score.model_dump(exclude={"bcubed", "pairwise"}),
+                    # Set order changes the last digits of a sum; keep the file stable.
+                    "bcubed": {k: round(v, 6) for k, v in score.bcubed.items()},
+                    "pairwise": {k: round(v, 6) for k, v in score.pairwise.items()},
                 }
             )
     return rows
@@ -714,7 +717,8 @@ def render_report(results: dict[str, Any]) -> str:
         counts = " | ".join(f"{check[status]:,}" for status in STATUSES)
         lines.append(f"| {check['name']} | {counts} | {SKIP_REASONS.get(check['name'], '')} |")
     problems = [problem for check in results["checks"] for problem in check["mismatches"]]
-    lines += ["", *(f"- Mismatch: {problem}" for problem in problems[:50])]
+    if problems:
+        lines += ["", *(f"- Mismatch: {problem}" for problem in problems[:50])]
     lines += [
         "",
         "Ambiguous: the archive rounds candidate scores to four decimals. Where the best two are",
