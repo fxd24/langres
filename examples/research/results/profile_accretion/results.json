@@ -1,0 +1,631 @@
+{
+ "source_commit": "55c4fcd890cb1c5f5d3d4dd6d90d9007edf7727d",
+ "blocks": 80,
+ "records": 2572,
+ "checks": [
+  {
+   "name": "online decisions",
+   "verified": 45944,
+   "ambiguous": 352,
+   "mismatch": 0,
+   "skipped": 0,
+   "mismatches": []
+  },
+  {
+   "name": "online tables (e2e.csv)",
+   "verified": 90,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 0,
+   "mismatches": []
+  },
+  {
+   "name": "online P/R/F1 as printed (tab_snow_e2e)",
+   "verified": 54,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 24,
+   "mismatches": []
+  },
+  {
+   "name": "online BCubed as printed (supp_bcubed)",
+   "verified": 54,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 18,
+   "mismatches": []
+  },
+  {
+   "name": "user prompts",
+   "verified": 1112,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 0,
+   "mismatches": []
+  },
+  {
+   "name": "system prompt and member cap",
+   "verified": 2,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 0,
+   "mismatches": []
+  },
+  {
+   "name": "FMR, recall, AUC (accretion_curves.csv)",
+   "verified": 90,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 0,
+   "mismatches": []
+  },
+  {
+   "name": "FMR, recall, AUC as printed (tab_main)",
+   "verified": 36,
+   "ambiguous": 0,
+   "mismatch": 0,
+   "skipped": 42,
+   "mismatches": []
+  }
+ ],
+ "baselines": [
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "always-new",
+   "searchable": "-",
+   "false_merges": 0,
+   "missed_links": 1197,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 0,
+    "missed_links": 1197
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 1437,
+   "mixed_clusters": 0,
+   "bcubed": {
+    "precision": 1.0,
+    "recall": 0.167015,
+    "f1": 0.286225
+   },
+   "pairwise": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "tp": 0.0,
+    "fp": 0.0,
+    "fn": 11852.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/anchor",
+   "searchable": "founders",
+   "false_merges": 109,
+   "missed_links": 719,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 28,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 81,
+    "missed_links": 719
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 931,
+   "mixed_clusters": 72,
+   "bcubed": {
+    "precision": 0.922013,
+    "recall": 0.226602,
+    "f1": 0.363795
+   },
+   "pairwise": {
+    "precision": 0.79353,
+    "recall": 0.070368,
+    "f1": 0.129272,
+    "tp": 834.0,
+    "fp": 217.0,
+    "fn": 11018.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/pairmax",
+   "searchable": "founders",
+   "false_merges": 109,
+   "missed_links": 719,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 28,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 81,
+    "missed_links": 719
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 931,
+   "mixed_clusters": 72,
+   "bcubed": {
+    "precision": 0.922013,
+    "recall": 0.226602,
+    "f1": 0.363795
+   },
+   "pairwise": {
+    "precision": 0.79353,
+    "recall": 0.070368,
+    "f1": 0.129272,
+    "tp": 834.0,
+    "fp": 217.0,
+    "fn": 11018.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/profile",
+   "searchable": "founders",
+   "false_merges": 109,
+   "missed_links": 719,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 28,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 81,
+    "missed_links": 719
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 931,
+   "mixed_clusters": 72,
+   "bcubed": {
+    "precision": 0.922013,
+    "recall": 0.226602,
+    "f1": 0.363795
+   },
+   "pairwise": {
+    "precision": 0.79353,
+    "recall": 0.070368,
+    "f1": 0.129272,
+    "tp": 834.0,
+    "fp": 217.0,
+    "fn": 11018.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/anchor",
+   "searchable": "all",
+   "false_merges": 109,
+   "missed_links": 719,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 28,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 81,
+    "missed_links": 719
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 931,
+   "mixed_clusters": 72,
+   "bcubed": {
+    "precision": 0.922013,
+    "recall": 0.226602,
+    "f1": 0.363795
+   },
+   "pairwise": {
+    "precision": 0.79353,
+    "recall": 0.070368,
+    "f1": 0.129272,
+    "tp": 834.0,
+    "fp": 217.0,
+    "fn": 11018.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/pairmax",
+   "searchable": "all",
+   "false_merges": 136,
+   "missed_links": 636,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 32,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 104,
+    "missed_links": 636
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 844,
+   "mixed_clusters": 71,
+   "bcubed": {
+    "precision": 0.906676,
+    "recall": 0.280538,
+    "f1": 0.428494
+   },
+   "pairwise": {
+    "precision": 0.809933,
+    "recall": 0.143098,
+    "f1": 0.243224,
+    "tp": 1696.0,
+    "fp": 398.0,
+    "fn": 10156.0
+   }
+  },
+  {
+   "split": "dev",
+   "blocks": 45,
+   "linker": "string/profile",
+   "searchable": "all",
+   "false_merges": 136,
+   "missed_links": 632,
+   "first": {
+    "arrivals": 240,
+    "false_merges": 32,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 1197,
+    "false_merges": 104,
+    "missed_links": 632
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 840,
+   "mixed_clusters": 71,
+   "bcubed": {
+    "precision": 0.906201,
+    "recall": 0.283349,
+    "f1": 0.431711
+   },
+   "pairwise": {
+    "precision": 0.811251,
+    "recall": 0.147233,
+    "f1": 0.249232,
+    "tp": 1745.0,
+    "fp": 406.0,
+    "fn": 10107.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "always-new",
+   "searchable": "-",
+   "false_merges": 0,
+   "missed_links": 935,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 0,
+    "missed_links": 935
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 1135,
+   "mixed_clusters": 0,
+   "bcubed": {
+    "precision": 1.0,
+    "recall": 0.176211,
+    "f1": 0.299625
+   },
+   "pairwise": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "tp": 0.0,
+    "fp": 0.0,
+    "fn": 8693.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/anchor",
+   "searchable": "founders",
+   "false_merges": 96,
+   "missed_links": 617,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 23,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 73,
+    "missed_links": 617
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 794,
+   "mixed_clusters": 65,
+   "bcubed": {
+    "precision": 0.915926,
+    "recall": 0.229253,
+    "f1": 0.366718
+   },
+   "pairwise": {
+    "precision": 0.708075,
+    "recall": 0.052456,
+    "f1": 0.097676,
+    "tp": 456.0,
+    "fp": 188.0,
+    "fn": 8237.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/pairmax",
+   "searchable": "founders",
+   "false_merges": 96,
+   "missed_links": 617,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 23,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 73,
+    "missed_links": 617
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 794,
+   "mixed_clusters": 65,
+   "bcubed": {
+    "precision": 0.915926,
+    "recall": 0.229253,
+    "f1": 0.366718
+   },
+   "pairwise": {
+    "precision": 0.708075,
+    "recall": 0.052456,
+    "f1": 0.097676,
+    "tp": 456.0,
+    "fp": 188.0,
+    "fn": 8237.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/profile",
+   "searchable": "founders",
+   "false_merges": 96,
+   "missed_links": 617,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 23,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 73,
+    "missed_links": 617
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 794,
+   "mixed_clusters": 65,
+   "bcubed": {
+    "precision": 0.915926,
+    "recall": 0.229253,
+    "f1": 0.366718
+   },
+   "pairwise": {
+    "precision": 0.708075,
+    "recall": 0.052456,
+    "f1": 0.097676,
+    "tp": 456.0,
+    "fp": 188.0,
+    "fn": 8237.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/anchor",
+   "searchable": "all",
+   "false_merges": 96,
+   "missed_links": 617,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 23,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 73,
+    "missed_links": 617
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 794,
+   "mixed_clusters": 65,
+   "bcubed": {
+    "precision": 0.915926,
+    "recall": 0.229253,
+    "f1": 0.366718
+   },
+   "pairwise": {
+    "precision": 0.708075,
+    "recall": 0.052456,
+    "f1": 0.097676,
+    "tp": 456.0,
+    "fp": 188.0,
+    "fn": 8237.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/pairmax",
+   "searchable": "all",
+   "false_merges": 125,
+   "missed_links": 563,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 30,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 95,
+    "missed_links": 563
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 733,
+   "mixed_clusters": 62,
+   "bcubed": {
+    "precision": 0.892895,
+    "recall": 0.263106,
+    "f1": 0.406447
+   },
+   "pairwise": {
+    "precision": 0.653045,
+    "recall": 0.097435,
+    "f1": 0.16957,
+    "tp": 847.0,
+    "fp": 450.0,
+    "fn": 7846.0
+   }
+  },
+  {
+   "split": "heldout",
+   "blocks": 35,
+   "linker": "string/profile",
+   "searchable": "all",
+   "false_merges": 122,
+   "missed_links": 558,
+   "first": {
+    "arrivals": 200,
+    "false_merges": 30,
+    "missed_links": 0
+   },
+   "repeat": {
+    "arrivals": 935,
+    "false_merges": 92,
+    "missed_links": 558
+   },
+   "known": {
+    "arrivals": 0,
+    "false_merges": 0,
+    "missed_links": 0
+   },
+   "clusters": 728,
+   "mixed_clusters": 59,
+   "bcubed": {
+    "precision": 0.890662,
+    "recall": 0.269347,
+    "f1": 0.413613
+   },
+   "pairwise": {
+    "precision": 0.62116,
+    "recall": 0.104682,
+    "f1": 0.179169,
+    "tp": 910.0,
+    "fp": 555.0,
+    "fn": 7783.0
+   }
+  }
+ ],
+ "cost_estimate": [
+  {
+   "view": "anchor",
+   "calls": 6243,
+   "input_tokens": 1108179
+  },
+  {
+   "view": "pairmax",
+   "calls": 16306,
+   "input_tokens": 2894456
+  },
+  {
+   "view": "profile",
+   "calls": 6100,
+   "input_tokens": 1332206
+  },
+  {
+   "view": "golden record",
+   "calls": 6243,
+   "input_tokens": 1108179
+  }
+ ],
+ "prices_per_1m_input": {
+  "openrouter/openai/gpt-4o-mini-2024-07-18": 0.15,
+  "openrouter/openai/gpt-4o-2024-08-06": 2.5
+ }
+}

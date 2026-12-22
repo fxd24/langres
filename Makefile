@@ -4,7 +4,7 @@ help:
 	@echo "Available commands:"
 	@echo "  make build         - Build the package"
 	@echo "  make clean         - Remove build artifacts"
-	@echo "  make publish       - Publish package to PyPI"
+	@echo "  make publish       - Explain how to publish (GitHub workflow only)"
 	@echo "  make test          - Run fast tests (no slow/integration)"
 	@echo "  make test-full     - Run all tests with coverage"
 	@echo "  make upgrade-deps  - Roll the 7-day quarantine date forward and refresh uv.lock"
@@ -22,12 +22,13 @@ clean:
 	find . -type d -name __pycache__ -exec rm -rf {} +
 	find . -type f -name '*.pyc' -delete
 
-publish: build
-	@if [ ! -f .env ]; then \
-		echo "Error: .env file not found"; \
-		exit 1; \
-	fi
-	@source .env && uv publish
+publish:
+	@echo "Nothing was uploaded. Publishing runs only in .github/workflows/publish.yml,"
+	@echo "which checks the built files first:"
+	@echo "  1. set the version in pyproject.toml, commit, push, and tag that commit (v0.4.0 or v0.4.0rc1)"
+	@echo "  2. wait for a green test-full on it (Actions > Test > Run workflow, on the tag)"
+	@echo "  3. create the GitHub release for the tag, or run 'Publish to PyPI' on the tag"
+	@exit 1
 
 test:
 	uv run pytest -m "not slow and not integration"
