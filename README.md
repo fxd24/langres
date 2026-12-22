@@ -34,8 +34,8 @@ cohort.
 pip install langres
 ```
 
-It needs **Python 3.12 or newer**. That is the whole install for the offline path — **core only**, no extras, no
-API key, no network, no paid call:
+It needs **Python 3.12 or newer**. That is the whole install for the offline
+path — **core only**, no extras, no API key, no network, no paid call:
 
 ```python
 from langres.architectures import FuzzyString
@@ -69,7 +69,8 @@ bundled benchmarks:
   | `fodors_zagat` (restaurants), 350 sampled | 0.009 | 0.184 | 0.784 | 0.942 | 0.857 | 0.810 |
   | `abt_buy` (product titles), 350 sampled | 0.399 | 0.603 | 0.665 | 0.670 | 0.668 | 0.672 |
 
-  On product titles, no threshold beat merging nothing.
+  On product titles, no threshold beat merging nothing. These samples hold more
+  duplicates than the full data.
 
 So look at the largest cluster first. If it holds unrelated records, raise
 `threshold` and run again:
