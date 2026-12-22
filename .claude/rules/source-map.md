@@ -96,6 +96,7 @@ langres/
 │   │   └── methods_calibrate.py # Platt / Isotonic — the score-calibrate Method objects
 │   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...)
 │       ├── benchmark.py # the benchmark SPEC (a dataset IS a benchmark): the Benchmark protocol + PairTrack / gold_pairs_from_clusters / DEFAULT_PAIR_GRID a dataset carries. Import-light; the langres.benchmarks harness depends on it ONE-WAY (never data -> benchmarks)
+│       ├── profile_accretion.py # record STREAMS for incremental linking (arXiv 2611.22485): run_stream / score_stream (false merges, missed links) + the paper's prompt. Ships no data; not in registry.py
 │       └── registry.py # name→benchmark manifest: list_benchmarks() / get_benchmark()
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)

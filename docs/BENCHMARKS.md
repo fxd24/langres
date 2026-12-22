@@ -11,6 +11,8 @@ labeled pairs with the same honest pair-level metrics. This doc covers both:
    gold_pairs)`.
 4. [Replicate a published LLM benchmark, offline](#4-replicate-a-published-llm-benchmark-offline)
    — the Peeters et al. (EDBT 2025) LLM-EM replay at $0.
+5. [Link records as they arrive](#5-link-records-as-they-arrive) — the 80
+   online-linking blocks of the profile-accretion paper, also at $0.
 
 > **Entry point:** `langres.eval` is the curated evaluation surface. It
 > re-exports `evaluate`, `list_benchmarks` / `get_benchmark`, and the ER metrics
@@ -380,6 +382,37 @@ overwrite the committed replication rows) and `--results-dir` defaults to the
 uv run python examples/research/peeters_llm_em_replication.py --mode live --logprobs \
     --yes-spend-money
 ```
+
+---
+
+## 5. Link records as they arrive
+
+*Growing Clusters Lower the Bar* (Han, Xu & Tian, arXiv 2611.22485) feeds 80 blocks
+of confusable French supplier records (2,572 in total) to a matcher one at a time.
+`langres.data.profile_accretion` turns the blocks into a stream: `run_stream` shows
+a linker one record text at a time and resets it for each block, and `score_stream`
+counts false merges and missed links beside BCubed and pairwise scores.
+
+```bash
+uv sync
+uv run python examples/research/profile_accretion_replication.py     # downloads ~28 MB once
+```
+
+The script replays the paper's online linker from the authors' archived scores,
+rebuilds their prompts, recomputes the false-match, recall and online-linking tables,
+and scores the $0 baselines. A successful run exits 0. Any mismatch, unexpected skip
+or changed count exits 1. Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/profile_accretion/report.md).
+
+- **No model is run.** This tests our linking and metric code, not the paper's models.
+- **352 of the 46,296 decisions are `ambiguous`.** The archive rounds candidate scores
+  to four decimals; where the best two are then equal, the replay follows the
+  archived choice.
+- **No record text is shipped**, because some records contain people's names. The files
+  are downloaded from a pinned commit into the gitignored `tmp/` and hash-checked.
+- **Choose settings on development blocks only.** `block_split` fixes which blocks are
+  held out; it was committed before the first baseline was run.
+- One domain, short records, small blocks: a test of linking logic, not of general
+  matching quality.
 
 ---
 
