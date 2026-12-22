@@ -16,8 +16,10 @@ The linker, the download and the comparison with the published values live in
 ``examples/research/profile_accretion_replication.py``.
 
 No data is shipped: some record strings contain people's names. Records hide their
-text and registry number from ``repr`` and from validation errors, so neither can
-reach a log or a test failure. The blocks are not in :mod:`langres.data.registry`,
+text and registry number from ``repr`` and from the message of a validation error, and
+:func:`load_blocks` reports invalid data by field name only. A ``ValidationError`` from
+building a record directly still holds the input in ``errors()`` and ``json()``. The
+blocks are not in :mod:`langres.data.registry`,
 whose entries are whole-corpus benchmarks without an arrival order.
 
 The prompt wording is from the authors' code: MIT License, Copyright (c) 2026
@@ -30,7 +32,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from langres.metrics.metrics import calculate_bcubed_metrics, calculate_pairwise_metrics
 
@@ -128,17 +130,26 @@ class StreamScore(BaseModel):
 
 
 def load_blocks(path: Path) -> list[StreamBlock]:
-    """Load the archived ``blocks_e2e.json``, keeping block and record order."""
-    return [
-        StreamBlock(
-            name=block["block"],
-            records=tuple(
-                StreamRecord(text=record["text"], entity=record["siren"])
-                for record in block["records"]
-            ),
-        )
-        for block in json.loads(path.read_text(encoding="utf-8"))
-    ]
+    """Load the archived ``blocks_e2e.json``, keeping block and record order.
+
+    Raises:
+        ValueError: If a value is invalid. It names the field, never the value.
+    """
+    try:
+        return [
+            StreamBlock(
+                name=block["block"],
+                records=tuple(
+                    StreamRecord(text=record["text"], entity=record["siren"])
+                    for record in block["records"]
+                ),
+            )
+            for block in json.loads(path.read_text(encoding="utf-8"))
+        ]
+    except ValidationError as error:
+        fields = [detail["loc"] for detail in error.errors()]
+    # Raised outside the handler, so the original error and its input are not attached.
+    raise ValueError(f"invalid block data in {fields}")
 
 
 def block_split(block: StreamBlock) -> Literal["dev", "heldout"]:

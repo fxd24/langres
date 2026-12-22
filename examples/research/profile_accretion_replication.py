@@ -301,6 +301,11 @@ class ReplayLinker:
                 chosen, status = row["cluster"], "ambiguous"
         if not reason and chosen != row["cluster"]:
             reason = f"chose cluster {chosen}, archive has {row['cluster']}"
+        joined = chosen < len(self.clusters)
+        state = (joined, len(self.clusters[chosen]) if joined else 0, len(candidates))
+        archived_state = (row["joined"], row["size_before"], row["n_cand"])
+        if not reason and state != archived_state:
+            reason = f"joined, size_before, n_cand are {state}, archive has {archived_state}"
 
         if reason:
             self.check.mismatch(f"{self.where} record {row['i']}: {reason}")

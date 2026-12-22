@@ -51,6 +51,18 @@ def test_record_text_is_hidden_from_repr_and_validation_errors() -> None:
     assert "Invented" not in str(error.value)
 
 
+def test_load_blocks_reports_invalid_data_without_its_text(tmp_path: Path) -> None:
+    path = tmp_path / "blocks.json"
+    record = {"text": ["Invented Name"], "siren": "1"}
+    path.write_text(json.dumps([{"block": "b", "records": [record]}]), encoding="utf-8")
+    with pytest.raises(ValueError, match="invalid block data") as error:
+        load_blocks(path)
+    # A ValidationError would still carry the text in errors() and json().
+    assert not isinstance(error.value, ValidationError)
+    assert error.value.__cause__ is None and error.value.__context__ is None
+    assert "Invented" not in str(error.value) and "text" in str(error.value)
+
+
 def test_block_split_is_fixed() -> None:
     names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
     assert [block_split(StreamBlock(name=n, records=())) for n in names] == [

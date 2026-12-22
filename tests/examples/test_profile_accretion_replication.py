@@ -83,12 +83,16 @@ def test_fetch_checks_the_cached_copy_too(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def _row(i: int, cluster: int, scores: dict[int, float], best: float) -> dict[str, Any]:
+    """An archived decision; every invented entity has one member before it is joined."""
     return {
         "block": "b",
         "i": i,
         "siren": "1",
         "cluster": cluster,
+        "joined": best > 0.5,
+        "size_before": int(best > 0.5),
         "p_best": best,
+        "n_cand": len(scores),
         "cand_scores": {str(k): v for k, v in scores.items()},
     }
 
@@ -133,6 +137,12 @@ def test_replay_reports_inconsistent_rows_without_record_text(row: dict[str, Any
     _, check = _replay(row)
     assert check.counts == {"mismatch": 1}
     assert "record 2" in check.mismatches[0] and "Acme" not in check.mismatches[0]
+
+
+@pytest.mark.parametrize("change", [{"joined": False}, {"size_before": 2}, {"n_cand": 1}])
+def test_replay_compares_the_archived_state_of_each_decision(change: dict[str, Any]) -> None:
+    _, check = _replay({**_row(2, 0, {1: 0.2, 0: 0.9}, 0.9), **change})
+    assert check.counts == {"mismatch": 1}
 
 
 def test_replay_ignores_entities_with_dissimilar_names() -> None:
