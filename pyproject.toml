@@ -144,7 +144,7 @@ trackio = [
 # (optimum[onnxruntime] keeps transformers on 4.x, which needs hub <1), so CI
 # never installs 1.x or 2.x and `<3` would claim support that nothing tests.
 hub = [
-    "huggingface-hub>=0.34,<2",
+    "huggingface-hub>=0.34,<3",
 ]
 
 [build-system]
