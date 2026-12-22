@@ -1,0 +1,74 @@
+name: PyPI docs check
+
+# Do the docs on `main` work with what `pip install langres` gives today? They
+# are what a new user reads, and PyPI is what that user installs. A failure
+# usually means a release is due, so it opens (or updates) one issue and never
+# runs on, or blocks, a pull request. A network or index problem turns the run
+# red without touching the issue.
+on:
+  schedule:
+    # Weekly on Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+# Least-privilege GITHUB_TOKEN, as in the other workflows.
+permissions:
+  contents: read
+
+# Two runs at once could each open an issue.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      outcome: ${{ steps.check.outputs.outcome }}
+      report: ${{ steps.check.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.11.32"
+          enable-cache: false
+
+      - name: Install the latest release from PyPI and run the docs
+        id: check
+        run: python tools/release_checks.py check-pypi --latest
+
+  # Separate from `check`, so the job that runs the package cannot write issues.
+  report:
+    needs: check
+    if: always() && needs.check.outputs.outcome == 'defect'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Create or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.check.outputs.report }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python tools/release_checks.py report-issue

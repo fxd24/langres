@@ -37,6 +37,7 @@ from doc_snippets import (
     declared_extras,
     extract,
     report,
+    main,
     run,
 )
 
@@ -589,3 +590,34 @@ def test_a_failing_block_is_not_carried_into_later_blocks(
     assert first.status == "fail"
     assert "boom" in first.detail
     assert second.status == "pass", second.detail
+
+
+def test_interpreter_option_runs_a_symlinked_environment(
+    clean_install: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`--interpreter` must run the environment it names, not its base Python.
+
+    A venv's `bin/python` is a symlink to the base Python. Resolving it left the
+    environment, so the installed package under test was not there at all.
+    """
+    link = tmp_path / "linked-venv"
+    link.symlink_to(clean_install.parent.parent)
+    assert (link / "bin" / "python").is_symlink()
+    snippet = _py(
+        "README.md", f"import sys\nassert sys.prefix == {str(link)!r}, sys.prefix\n", None
+    )
+    monkeypatch.setattr("doc_snippets.collect", lambda: [snippet])
+
+    assert main(["--interpreter", str(link / "bin" / "python")]) == 0, capsys.readouterr().out
+
+
+def test_interpreter_option_exits_nonzero_on_a_broken_snippet(
+    clean_install: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "doc_snippets.collect", lambda: [_py("README.md", "from langres import gone\n", None)]
+    )
+    assert main(["--interpreter", str(clean_install)]) == 1
