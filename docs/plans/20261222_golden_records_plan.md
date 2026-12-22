@@ -240,7 +240,7 @@ restoring it as a separate file is part of step 3 below.
 
 ## 7. Prototype result
 
-Run on public data already in the repo, with no model calls. 15 tests pass and 2 are expected
+Run on public data already in the repo, with no model calls. 16 tests pass and 2 are expected
 failures for the `enrich` bug.
 
 - The new code gives the same values as today's `Canonicalizer` for five rules on all 2,000
@@ -255,7 +255,7 @@ A golden record built from a wrong group is wrong however good the rules are.
 
 ## 8. Shared data shape with incremental linking
 
-Worked out with agent `assign-v2` on 2026-12-22. There is **one** log for assign, merge, split
+Agreed with agent `assign-v2` on 2026-12-22. There is **one** log for assign, merge, split
 and undo. The prototype runs on this shape.
 
 ```
@@ -266,7 +266,7 @@ Evidence      matched_record_ids, candidate_entity_ids, score, threshold,
 MergedRecord  entity_id, member_ids, record, provenance {field: record_id, rule, candidates}
 ```
 
-**Both sides hold these** (from its proposal, which I accepted):
+**From its proposal:**
 
 - Source records plus the log are the truth. Current state is computed from the log.
 - Members are kept in arrival order. Entity ids are never reused, and a merged-away id still
@@ -275,7 +275,7 @@ MergedRecord  entity_id, member_ids, record, provenance {field: record_id, rule,
 - Scoring a new record against the golden record is a separate setting, off until measured.
 - `review` means the record is known but in no entity until a person places it.
 
-**My four amendments, sent to `assign-v2` and awaiting its answer:**
+**Four amendments, which `assign-v2` accepted:**
 
 | Change | Reason |
 |---|---|
@@ -287,7 +287,17 @@ MergedRecord  entity_id, member_ids, record, provenance {field: record_id, rule,
 What this requires of assign: keep the content of every record (gap 9), and store the matched
 **source** record ids on every link, because undo uses them to place later arrivals.
 
-Not in the prototype: looking up a merged-away id, and the runner-up fields.
+**How assign will use it** (stated by `assign-v2`; not built yet):
+
+- One `new`, `link` or `review` event per record. Assign never merges entities by itself.
+- If a record matches two or more entities, it links to the best score and lists the others in
+  `candidate_entity_ids`. Undo ignores matches in entities it does not touch.
+- If the matches are on both sides of a keep-apart, the record goes to review.
+- A record in review cannot be matched against until it is placed by a later `link` or `new`.
+- If the judge abstains, the record goes to review. If the budget runs out, no event is written.
+  Neither may be logged as `new`.
+
+Not in the prototype: placing a reviewed record as `new`, looking up a merged-away id, and the runner-up fields.
 
 The log should be one module in `langres.curation`, extending the names `ClusterDelta` already
 reserves. Whichever of the two features is approved first adds it; the other imports it.

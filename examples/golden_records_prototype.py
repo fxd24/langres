@@ -294,7 +294,9 @@ class EntityLedger:
                 continue
             rid = change.moves[0].record_id
             matched = change.evidence.matched_record_ids if change.evidence else []
-            sides = {home.get(m, joined) for m in matched if m not in review}
+            # Matches in entities this undo does not touch say nothing about the side.
+            here = [m for m in matched if m not in review and self.entity_of[m] == joined]
+            sides = {home.get(m, joined) for m in here}
             if len(sides) != 1:
                 review.add(rid)
                 moves.append(Move(record_id=rid, before=joined, after=None))

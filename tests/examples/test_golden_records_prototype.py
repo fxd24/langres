@@ -169,3 +169,13 @@ def test_enrich_one_at_a_time_equals_one_batch_merge(rule: str) -> None:
     for row in rows[1:]:
         folded = canon.enrich(folded, row)
     assert folded["name"] == canon.canonicalize(rows)["name"]
+
+
+def test_evidence_in_an_unrelated_entity_does_not_affect_an_undo() -> None:
+    ledger = EntityLedger()
+    for rid in ("a", "b", "q"):
+        ledger.add({"id": rid, "name": rid})
+    bad = ledger.merge("e0", "e1")
+    ledger.add({"id": "x", "name": "bb"}, link_to="e0", matched=["b", "q"])  # q is in e2
+    ledger.undo(bad.seq)
+    assert ledger.entity_of["x"] == "e1"
