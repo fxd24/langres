@@ -2,6 +2,61 @@
 
 ## [Unreleased]
 
+## [0.4.0] - release candidate (0.4.0rc1)
+
+To try the candidate, name its exact version:
+`pip install "langres==0.4.0rc1"`. Plain `pip install langres` keeps giving
+0.3.0 until 0.4.0 is final.
+
+### Summary
+
+**New**
+
+- **You name the model.** `langres.architectures` holds complete pipelines:
+  `FuzzyString` (free, offline) and `VectorLLMCascade` (paid). Nothing picks a
+  model from your API keys any more.
+- **Spending is capped.** A paid matcher on a `Resolver` stops with
+  `BudgetExceeded` at $1.00 unless you set `budget_usd=`.
+- **Research runs are repeatable.** `langres.experiments` compares pipelines over
+  benchmarks, splits and seeds and can resume; `langres.optimize` searches
+  blocking settings.
+- **Pipelines can be shared on Hugging Face,** with the `[hub]` extra. See the
+  [guide](https://github.com/fxd24/langres/blob/main/docs/HUGGING_FACE.md).
+- **Two new benchmarks.** `febrl_dedup` is the first for deduplication, and
+  `langres.data.profile_accretion` tests linking records one at a time.
+- **Defaults chosen by measurement.** A new embedding model, and a new threshold
+  for cosine scores. `CorrelationClusterer` can be selected with `clusterer=`.
+- **Releases are checked as installed packages,** before and after upload.
+
+**What breaks**
+
+- `langres.link` and `langres.dedupe` are gone, and so is `"auto"`. Use a model's
+  `.compare()` and `.dedupe()`.
+- Many names and modules moved or were renamed. Names removed from `langres` and
+  `langres.core` raise an `ImportError` that names the replacement; two of them
+  still import.
+- `LANGRES_OFFLINE` no longer does anything.
+- Results can change: the default embedding model, the `Retrieve` and
+  `VectorLLMCascade` default thresholds, and the spending cap are different.
+- Some Qdrant indexes now refuse a `query_prompt` that they used to ignore.
+
+**Known limits**
+
+- `FuzzyString` compares every pair, so it suits about 1,000 records. It can also
+  merge far too much at its default threshold. The
+  [README](https://github.com/fxd24/langres#first-run-one-command-offline-0) has the
+  measurements.
+- Incremental linking is partial: `assign` does not search the records it added
+  in earlier calls.
+- `distil()` and `fit(method=MIPRO())` are not bound by `budget_usd`. Elsewhere,
+  spending can pass the cap by one call.
+- A Hugging Face bundle loads only in the minor version that made it.
+
+The sections after the upgrade guide give the detail, mostly newest first. Where
+two of them disagree, the newer one holds: for example, `DEFAULT_AUTO_MODEL` and
+`LinkVerdict.model` appear as additions further down but were later removed and
+renamed.
+
 ### Upgrading from 0.3
 
 **`LANGRES_OFFLINE` no longer does anything.** In 0.3, `LANGRES_OFFLINE=1` made
@@ -137,6 +192,36 @@ once).
 reports its own version as `0.2.0` in `langres.__version__`; `pip show langres`
 is correct. Its documentation is the
 [`v0.3.0` tag](https://github.com/fxd24/langres/tree/v0.3.0).
+
+### Releases are built once and checked before and after upload
+
+- **One build.** The workflow builds the wheel and sdist once, installs each in a
+  clean environment, runs the documented examples against it, and uploads those
+  same files only if their hashes still match.
+- **Publishing needs a version tag and a passing `test-full` on that commit.** The
+  tag, the package metadata and `langres --version` must agree.
+- **After the upload,** the published version is installed from PyPI and checked
+  again. A network or index problem is reported as "could not check", not as a bad
+  release. Nothing is yanked automatically.
+- **Weekly,** the docs on `main` are run against the latest PyPI release. A failure
+  opens or updates one issue.
+- **`make publish` no longer uploads.** It prints the release steps.
+- **Fixed:** `tools/doc_snippets.py --interpreter` runs the virtual environment it is
+  given instead of the base Python behind it.
+
+### `langres.data.profile_accretion`: a benchmark for linking records one at a time
+
+- **It hands a linker one record at a time,** which then joins an entity seen earlier
+  or starts a new one. `run_stream` resets the linker for each block, and
+  `score_stream` counts false merges and missed links beside BCubed and pairwise
+  scores.
+- **It comes with a $0 reproduction** of *Growing Clusters Lower the Bar*
+  ([arXiv 2611.22485](https://arxiv.org/abs/2611.22485)). The script replays the
+  authors' archived scores and runs no model, so it tests our linking and metric
+  code, not the paper's models.
+- **No record text is shipped,** because some records contain people's names. The
+  script downloads the data and checks its hash. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#5-link-records-as-they-arrive).
 
 ### Dependencies rolled 2026-07-21 -> 2026-12-15
 

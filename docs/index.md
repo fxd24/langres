@@ -15,6 +15,10 @@ Install from PyPI:
 pip install langres
 ```
 
+**0.4.0 is a release candidate.** Until it is final, that command installs 0.3.0,
+which cannot run the example below. To get the candidate, use
+`pip install "langres==0.4.0rc1"`.
+
 langres needs Python 3.12 or newer. The core install needs no extras and no API
 key, and this quickstart runs offline:
 

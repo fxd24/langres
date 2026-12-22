@@ -34,6 +34,11 @@ cohort.
 pip install langres
 ```
 
+**0.4.0 is a release candidate.** Until it is final, that command installs 0.3.0,
+which cannot run the examples below. To get the candidate, name its version:
+`pip install "langres==0.4.0rc1"`. (`--pre` would also allow pre-releases of the
+packages langres depends on.)
+
 It needs **Python 3.12 or newer**. That is the whole install for the offline
 path — **core only**, no extras, no API key, no network, no paid call:
 
