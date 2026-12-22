@@ -45,15 +45,21 @@ class FuzzyString(ERModel):
     clusterer        ``Clusterer`` -- transitive closure above ``threshold``
     ===============  ===========================================================
 
-    **On quality, honestly:** unsupervised fuzzy matching over-merges on
-    unlabeled data. That is *why* it was never the silent fallback for a missing
-    API key -- a wrong answer for free is still a wrong answer. Calibrate the
-    threshold against labels with
+    **It can merge far too much.** One wrong match joins two whole clusters. At
+    the default threshold (0.5), the first 1,000 records of ``febrl_dedup`` gave
+    one cluster of 682 records (BCubed F1 0.437), and 350 sampled
+    ``fodors_zagat`` records became a single cluster. On sampled ``abt_buy``
+    product titles, no threshold from 0.5 to 0.9 beat merging nothing. Look at
+    ``max(result, key=len)`` before you trust a result, and raise ``threshold``
+    if it holds unrelated records. That is *why* it was never the silent
+    fallback for a missing API key -- a wrong answer for free is still a wrong
+    answer. Calibrate the threshold against labels with
     :func:`~langres.training.calibration.derive_threshold`, or
     ``fit(method=Platt())``, before trusting it on anything that matters.
 
-    Scaling: ``AllPairsBlocker`` is O(N^2) pairs by construction. That is fine
-    for the thousands and wrong for the millions -- an architecture that blocks
+    Scaling: ``AllPairsBlocker`` is O(N^2) pairs by construction. 1,000 records
+    took 27.5 s and 3.5 GB of memory at peak; 2,000 took 143.6 s and 8.1 GB. Treat
+    about 1,000 records as the limit. An architecture that blocks
     sub-quadratically is a *different* architecture (see
     :class:`~langres.architectures.vector_llm_cascade.VectorLLMCascade`), not a
     flag on this one.

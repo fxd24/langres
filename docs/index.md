@@ -15,8 +15,8 @@ Install from PyPI:
 pip install langres
 ```
 
-The core install needs no extras, no API key and no network — that is the
-whole offline quickstart:
+langres needs Python 3.12 or newer. The core install needs no extras and no API
+key, and this quickstart runs offline:
 
 ```python
 from langres.architectures import FuzzyString
@@ -31,6 +31,11 @@ print(FuzzyString(threshold=0.6).dedupe(records))
 # DedupeResult([{'1', '2'}], architecture='FuzzyString', backbone=None,
 #              score_type='heuristic', threshold=0.6)
 ```
+
+`FuzzyString` suits files up to about 1,000 records, and at its default threshold
+it can merge many unrelated records. Read its
+[measured limits](https://github.com/fxd24/langres/blob/main/README.md#first-run-one-command-offline-0)
+before you use it on your own data.
 
 From a git checkout the same walkthrough is a runnable script:
 
@@ -70,6 +75,6 @@ uv run python examples/quickstart_models.py  # FuzzyString dedupe, real clusters
 ## Project status
 
 langres is a 0.x beta, [released on PyPI](https://pypi.org/project/langres/)
-under Apache-2.0. The named architectures / `ERModel` (`Resolver`) / `core`
-contracts are stable enough to build on, but expect breaking changes between
-0.x releases — see the [Roadmap](ROADMAP.md) and [Changelog](CHANGELOG.md).
+under Apache-2.0. The named architectures and `ERModel` (`Resolver`) are
+stabilizing, and `langres.core` still changes often. Expect breaking changes
+between 0.x releases — see the [Roadmap](ROADMAP.md) and [Changelog](CHANGELOG.md).

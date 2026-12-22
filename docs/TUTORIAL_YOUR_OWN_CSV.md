@@ -7,15 +7,17 @@ shows how to calibrate the match threshold from a handful of labels and persist
 the pipeline for reuse.
 
 > **`FuzzyString` always uses an all-pairs blocker, at any row count.** It needs
-> only the **core** install (`uv sync`: Pydantic, rapidfuzz, networkx, numpy) —
+> only the **core** install (`pip install langres`, Python 3.12 or newer) —
 > fully offline, no network, no model download, no API key, ever (it has no
 > paid model slot to spend from). There is no automatic row-count switch to a
 > different blocker; O(N²) all-pairs is the tradeoff for staying $0 and simple.
-> Once your data outgrows that (tens of thousands of rows and up), construct
-> `VectorLLMCascade` instead — it blocks with a vector index — which is a
-> genuinely different, paid architecture, not a flag on this one. The examples
-> below use a 5-row file. (Threshold calibration in step 4 adds one optional
-> extra, `[trained]` for scikit-learn.)
+> **That limits it to about 1,000 rows:** 1,000 records took 27.5 s and 3.5 GB of
+> memory, 2,000 took 143.6 s and 8.1 GB. For more rows, build a `Resolver` with a
+> blocker that proposes fewer pairs, such as `KeyBlocker`, which is still free.
+> `VectorLLMCascade` also handles more rows, but it is a paid architecture. The
+> examples below use a 5-row file. (Step 1 uses pandas, which langres does not
+> install: `pip install pandas`. Threshold calibration in step 4 needs the
+> `[trained]` extra, for scikit-learn.)
 
 This is the middle rung of the docs ladder:
 
@@ -133,8 +135,15 @@ the output.
 `threshold=0.6` is a **magic constant** — a guess. Different judges score on
 different scales (`"heuristic"` for string, `"sim_cos"` for embeddings,
 `"prob_llm"` for an LLM), so a number that's right for one is meaningless for
-another. `threshold=None` (the default) resolves to a sane per-judge default, but
-the honest move is to derive it from data.
+another. `threshold=None` (the default) means 0.5 for `FuzzyString`, and that is
+often too low: on the first 1,000 records of `febrl_dedup` it put 682 records in
+one cluster. Derive the threshold from data (step 4), and look at the largest
+cluster before you trust a result:
+
+```python
+largest = max(result, key=len, default=set())
+print(len(largest), [r for r in records if r["id"] in largest])
+```
 
 ---
 
