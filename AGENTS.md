@@ -152,4 +152,4 @@ The `.agent/` folder contains external expert analyses of the langres project:
 - **`docs/REPRODUCIBILITY.md`** — identities, compatible cohorts, clean/dirty claims, local/Trackio/Hub handoff, and privacy defaults.
 - **`docs/reference/research-vocabulary.md`** — canonical resources/operations/recipes vocabulary and the legacy Blocker/Matcher/Judge migration map.
 - **`docs/HUGGING_FACE.md`** — validated local/Hub artifact lifecycle, immutable revision pinning, model-card facts, and claim levels.
-- **`CHANGELOG.md`** (repo root) — release history (0.3.0 / 0.2.0); pre-0.2.0 POC milestone history is preserved in git history and `docs/research/`.
+- **`CHANGELOG.md`** (repo root) — release history (0.4.0 / 0.3.0 / 0.2.0); pre-0.2.0 POC milestone history is preserved in git history and `docs/research/`.
