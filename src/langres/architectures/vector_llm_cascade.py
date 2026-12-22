@@ -15,7 +15,13 @@ from langres._upgrade import warn_offline_flag_ignored
 from langres.core.clusterer import Clusterer
 from langres.core.comparators import StringComparator
 from langres.core.matchers.embedding_score import EmbeddingScoreMatcher
-from langres.core.model_ref import DEFAULT_EMBEDDING_MODEL, ModelRef, normalize_model_ref, to_config
+from langres.core.model_ref import (
+    DEFAULT_EMBEDDING_MODEL,
+    ModelRef,
+    backend_for,
+    normalize_model_ref,
+    to_config,
+)
 from langres.core.registry import register_model
 from langres.core.resolver import ERModel
 from langres.core.score_type import resolve_threshold
@@ -178,11 +184,12 @@ class VectorLLMCascade(ERModel):
         schema: type[BaseModel] | None = None,
         budget_usd: float | None = None,
     ) -> None:
-        warn_offline_flag_ignored()
         # Normalize both backbones HERE, at construction, so a malformed ref
         # raises now -- with the traceback pointing at the caller's own line --
         # rather than deep inside a blocker build on the first dedupe().
         self.llm = normalize_model_ref(llm)
+        if backend_for(self.llm.kind) == "litellm":  # hf/local weights run in-process, unpaid
+            warn_offline_flag_ignored()
         self.embedder = normalize_model_ref(embedder)
         self.threshold = resolve_threshold(threshold, "prob_llm")
         self.escalation_band = escalation_band

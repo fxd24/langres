@@ -127,3 +127,5 @@ class TestOfflineFlag:
             warnings.simplefilter("error")
             FuzzyString()
             RetrieveLLM(embedder=FakeEmbedder(), llm=FakeLLM())
+            VectorLLMCascade(llm="Qwen/Qwen3-0.6B")  # runs in-process
+            VectorLLMCascade(llm="./my-model")
