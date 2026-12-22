@@ -8,9 +8,9 @@ The idea is three rules:
 1. Source records are never changed or dropped. A golden record is always
    *computed* from them, so it can always be computed again.
 2. What is stored is membership (``record_id -> entity_id``) plus an append-only
-   list of changes. Each change holds the before and after entity of every record
+   log of events. Each event holds the before and after entity of every record
    it moved, so undo is a lookup, not a guess.
-3. Undo appends a new change. History is never deleted and entity ids are never
+3. Undo appends a new event. History is never deleted and entity ids are never
    reused.
 
 Run it ($0, offline, public FEBRL3 data already in the repo)::
@@ -61,23 +61,35 @@ class MergedRecord(BaseModel):
 
 
 class Move(BaseModel):
-    """One record changing entity. ``before`` is None when the record first arrives."""
+    """One record changing entity."""
 
     record_id: str
-    before: str | None
-    after: str
+    before: str | None  # None when the record first arrives, or leaves review
+    after: str | None  # None puts the record in review: known, but in no entity
 
 
-class EntityChange(BaseModel):
-    """One entry in the append-only history."""
+class Evidence(BaseModel):
+    """Why a record was linked or sent to review. Ids are source record ids."""
 
-    change_id: int
-    type: Literal["new", "link", "merge", "split", "undo"]
+    matched_record_ids: list[str] = Field(default_factory=list)
+    candidate_entity_ids: list[str] = Field(default_factory=list)
+    score: float | None = None
+    threshold: float | None = None
+
+
+class EntityEvent(BaseModel):
+    """One entry in the append-only log shared by assign, merge and undo.
+
+    Undo has no type of its own: undoing a merge is a ``split`` and undoing a split is
+    a ``merge``, with ``undoes`` naming the event it reverses.
+    """
+
+    seq: int
+    type: Literal["new", "link", "merge", "split", "reject", "review"]
     moves: list[Move]
-    matched_record_ids: list[str] = Field(default_factory=list)  # evidence for a link
+    evidence: Evidence | None = None
     keep_apart: list[tuple[str, str]] = Field(default_factory=list)  # record-id pairs
     undoes: int | None = None
-    needs_review: list[str] = Field(default_factory=list)
 
 
 class LedgerFile(BaseModel):
@@ -85,7 +97,7 @@ class LedgerFile(BaseModel):
 
     version: str = "0-prototype"
     records: dict[str, dict[str, Any]]
-    changes: list[EntityChange]
+    events: list[EntityEvent]
     policy: dict[str, Any]
 
 
@@ -166,8 +178,8 @@ class EntityLedger:
     def __init__(self, canon: Canonicalizer | None = None) -> None:
         self.canon = canon or Canonicalizer()
         self.records: dict[str, dict[str, Any]] = {}  # insertion order = member order
-        self.entity_of: dict[str, str] = {}
-        self.changes: list[EntityChange] = []
+        self.entity_of: dict[str, str | None] = {}  # None = in review
+        self.events: list[EntityEvent] = []
         self.apart: set[frozenset[str]] = set()
         self._next = 0
 
@@ -183,12 +195,17 @@ class EntityLedger:
         for record in records:
             ledger.add(record)
         for cluster in clusters:
-            entities = {ledger.entity_of[r] for r in cluster}
+            entities = {e for r in cluster if (e := ledger.entity_of[r]) is not None}
             if len(entities) > 1:
                 ledger.merge(*entities)
         return ledger
 
     # -- reading -----------------------------------------------------------
+
+    def entity_ids(self) -> list[str]:
+        return sorted(
+            {e for e in self.entity_of.values() if e is not None}, key=lambda e: int(e[1:])
+        )
 
     def members(self, entity_id: str) -> list[str]:
         return [r for r in self.records if self.entity_of[r] == entity_id]
@@ -199,7 +216,7 @@ class EntityLedger:
 
     def state(self) -> str:
         """Everything a reader can see, as one comparable string."""
-        entities = sorted(set(self.entity_of.values()))
+        entities = self.entity_ids()
         goldens = "\n".join(self.golden(e).model_dump_json() for e in entities)
         return f"{sorted(self.entity_of.items())}\n{goldens}"
 
@@ -207,7 +224,7 @@ class EntityLedger:
 
     def add(
         self, record: dict[str, Any], *, link_to: str | None = None, matched: Iterable[str] = ()
-    ) -> EntityChange:
+    ) -> EntityEvent:
         """A record arrives: a new entity, or a link to ``link_to``."""
         rid = str(record[self.canon.id_field])
         if rid in self.records:
@@ -216,9 +233,20 @@ class EntityLedger:
             self._check_apart([rid], self.members(link_to))
         self.records[rid] = dict(record)
         move = Move(record_id=rid, before=None, after=link_to or self._mint())
-        return self._apply("link" if link_to else "new", [move], matched_record_ids=list(matched))
+        return self._apply(
+            "link" if link_to else "new",
+            [move],
+            evidence=Evidence(matched_record_ids=list(matched)),
+        )
 
-    def merge(self, *entity_ids: str) -> EntityChange:
+    def resolve(self, record_id: str, entity_id: str) -> EntityEvent:
+        """A person places a record that was in review."""
+        if self.entity_of[record_id] is not None:
+            raise ValueError(f"{record_id!r} is not in review")
+        self._check_apart([record_id], self.members(entity_id))
+        return self._apply("link", [Move(record_id=record_id, before=None, after=entity_id)])
+
+    def merge(self, *entity_ids: str) -> EntityEvent:
         """Fold entities into the oldest one."""
         survivor, *rest = sorted(set(entity_ids), key=lambda e: int(e[1:]))
         groups = [self.members(e) for e in (survivor, *rest)]
@@ -228,44 +256,48 @@ class EntityLedger:
         moves = [Move(record_id=r, before=e, after=survivor) for e in rest for r in self.members(e)]
         return self._apply("merge", moves)
 
-    def split(self, record_id: str) -> EntityChange:
+    def split(self, record_id: str) -> EntityEvent:
         """Take one wrong member out, into its own new entity, and keep it out."""
         before = self.entity_of[record_id]
+        if before is None:
+            raise ValueError(f"{record_id!r} is in review, not in an entity")
         stay = [r for r in self.members(before) if r != record_id]
         if not stay:
             raise ValueError(f"{record_id!r} is the only member of {before!r}")
         move = Move(record_id=record_id, before=before, after=self._mint())
         return self._apply("split", [move], keep_apart=[(record_id, r) for r in stay])
 
-    def undo(self, change_id: int, *, keep_apart: bool = True) -> EntityChange:
+    def undo(self, seq: int, *, keep_apart: bool = True) -> EntityEvent:
         """Put every record a merge or split moved back where it was.
 
         Records that joined afterwards follow the records they were matched to. If
-        that evidence is missing or points to both sides, they stay where they are
-        and are listed in ``needs_review``.
+        that evidence is missing or points to both sides, they go to review.
         """
-        target = self.changes[change_id]
-        if target.type not in ("merge", "split"):
-            raise ValueError(f"only a merge or split can be undone, not {target.type!r}")
-        if any(c.undoes == change_id for c in self.changes):
-            raise ValueError(f"change {change_id} is already undone")
+        target = self.events[seq]
+        if target.type not in ("merge", "split") or target.undoes is not None:
+            raise ValueError(f"event {seq} is not an original merge or split")
+        if any(c.undoes == seq for c in self.events):
+            raise ValueError(f"event {seq} is already undone")
         # Only the current holder of each moved record may be put back; anything else
         # means a later change moved it, and that one has to be undone first.
         moved_later = [m.record_id for m in target.moves if self.entity_of[m.record_id] != m.after]
         if moved_later:
-            raise ValueError(f"{moved_later} moved again after change {change_id}; undo that first")
+            raise ValueError(f"{moved_later} moved again after event {seq}; undo that first")
 
         home = {m.record_id: m.before for m in target.moves if m.before is not None}
         moves = [Move(record_id=r, before=self.entity_of[r], after=b) for r, b in home.items()]
-        review: list[str] = []
+        review: set[str] = set()
         joined = target.moves[0].after
-        for change in self.changes[change_id + 1 :]:
+        assert joined is not None  # a merge or split always has a destination
+        for change in self.events[seq + 1 :]:
             if change.type != "link" or self.entity_of[change.moves[0].record_id] != joined:
                 continue
             rid = change.moves[0].record_id
-            sides = {home.get(m, joined) for m in change.matched_record_ids}
+            matched = change.evidence.matched_record_ids if change.evidence else []
+            sides = {home.get(m, joined) for m in matched if m not in review}
             if len(sides) != 1:
-                review.append(rid)
+                review.add(rid)
+                moves.append(Move(record_id=rid, before=joined, after=None))
             elif (side := sides.pop()) != joined:
                 home[rid] = side
                 moves.append(Move(record_id=rid, before=joined, after=side))
@@ -273,19 +305,23 @@ class EntityLedger:
         apart: list[tuple[str, str]] = []
         if target.type == "merge" and keep_apart:
             sides_now: dict[str, list[str]] = {}
-            for rid in [*(m.record_id for m in target.moves), *self._stayed(change_id)]:
+            for rid in [*(m.record_id for m in target.moves), *self._stayed(seq)]:
                 sides_now.setdefault(home.get(rid, joined), []).append(rid)
             groups = list(sides_now.values())
             for i, group in enumerate(groups):
                 for other in groups[i + 1 :]:
                     apart.extend(product(group, other))
-        return self._apply("undo", moves, keep_apart=apart, undoes=change_id, needs_review=review)
+        evidence = None
+        if review:
+            evidence = Evidence(candidate_entity_ids=sorted({joined, *home.values()}))
+        inverse = "split" if target.type == "merge" else "merge"
+        return self._apply(inverse, moves, evidence=evidence, keep_apart=apart, undoes=seq)
 
     # -- saving ------------------------------------------------------------
 
     def dumps(self) -> str:
         return LedgerFile(
-            records=self.records, changes=self.changes, policy=self.canon.config
+            records=self.records, events=self.events, policy=self.canon.config
         ).model_dump_json()
 
     @classmethod
@@ -294,19 +330,20 @@ class EntityLedger:
         saved = LedgerFile.model_validate_json(text)
         ledger = cls(Canonicalizer.from_config(saved.policy))
         ledger.records = saved.records
-        for change in saved.changes:
+        for change in saved.events:
             ledger._record(change)
-        ids = {m.after for c in saved.changes for m in c.moves}
+        ids = {m.after for c in saved.events for m in c.moves if m.after is not None}
         ledger._next = max((int(e[1:]) for e in ids), default=-1) + 1
         return ledger
 
     # -- internals ---------------------------------------------------------
 
-    def _stayed(self, change_id: int) -> list[str]:
-        """Members of the surviving entity that were there before ``change_id``."""
-        survivor = self.changes[change_id].moves[0].after
-        moved = {m.record_id for m in self.changes[change_id].moves}
-        arrived_later = {m.record_id for c in self.changes[change_id + 1 :] for m in c.moves}
+    def _stayed(self, seq: int) -> list[str]:
+        """Members of the surviving entity that were there before ``seq``."""
+        survivor = self.events[seq].moves[0].after
+        assert survivor is not None
+        moved = {m.record_id for m in self.events[seq].moves}
+        arrived_later = {m.record_id for c in self.events[seq + 1 :] for m in c.moves}
         return [r for r in self.members(survivor) if r not in moved | arrived_later]
 
     def _check_apart(self, left: list[str], right: list[str]) -> None:
@@ -319,20 +356,20 @@ class EntityLedger:
         self._next += 1
         return entity_id
 
-    def _apply(self, type_: Any, moves: list[Move], **extra: Any) -> EntityChange:
-        change = EntityChange(change_id=len(self.changes), type=type_, moves=moves, **extra)
+    def _apply(self, type_: Any, moves: list[Move], **extra: Any) -> EntityEvent:
+        change = EntityEvent(seq=len(self.events), type=type_, moves=moves, **extra)
         self._record(change)
         return change
 
-    def _record(self, change: EntityChange) -> None:
+    def _record(self, change: EntityEvent) -> None:
         if change.undoes is not None:
-            undone = self.changes[change.undoes]
+            undone = self.events[change.undoes]
             if undone.type == "split":  # putting the member back lifts the split's block
                 self.apart -= {frozenset(p) for p in undone.keep_apart}
         for move in change.moves:
             self.entity_of[move.record_id] = move.after
         self.apart |= {frozenset(p) for p in change.keep_apart}
-        self.changes.append(change)
+        self.events.append(change)
 
 
 # ----------------------------------------------------------------------------
@@ -393,18 +430,18 @@ def main() -> None:
     ledger = EntityLedger.from_clusters(people, clusters)
     print(f"{len(people)} records, {len(clusters)} groups from FuzzyString(threshold=0.7)")
 
-    big = max(sorted(set(ledger.entity_of.values())), key=lambda e: len(ledger.members(e)))
+    big = max(ledger.entity_ids(), key=lambda e: len(ledger.members(e)))
     golden = ledger.golden(big)
     print(f"\nGolden record {big} from {golden.member_ids}")
     for field, prov in golden.provenance.items():
         lost = [c.value for c in prov.candidates if c.value != golden.record[field]]
         print(f"  {field:14} {golden.record[field]!s:22} from {prov.record_id}  beat {lost}")
 
-    other = next(e for e in ledger.entity_of.values() if e != big)
+    other = next(e for e in ledger.entity_ids() if e != big)
     before = ledger.state()
     wrong = ledger.merge(big, other)
     print(f"\nWrong merge of {big} and {other}: state changed = {ledger.state() != before}")
-    ledger.undo(wrong.change_id)
+    ledger.undo(wrong.seq)
     print(f"Undo: state identical to before = {ledger.state() == before}")
     try:
         ledger.merge(big, other)

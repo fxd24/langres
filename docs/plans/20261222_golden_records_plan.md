@@ -61,7 +61,7 @@ GoldenMatch was read at commit `f975665`, Splink at `79ff1f1`, dedupe on `main`,
 | **dedupe** | Yes. Picks the value closest on average to the others by string distance; ties take the first ([canonical.py][dd]) | None returned | None seen in that file |
 | **Splink** | Not found: no matching file in the source tree or issue. It outputs a `cluster_id` per record ([clustering.py][sp]) | Not found | Not found |
 | **Zingg** | Docs say to build one yourself by grouping on `Zingg_ID` ([docs][z1]) | Not found | Docs claim incremental runs handle "merges, unmerges, and assignments" automatically, Enterprise only ([docs][z2]). Manual moves by a reviewer are marked "Coming soon" ([docs][z3]) |
-| **GoldenMatch** | Yes: eight built-in rules plus custom plugins ([golden.py][gg]) | Yes: `FieldProvenance` holds the source row, rule, confidence and candidates ([golden.py][gg]) | Partly, see below |
+| **GoldenMatch** | Yes: eight built-in rules plus custom plugins ([golden.py][gg]) | Yes: `FieldProvenance` holds the source row, rule, confidence and candidates ([golden.py][gg]). Off by default ([schemas.py][gs]) | Partly, see below |
 
 **GoldenMatch's undo, from its code:**
 
@@ -76,7 +76,8 @@ GoldenMatch was read at commit `f975665`, Splink at `79ff1f1`, dedupe on `main`,
 
 So per-value provenance is not new. **Exact undo of a chosen merge, with the old ids back, is
 something I did not find in any of the four.** That is a statement about the files read, not
-proof that it is absent.
+proof that it is absent. In GoldenMatch I did not read `identity/survivorship.py`,
+`core/survivorship/` or how corrections are applied on later runs.
 
 `docs/THEORY.md` §9 already cites the academic basis: Swoosh for merging, and Whang and
 Garcia-Molina for un-merging.
@@ -87,6 +88,7 @@ Garcia-Molina for un-merging.
 [z2]: https://docs.zingg.ai/zingg/running-zingg/run-incremental-matching
 [z3]: https://docs.zingg.ai/zingg/running-zingg/cluster-approval
 [gg]: https://github.com/benzsevern/goldenmatch/blob/f975665a2c061668f4ebbebd9b036637d74f8654/packages/python/goldenmatch/goldenmatch/core/golden.py
+[gs]: https://github.com/benzsevern/goldenmatch/blob/f975665a2c061668f4ebbebd9b036637d74f8654/packages/python/goldenmatch/goldenmatch/config/schemas.py
 [gc]: https://github.com/benzsevern/goldenmatch/blob/f975665a2c061668f4ebbebd9b036637d74f8654/packages/python/goldenmatch/goldenmatch/core/cluster.py
 [gr]: https://github.com/benzsevern/goldenmatch/blob/f975665a2c061668f4ebbebd9b036637d74f8654/packages/python/goldenmatch/goldenmatch/core/rollback.py
 [gq]: https://github.com/benzsevern/goldenmatch/blob/f975665a2c061668f4ebbebd9b036637d74f8654/packages/python/goldenmatch/goldenmatch/identity/query.py
@@ -104,13 +106,13 @@ Garcia-Molina for un-merging.
 ### B. Provenance plus a change ledger (recommended)
 
 Everything in A, plus a ledger holding the source records, the membership map and an
-append-only list of changes. Each change lists every record it moved, with the entity before
+append-only log of events. Each event lists every record it moved, with the entity before
 and after. Undo puts them back and recomputes.
 
 - **Benefit:** exact undo, an audit trail, and it removes the `enrich` bug because values are
   always recomputed from all members.
 - **Risk:** the source records must be kept, so files grow. On all 5,000 FEBRL3 records the
-  saved ledger is 2.34 MB, against 1.33 MB for the records alone. `AnchorStore` needs a new
+  saved ledger is 2.53 MB, against 1.33 MB for the records alone. `AnchorStore` needs a new
   file version.
 - **Cost to reverse:** medium. Once users have saved ledgers, the format must be supported or
   migrated.
@@ -143,7 +145,7 @@ Undo:
 
 ```python
 change = entities.merge("e3", "e7")
-entities.undo(change.change_id)      # both entities back, same ids, same values
+entities.undo(change.seq)            # both entities back, same ids, same values
 entities.split("r0042")              # take one wrong member out and keep it out
 ```
 
@@ -162,9 +164,12 @@ provenance sits beside `canonicalize`, which becomes a call to it.
 | Trusted source | New | An ordered source list and the name of the source field, set per field |
 | Custom | New | A function that receives the existing `FieldContext` and returns the winning **record index** |
 | Longest, first | Exist | Unchanged |
+| Closest to the others | Later | dedupe's rule. Could suit typos; measure before adding |
 
 A custom rule returns an index, not a value, so provenance is always known and a rule cannot
-invent a value. Custom functions are saved by registered name, as langres does elsewhere,
+invent a value. (In GoldenMatch, a custom rule that returns no index is credited to record 0,
+and one that raises falls back to `most_complete` with a warning unless a strict setting is on.
+Ours should raise.) Custom functions are saved by registered name, as langres does elsewhere,
 never as code. A policy with an unregistered function refuses to save.
 
 ### Ties and missing values
@@ -194,7 +199,7 @@ record id. It is computed on request, so it costs no storage.
   records. The later change must be undone first.
 - **Unrelated later changes:** not affected.
 - **Records linked in the meantime:** each follows the records it was matched to. If they are on
-  both sides, or there is no evidence, it stays where it is and is listed for review.
+  both sides, or there is no evidence, it goes to review and belongs to no entity until placed.
 - **Matching again:** undo stores the two sides as "keep apart", so the same merge is refused.
   This can be turned off for an accidental merge.
 
@@ -203,7 +208,7 @@ The real version should store the two sides once.
 
 ### Saving
 
-One JSON file, no pickle: source records, change list and rules. Loading replays the changes.
+One JSON file, no pickle: source records, event log and rules. Loading replays the events.
 Membership and golden records are not stored, so they cannot disagree with the history. For
 large sets a saved checkpoint may be needed; this has not been measured.
 
@@ -235,7 +240,7 @@ restoring it as a separate file is part of step 3 below.
 
 ## 7. Prototype result
 
-Run on public data already in the repo, with no model calls. 13 tests pass and 2 are expected
+Run on public data already in the repo, with no model calls. 15 tests pass and 2 are expected
 failures for the `enrich` bug.
 
 - The new code gives the same values as today's `Canonicalizer` for five rules on all 2,000
@@ -250,29 +255,42 @@ A golden record built from a wrong group is wrong however good the rules are.
 
 ## 8. Shared data shape with incremental linking
 
-Proposed to agent `assign-v2` on 2026-12-22. **No reply had arrived when this was written, so
-this is a proposal and not yet an agreement.**
+Worked out with agent `assign-v2` on 2026-12-22. There is **one** log for assign, merge, split
+and undo. The prototype runs on this shape.
 
 ```
-Move          record_id, before (null on arrival), after
-EntityChange  change_id, type (new | link | merge | split | undo), moves,
-              matched_record_ids, keep_apart, undoes, needs_review
-MergedRecord  entity_id, member_ids, record,
-              provenance {field: record_id, rule, candidates}
+EntityEvent   seq, type (new | link | merge | split | reject | review),
+              moves [{record_id, before, after}], evidence, keep_apart, undoes
+Evidence      matched_record_ids, candidate_entity_ids, score, threshold,
+              runner_up_entity_id, runner_up_score
+MergedRecord  entity_id, member_ids, record, provenance {field: record_id, rule, candidates}
 ```
 
-What incremental linking would have to do:
+**Both sides hold these** (from its proposal, which I accepted):
 
-1. Keep the content of every assigned record (gap 9).
-2. Store the matched **source** record ids on each link, even when scoring against a golden
-   record. Undo uses them to decide which side a later arrival belongs to.
-3. Refuse a link or merge that joins records marked keep-apart.
-4. Never reuse an entity id.
+- Source records plus the log are the truth. Current state is computed from the log.
+- Members are kept in arrival order. Entity ids are never reused, and a merged-away id still
+  resolves to the surviving entity.
+- A golden record is a computed view. It is never a member or an input to another golden record.
+- Scoring a new record against the golden record is a separate setting, off until measured.
+- `review` means the record is known but in no entity until a person places it.
 
-Open: whether a new record is scored against members, the golden record, or both.
+**My four amendments, sent to `assign-v2` and awaiting its answer:**
 
-`ClusterDelta` already has the names `new`, `link`, `merge`, `split` and `reject`. The change
-list should extend it instead of adding a second vocabulary. `undo` is the one new name.
+| Change | Reason |
+|---|---|
+| `moves` replaces `record_ids`, `entity_id` and `from_entity_id` | One source id cannot describe a merge of three entities, or an undo that returns records to several. A test covers the three-entity case |
+| Add `keep_apart` | Assign has to refuse a link that an undo ruled out |
+| Add `candidate_entity_ids` to the evidence | A reviewer needs to see every candidate, not only the runner-up |
+| No `undo` type | Undoing a merge is a `split`, and undoing a split is a `merge`, with `undoes` naming the event |
+
+What this requires of assign: keep the content of every record (gap 9), and store the matched
+**source** record ids on every link, because undo uses them to place later arrivals.
+
+Not in the prototype: looking up a merged-away id, and the runner-up fields.
+
+The log should be one module in `langres.curation`, extending the names `ClusterDelta` already
+reserves. Whichever of the two features is approved first adds it; the other imports it.
 
 ## 9. Build order, if approved
 
