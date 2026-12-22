@@ -31,6 +31,7 @@ langres/
 │   │   ├── runner.py       # run_method / run_methods -> BenchmarkTable; tracks, resolver-bcubed, tune_threshold, cost helpers
 │   │   └── judge_eval.py   # JudgePairEval, evaluate / evaluate_judge_on_candidates (scorer-isolating, spend-capped), BudgetedModuleRunner
 │   ├── cli.py          # langres CLI, 6 subcommands (verified from add_parser, not from docs): review / export-csv / import-csv (labeling loop) + experiments / reproduce / verify (research)
+│   ├── _upgrade.py     # stdlib-only leaf: 0.3 name -> 0.4 replacement (the ImportError text both package __getattr__s raise) + the LANGRES_OFFLINE warning. Mirrors "Upgrading from 0.3" in CHANGELOG.md
 │   ├── _exports/       # per-domain fragments composing the ROOT __all__ + lazy maps (add a root export HERE, not in __init__.py)
 │   ├── core/           # Low-level primitives + the Resolver
 │   │   ├── _exports/       # same, for langres.core (add a core export HERE, not in core/__init__.py)

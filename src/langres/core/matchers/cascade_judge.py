@@ -85,8 +85,8 @@ class CascadeMatcher(Matcher[SchemaT]):
     the whole cascade meters BOTH tiers -- the cheap student's cost and the
     escalation's -- against one budget, which is what a caller means by "spend
     at most $X on this matcher"; a cap on the escalation child alone bounds only
-    that tier and silently ignores the rest. ``langres.link``/``dedupe`` and
-    :class:`~langres.core.resolver.Resolver` all apply their ``budget_usd`` cap
+    that tier and silently ignores the rest.
+    :class:`~langres.core.resolver.Resolver` applies its ``budget_usd`` cap
     around the whole resolved judge, which sees the escalated cost via
     ``provenance["cost_usd"]``; keep it there. Pass bare judges as the tiers.
 

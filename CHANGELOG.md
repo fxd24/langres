@@ -2,6 +2,142 @@
 
 ## [Unreleased]
 
+### Upgrading from 0.3
+
+**`LANGRES_OFFLINE` no longer does anything.** In 0.3, `LANGRES_OFFLINE=1` made
+`judge="auto"` refuse to pick a paid model. (It never blocked a model you named,
+such as `judge="zero_shot_llm"`.) 0.4 has no `"auto"`: only the class you
+construct decides whether money can be spent. `FuzzyString` cannot spend.
+`VectorLLMCascade(llm=...)` can, up to its `budget_usd` cap. If the variable is
+still set in the environment, building a paid architecture warns once. A value
+that is only in a `.env` file gives no warning.
+
+**`link` and `dedupe` are now methods of a model.** Both examples below were run,
+each in its own installation, and return the same clusters and the same score
+(0.86).
+
+Before, on 0.3.0:
+
+```python
+from langres import dedupe, link
+
+records = [
+    {"id": "1", "name": "Acme Corporation", "city": "New York"},
+    {"id": "2", "name": "Acme Corp", "city": "New York"},
+    {"id": "3", "name": "Unrelated Bakery", "city": "Miami"},
+]
+
+result = dedupe(records, judge="string", threshold=0.6)
+print(result, result.judge_used)
+verdict = link(records[0], records[1], judge="string", threshold=0.6)
+print(verdict.match, verdict.score)
+```
+
+After, on 0.4:
+
+```python
+from langres.architectures import FuzzyString
+
+records = [
+    {"id": "1", "name": "Acme Corporation", "city": "New York"},
+    {"id": "2", "name": "Acme Corp", "city": "New York"},
+    {"id": "3", "name": "Unrelated Bakery", "city": "Miami"},
+]
+
+model = FuzzyString(threshold=0.6)
+result = model.dedupe(records)
+print(result, result.architecture)
+verdict = model.compare(records[0], records[1])
+print(verdict.match, verdict.score)
+```
+
+| 0.3 call | 0.4 |
+|---|---|
+| `judge="string"` | `FuzzyString()`. It always compares every pair; 0.3 switched to embedding-based blocking above 100 records. |
+| `judge="embedding"` | `Resolver.from_schema(MySchema, matcher="embedding", threshold=...)`. A schema class is required. |
+| `judge="zero_shot_llm"` | `Resolver.from_schema(MySchema, matcher="zero_shot_llm", model=..., threshold=...)`. It sends every pair to the LLM; 0.3 did that only up to 100 records. `VectorLLMCascade(llm=...)` sends only uncertain pairs, so its results differ. |
+| `judge="auto"` | No replacement. Name a model. |
+| `judge=MyModule()` | `Resolver.from_schema(MySchema, matcher=MyMatcher())` |
+
+`from_schema` keeps its own default threshold of 0.7, so pass `threshold=`
+(the 0.3 verbs used 0.5, or 0.7 for `"zero_shot_llm"`).
+
+**Names removed from `langres` and `langres.core`.** 44 entries left the two
+`__all__` lists. 42 of them now raise an `ImportError` that names the
+replacement, both for `from langres import link` and for `langres.link`. That
+also means `hasattr(langres, "link")` raises instead of returning `False`; use
+`"link" in langres.__all__` to test for a name. The other two still import:
+`langres.core.metrics`, and `langres.core.benchmark` with an explicit
+`import langres.core.benchmark` or `from langres.core import benchmark`.
+
+| 0.3 name | 0.4 |
+|---|---|
+| `langres.dedupe` | `FuzzyString().dedupe(records)`, or the same method on another model |
+| `langres.link` | `FuzzyString().compare(left, right)`, or the same method on another model |
+| `langres.NoJudgeAvailableError` | None |
+| `langres.JudgeAbstainedError` | `langres.MatcherAbstainedError` |
+| `langres.core`: `AllPairsBlocker`, `CompositeBlocker`, `KeyBlocker`, `VectorBlocker` | Same names, from `langres.core.blockers` |
+| `langres.core`: `AnchorStore`, `ClusterDelta` | Same names, from `langres.curation.anchor_store` |
+| `langres.core`: `CandidateStats`, `ClusterStats`, `ErrorExample`, `PipelineDebugger`, `ScoreStats` | Same names, from `langres.metrics.debugging` |
+| `langres.core`: `Canonicalizer` | Same name, from `langres.curation.canonicalizer` |
+| `langres.core`: `CorrelationClusterer` | Same name, from `langres.core.clusterers` |
+| `langres.core`: `EmbeddingProvider`, `FakeEmbedder`, `FakeSparseEmbedder`, `FastEmbedSparseEmbedder`, `SentenceTransformerEmbedder`, `SparseEmbeddingProvider` | Same names, from `langres.core.embeddings` |
+| `langres.core`: `FAISSIndex`, `FakeHybridVectorIndex`, `FakeVectorIndex`, `QdrantHybridIndex`, `VectorIndex` | Same names, from `langres.core.indexes` |
+| `langres.core`: `GLinkerAdapter` | Same name, from `langres.core.adapters.glinker` |
+| `langres.core`: `StringComparator` | Same name, from `langres.core.comparators` |
+| `langres.core`: `CascadeJudge` | `langres.core.matchers.CascadeMatcher` |
+| `langres.core`: `EmbeddingScoreJudge` | `langres.core.matchers.EmbeddingScoreMatcher` |
+| `langres.core`: `FellegiSunterJudge` | `langres.core.matchers.fellegi_sunter.FellegiSunterMatcher` |
+| `langres.core`: `GroupwiseModule` | `langres.core.GroupwiseMatcher` |
+| `langres.core`: `JudgeAbstainedError` | `langres.core.MatcherAbstainedError` |
+| `langres.core`: `LLMJudge` | `langres.core.matchers.LLMMatcher` |
+| `langres.core`: `LoggingModule` | `langres.core.LoggingMatcher` |
+| `langres.core`: `Module` | `langres.core.Matcher` |
+| `langres.core`: `RandomForestJudge` | `langres.core.matchers.random_forest_judge.RandomForestMatcher` |
+| `langres.core`: `SelectJudge` | `langres.core.matchers.select_judge.SelectMatcher` |
+| `langres.core`: `WeightedAverageJudge` | `langres.core.matchers.WeightedAverageMatcher` |
+| `langres.core`: `optimizers` | `langres.autoresearch.blocker_optimizer` |
+
+`NoJudgeAvailableError` is the only name with no replacement: nothing raises it
+any more, so delete the `except` clause.
+
+**Renamed arguments, fields and methods**
+
+| 0.3 | 0.4 |
+|---|---|
+| `LinkVerdict.judge_used`, `DedupeResult.judge_used` | `.architecture`: the model class, such as `"FuzzyString"`, not `"string"`. The new `.backbone` holds the LLM or embedder name, or `None`. |
+| `Resolver.from_schema(judge=...)` | `matcher=` |
+| `Resolver(module=...)` | `matcher=` |
+| `Comparator.from_schema(...)` | `StringComparator.from_schema(...)` |
+| `Module.inspect_scores` (every matcher had to define it) | Optional. |
+
+**Moved modules**
+
+| 0.3 module | 0.4 module |
+|---|---|
+| `langres.verbs`, `langres.core.presets` | Removed. Use `langres.architectures`. |
+| `langres.core.module` | `langres.core.matcher` |
+| `langres.core.modules.*`, `langres.core.judges.*` | `langres.core.matchers.*`, same file names. Classes ending in `Judge` or `Module` end in `Matcher`; `CascadeModule` is `CascadeChainMatcher`. |
+| `langres.core.comparator.StringComparator` | `langres.core.comparators` |
+| `langres.core.eval_report` | `langres.report.eval_report` |
+| `langres.core.optimizers` | `langres.autoresearch.blocker_optimizer` |
+| `langres.bootstrap` and its submodules | `langres.curation`, same submodule names |
+
+Other 0.3 module paths still import, apart from a few constants, but `langres.core.judgement_log` and
+`langres.core.models` carry only the new names `LoggingMatcher` and
+`MatcherAbstainedError`.
+
+**Behaviour to check.** A `Resolver` now stops with `BudgetExceeded` after $1.00
+of spending unless you pass `budget_usd=`. The default embedding model changed to
+`intfloat/e5-base-v2`. Details are in the sections below. A string pipeline saved
+by 0.3.0 and a judgement log written by 0.3.0 both load in 0.4 (each checked
+once).
+
+**To stay on 0.3.0,** pin it: `pip install "langres==0.3.0"`. That package
+reports its own version as `0.2.0` in `langres.__version__`; `pip show langres`
+is correct. Its documentation is the
+[`v0.3.0` tag](https://github.com/fxd24/langres/tree/v0.3.0).
+
 ### `paired_entity_bootstrap` now reports a p-value, so results can be corrected for multiplicity
 
 A study that publishes many intervals needs a multiplicity correction, and every
@@ -571,9 +707,9 @@ while making the metric look better).
   `CorrectionLog`, `harvest_labeled_pairs`, `derive_threshold_from_pairs`,
   `select_for_review`, `ReviewQueue`, `align_pairs`, `LabeledPair` are still on the
   `langres.core` facade (re-exported from `langres.curation.*`), so
-  `len(langres.core.__all__)` is unchanged. `AnchorStore`/`Canonicalizer` were
-  already deep-import-only (never on the facade) — import them from
-  `langres.curation.anchor_store` / `langres.curation.canonicalizer`.
+  `len(langres.core.__all__)` is unchanged. `AnchorStore`/`Canonicalizer` left
+  the facade — import them from `langres.curation.anchor_store` /
+  `langres.curation.canonicalizer`.
 
   Unlike the two relocations above (no shim — a `core` relay recreates the very
   edges the move removes), the four deep module paths `langres.core.{review,
@@ -726,44 +862,12 @@ hierarchy. But a caller who pinned the exact module —
 silently stops seeing those records. Configure at `langres` instead. This is
 inherent to moving code between modules, not a change of intent.
 
-#### Known limitation — `VectorLLMCascade` cannot `save()`
+#### `VectorLLMCascade` saves and loads
 
-`VectorLLMCascade(...).save(path)` raises `NotImplementedError`, by design,
-naming the real gap. `FuzzyString` saves and loads today.
-
-Its `VectorBlocker` is built with a `text_field_extractor` **closure** (blocking
-text = every comparable field concatenated), and a callable cannot round-trip
-through a JSON config. This is **inherited, not new**: the deleted `presets`
-path built the same closure — it simply never called `save()`, so nothing ever
-raised. Naming the architecture is what made the gap *visible*, because a class
-that looks persistable is expected to persist.
-
-To persist an embedding pipeline today, build the `ERModel` directly with a
-serializable single named field instead of the closure:
-
-```python
-ERModel.from_components(
-    blocker=VectorBlocker(
-        vector_index=FAISSIndex(embedder=SentenceTransformerEmbedder("BAAI/bge-small-en-v1.5")),
-        schema=MySchema,
-        text_field="name",   # a named field serializes; a closure does not
-    ),
-    comparator=StringComparator(feature_specs=[FeatureSpec(name="name", kind="string")]),
-    matcher=EmbeddingScoreMatcher(threshold=0.7),
-    clusterer=Clusterer(threshold=0.7),
-)
-```
-
-**Open design decision (not made here):** the fix is a named-extractor seam
-mirroring `LLMMatcher(response_parser=...)` — a registry of named extractors so
-the *name* serializes instead of the closure. That changes what `VectorBlocker`
-accepts on the paid path, so it is an architecture call, deliberately left to
-its owner rather than settled at the end of a wave.
-
-**Scope note for the HF-readiness gate:** the weightless-round-trip proof is
-green only for architectures **without a closure-bearing blocker**. It
-round-trips `FuzzyString`. It does not — and currently cannot — cover
-`VectorLLMCascade`.
+`VectorLLMCascade(...).save(path)` writes a config that `ERModel.load(path)`
+restores as a `VectorLLMCascade`. Its blocking text comes from a named,
+registered extractor (`concat_comparable_fields`), so the name is saved instead
+of a function.
 
 ### `Resolver` is spend-capped (B1) — **behavior change**
 

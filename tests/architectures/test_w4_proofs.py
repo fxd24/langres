@@ -143,10 +143,10 @@ class TestProof2aHonestSpendGate:
         import langres
 
         for gone in ("dedupe", "link", "NoMatcherAvailableError", "DEFAULT_AUTO_MODEL"):
-            assert not hasattr(langres, gone), (
-                f"langres.{gone} still exists. The verbs and the auto key-sniffing "
-                "path were deleted, not shimmed."
-            )
+            # ImportError for the names 0.3 shipped (tests/test_upgrade.py),
+            # AttributeError for the ones no release ever had.
+            with pytest.raises((AttributeError, ImportError)):
+                getattr(langres, gone)
             assert gone not in langres.__all__
 
         with pytest.raises(ModuleNotFoundError):

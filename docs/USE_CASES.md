@@ -20,10 +20,13 @@
 > - **Deduplication (UC1):** ✅ `FuzzyString().dedupe(records)` (or any other
 >   named architecture) or `Resolver.from_schema(schema).resolve(records)`.
 > - **Pairwise match:** ✅ `FuzzyString().compare(left, right)` → `LinkVerdict`.
-> - **Incremental single-record assignment (UC10):** ✅
+> - **Incremental single-record assignment (UC10):** ✅ **partial.**
 >   `resolver.build_anchor_store(records)` then `resolver.assign(new_record)`
 >   → `ClusterDelta` (`link` to a stable entity id, or `new`); the
 >   serializable `AnchorStore` persists it. See `examples/incremental_assign.py`.
+>   It searches only the records given to `build_anchor_store`: records added by
+>   `assign` are not searched by later calls. There is no measured false-merge
+>   rate and no undo.
 > - **Human-in-the-loop review:** ✅ `core.review.select_for_review` +
 >   `core.review.ReviewQueue`, labeled via the `langres` CLI
 >   (`review` / `export-csv` / `import-csv`), harvested by `core.harvest`
@@ -107,9 +110,10 @@ This is the primary "hello world" use case for langres.
 Cross-source, asymmetric linking is **not yet built**. `Resolver.link(left,
 right)` and `Resolver.stream_against(records)` exist only as
 `NotImplementedError` stubs reserved for a later roadmap wave. What *does*
-ship is **single-record incremental assignment against an anchor store**:
+ship, in part, is **single-record incremental assignment against an anchor store**:
 `resolver.build_anchor_store(target_records)` then `resolver.assign(new_record)`
-→ `ClusterDelta` (`link` to a stable entity id in T, or `new`). For a *pairwise*
+→ `ClusterDelta` (`link` to a stable entity id in T, or `new`). Later calls do
+not search the records `assign` added. For a *pairwise*
 match decision today, use `model.compare(left, right)` → `LinkVerdict` (any
 `ERModel`, e.g. `FuzzyString().compare(...)`); for single-source clustering, use
 `.dedupe()` / `Resolver.resolve` (UC1).
@@ -129,7 +133,8 @@ A specialized sub-type of Entity Linking (Use Case 2).
 **langres Implementation — 🚧 roadmap:**
 
 A special case of Entity Linking (UC2); it lands with the same
-`Resolver.link` / `stream_against` work. Not available today.
+`Resolver.link` / `stream_against` work. Today only `Resolver.assign` covers part
+of it, with the limits given under UC2 above.
 
 ### Use Case 3: Record Linkage (Multi-Source Symmetric Resolution)
 
@@ -262,7 +267,7 @@ exists, and the intended (not-yet-built) design otherwise.
 | Pairwise match verdict | `model.compare(left, right)` → `LinkVerdict` | ✅ **Shipping** |
 | Optimization / calibration | `training.calibration.derive_threshold`, `langres.autoresearch.blocker_optimizer.BlockerOptimizer` (Optuna) | ✅ **Partial** (threshold calibration + blocker tuning; no full `Optimizer`) |
 | 2. Entity Linking (cross-source) | `Resolver.link` / `stream_against` (stubs today) | 🚧 Roadmap |
-| 10. Incremental single-record assign | `Resolver.build_anchor_store(...)` → `Resolver.assign(record)` → `ClusterDelta`; `core.AnchorStore` | ✅ **Shipping** |
+| 10. Incremental single-record assign | `Resolver.build_anchor_store(...)` → `Resolver.assign(record)` → `ClusterDelta`; `core.AnchorStore` | ✅ **Partial** (searches only the records it was built with; no measured false-merge rate, no undo) |
 | 4. Master Data Creation | `core.Canonicalizer` (survivorship + `enrich` loop) | ✅ **Shipping** |
 | Set-wise / trained judge families | `SelectMatcher` (set-wise), `FellegiSunterMatcher`, `RandomForestMatcher`, `CascadeMatcher` | ✅ **Shipping** |
 | 9. Negative Constraints | constrained `Clusterer` — not built | 🚧 Roadmap |

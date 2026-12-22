@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeAlias, cast
 
 from pydantic import BaseModel
 
+from langres._upgrade import warn_offline_flag_ignored
 from langres.core.clusterer import Clusterer
 from langres.core.model_ref import ModelRef
 from langres.core.models import predicted_match
@@ -51,7 +52,11 @@ def _reranker(value: RerankerLike) -> Reranker:
 
 
 def _llm(value: LLMLike) -> LLM:
-    return value if isinstance(value, LLM) else llm_from_model_ref(value)
+    """Normalize the LLM slot; called directly from each paid recipe's ``__init__``."""
+    llm = value if isinstance(value, LLM) else llm_from_model_ref(value)
+    if llm.requires_cost_accounting:
+        warn_offline_flag_ignored(stacklevel=4)
+    return llm
 
 
 def _cluster_stage(clusterer: Clusterer | None) -> ClustererStage[Any]:
