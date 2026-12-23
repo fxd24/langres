@@ -29,8 +29,26 @@ products, too few for people.
   from 49.9 to 62.0 for software and from 87.0 to 98.4 for people (Glide 2B).
 - Some labels are doubtful: in 14 of the 98 software pairs the two records look the same or
   cannot be told apart.
-- Telling a model the rule may not be enough. On places, a longer question made it worse. A
-  short rule per data type is being tested now; training on rules comes later.
+- Telling a model the rule helps only sometimes. On places, a longer question made it
+  worse. A short rule per data type, written from one half of the pairs and judged on the
+  other, changed the mean F1 over eight datasets by +3.8 for Saif 2B and by -1.2 for Glide
+  2B, each with its own cutoff:
+
+  | Rule minus plain question, F1 on unread pairs | Glide 2B | Saif 2B |
+  |---|---:|---:|
+  | Walmart-Amazon | +2.5 | **+17.8** (65.1 to 82.9) |
+  | Abt-Buy | +0.5 | **+4.9** |
+  | WDC computers | -3.3 | +4.2 |
+  | Amazon-Google | -4.2 | +3.1 |
+  | FEBRL people | +1.6 | **+3.7** |
+  | Fodors-Zagats | +4.3 | -2.4 |
+  | DBLP-ACM | -4.5 | **+4.1** |
+  | DBLP-Scholar | **-6.7** | **-5.2** |
+
+  Bold: the 95% interval leaves out 0. With 16 comparisons, one such interval alone is weak
+  evidence. The rule for publications says that versions of a paper differ. DBLP-Scholar
+  labels some extended versions and reports as the same paper, which may be why it lost: a
+  rule has to fit the labels of the dataset, not only the data type.
 - Two small models and one analyst. The reasons have not been checked by a second reader.
 
 **What follows for langres:** the rule for "the same" should be something that a user
