@@ -602,7 +602,7 @@ def test_an_unknown_version_is_refused_and_left_alone(path: Path, version: Any) 
     assert path.read_text() == text
 
 
-@pytest.mark.parametrize("text", ["id,name\n1,x\n", "[]\n", "{}\n"])
+@pytest.mark.parametrize("text", ["id,name\n1,x\n", "[]\n", "{}\n", "a note without a newline"])
 def test_some_other_file_is_refused(path: Path, text: str) -> None:
     path.parent.mkdir()
     path.write_text(text)
@@ -611,6 +611,19 @@ def test_some_other_file_is_refused(path: Path, text: str) -> None:
 
 
 # -- retries and other writers ----------------------------------------------
+
+
+def test_content_the_file_could_not_be_read_with_is_refused(path: Path) -> None:
+    nested: list[Any] = []
+    for _ in range(300):
+        nested = [nested]
+    log = EntityLog(path)
+    add(log, "a")
+    for value in ("half a character \ud800", nested):
+        with pytest.raises(ValueError, match="could not be read back"):
+            log.append("new", [move("b", None, "e1")], records={"b": {"id": "b", "x": value}})
+    add(log, "b")
+    assert EntityLog(path).content("b") == content("b")
 
 
 def test_repeating_an_append_returns_the_stored_event(path: Path) -> None:

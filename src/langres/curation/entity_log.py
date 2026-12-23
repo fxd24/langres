@@ -498,8 +498,17 @@ class EntityLog:
         self.state._check(event)
         if contents.keys() != {m.record_id for m in event.moves if m.record_id not in self.state}:
             raise ValueError("records must hold the content of exactly the records that are new")
+        line = _encode(event, contents)
+        try:
+            _Line.model_validate_json(line)
+        except ValueError:
+            # Python writes some JSON the reader refuses (half a surrogate pair, very
+            # deep nesting). Storing it would make the whole log impossible to open.
+            raise ValueError(
+                f"the content of records {sorted(contents)} could not be read back"
+            ) from None
         if self._path is not None:
-            self._write(self._path, _encode(event, contents))
+            self._write(self._path, line)
         self._take(event, contents)
         return event
 
@@ -570,6 +579,8 @@ class EntityLog:
             try:
                 json.loads(last)
             except ValueError:
+                if not lines and not _header(0).startswith(last):
+                    raise ValueError(f"{path} is not an entity log") from None
                 # The write was cut off, so its append never returned: not a fact.
                 logger.warning("ignoring an incomplete last line in %s", path)
                 self._torn = last
