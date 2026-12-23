@@ -498,7 +498,8 @@ Full per-benchmark table, the caveats, and what deriving does *not* fix:
 > k-NN candidate graph is essentially one component. Selection itself runs on
 > `train` and never reads `valid` — but `split=` is not inert either: pairs moved
 > into `valid` leave `train`, so a nonempty split derives the cut from a smaller
-> sample. Check `fit_report_.n_valid` before quoting a `held_out_f1`.
+> sample. `fit` gives a `UserWarning` when nothing was held out; a very small
+> `valid` gives none, so check `fit_report_.n_valid` before quoting a `held_out_f1`.
 
 **It derives, then races — it does not just apply.** A derived cut is not
 automatically a better cut. Youden's J maximizes `tpr - fpr`, which is flat

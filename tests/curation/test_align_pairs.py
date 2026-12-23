@@ -205,10 +205,42 @@ def test_single_connected_component_cannot_split_keeps_train_nonempty() -> None:
     candidates = [_cand("a", "b"), _cand("b", "c"), _cand("c", "d")]
     labels = [_labeled("a", "b", True), _labeled("b", "c", False), _labeled("c", "d", True)]
 
-    aligned = align_pairs(candidates, labels, split=0.5, seed=0)
+    with pytest.warns(UserWarning, match="connect all their records into one group") as caught:
+        aligned = align_pairs(candidates, labels, split=0.5, seed=0)
 
+    assert len(caught) == 1
+    assert caught[0].filename == __file__  # points at the caller
     assert len(aligned.train.candidates) == 3  # everything stays in train
     assert aligned.valid.candidates == []  # no entity-disjoint valid is possible
+
+
+def test_split_too_small_for_the_labels_warns_about_rounding() -> None:
+    """Two separate pairs, but 0.2 of 2 rounds to 0: a different cause, a different fix."""
+    candidates = [_cand("a", "b"), _cand("c", "d")]
+    labels = [_labeled("a", "b", True), _labeled("c", "d", True)]
+
+    with pytest.warns(UserWarning, match=r"0\.2 of 2 labeled pairs rounds to 0.*larger split"):
+        aligned = align_pairs(candidates, labels, split=0.2)
+
+    assert aligned.valid.candidates == []
+
+
+def test_split_without_any_matching_label_warns_about_the_ids() -> None:
+    with pytest.warns(UserWarning, match="no labeled pair matches a candidate pair"):
+        aligned = align_pairs([_cand("a", "b")], [_labeled("x", "y", True)], split=0.5)
+
+    assert aligned.train.candidates == [] and aligned.valid.candidates == []
+
+
+def test_no_warning_when_pairs_are_held_out_or_no_split_is_asked_for(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    candidates, labels = _two_component_setup()
+
+    align_pairs(candidates, labels, split=0.5)
+    align_pairs(candidates, labels)
+
+    assert len(recwarn) == 0
 
 
 def test_split_none_gives_empty_valid_and_all_train() -> None:

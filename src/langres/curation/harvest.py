@@ -567,6 +567,35 @@ def _gold_coverage(
     )
 
 
+def _warn_nothing_held_out(split: float, *, n_pairs: int, n_components: int) -> None:
+    """Warn that a requested ``split`` left ``valid`` empty: why, and what to do."""
+    if n_pairs == 0:
+        why = "no labeled pair matches a candidate pair"
+        fix = "Check that the label ids match the record ids and that blocking keeps these pairs."
+    elif n_components == 1:
+        why = (
+            f"the labeled pairs ({n_pairs}) connect all their records into one group, and a "
+            "record may not be on both sides, so all of them are used for training"
+        )
+        fix = (
+            "A different split or seed does not help. Add labeled pairs between records that "
+            "are not connected to these, or measure on a separately labeled set of records."
+        )
+    else:
+        why = (
+            f"{split} of {n_pairs} labeled pairs rounds to 0, so all of them are used for training"
+        )
+        fix = "Add labeled pairs or use a larger split."
+    warnings.warn(
+        f"split={split} held out no pairs, so there is nothing to measure quality on: {why}. "
+        + fix,
+        UserWarning,
+        # Point at the user's call, however many langres frames (fit -> _fit_*)
+        # lie between it and align_pairs.
+        skip_file_prefixes=(str(Path(__file__).parents[1]),),
+    )
+
+
 def _entity_disjoint_split(
     aligned: list[tuple[ERCandidate[Any], bool]],
     *,
@@ -583,7 +612,7 @@ def _entity_disjoint_split(
     returned split keep their original candidate order.
     """
     n = len(aligned)
-    if split is None or n == 0:
+    if split is None:
         return list(range(n)), []
 
     uf = _UnionFind()
@@ -611,6 +640,9 @@ def _entity_disjoint_split(
         if len(valid_set) + len(members) >= n:
             continue
         valid_set.update(members)
+
+    if not valid_set:
+        _warn_nothing_held_out(split, n_pairs=n, n_components=len(component_lists))
 
     train_indices = [i for i in range(n) if i not in valid_set]
     valid_indices = [i for i in range(n) if i in valid_set]
@@ -642,7 +674,8 @@ def align_pairs(
         split: ``None`` (default) puts every labeled candidate in ``train`` and
             leaves ``valid`` empty. Otherwise the held-out fraction
             (``0 < split < 1``): whole entity-components are assigned to ``valid``
-            until about ``split`` of the labeled pairs are held out.
+            until about ``split`` of the labeled pairs are held out. If none can
+            be, ``valid`` stays empty and a ``UserWarning`` says why.
         seed: Seed for the deterministic component shuffle.
 
     Returns:
