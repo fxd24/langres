@@ -4,6 +4,39 @@
 dataset that covers what is left, then train and release a model. The AnyMatch
 reimplementation starts alongside step 1. Nothing here is built unless it says so.
 
+## The main finding: which differences matter
+
+> **The models judge how alike two records look, but miss which differences matter.
+> What "the same" means depends on the kind of data and on the user's purpose, and a
+> matcher has to be told it or trained on it.**
+
+**Evidence,** from untrained Glide 2B and Saif 2B on development pairs, about 250 wrong
+pairs read by hand (first analyst: Claude Opus 5.6):
+
+| Data | What the models miss |
+|---|---|
+| Software | An edition or a licence type makes another product: 79 of 98 wrong matches read |
+| Products | Model, size, quantity, colour or brand does: 83 of 91 on Walmart-Amazon |
+| Publications | The conference and the journal version of a paper are two publications |
+| People | The opposite: a new first name or address does not make another person. 42 of 47 missed pairs have the same identity number |
+
+So one plain question errs in opposite directions: too many matches for software and
+products, too few for people.
+
+**What this does not show yet**
+
+- Part of the gap is only the cutoff. Choosing it per data type raised F1 on unseen pairs
+  from 49.9 to 62.0 for software and from 87.0 to 98.4 for people (Glide 2B).
+- Some labels are doubtful: in 14 of the 98 software pairs the two records look the same or
+  cannot be told apart.
+- Telling a model the rule may not be enough. On places, a longer question made it worse. A
+  short rule per data type is being tested now; training on rules comes later.
+- Two small models and one analyst. The reasons have not been checked by a second reader.
+
+**What follows for langres:** the rule for "the same" should be something that a user
+states, next to the records, and not something hidden in a prompt, a threshold or the
+labels. The dataset in step 3 carries a rule with every pair for this reason.
+
 ## What we know so far
 
 Six models on the same 1,056 Abt-Buy pairs. All six were right on 954. At least two were
