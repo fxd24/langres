@@ -1,0 +1,90 @@
+{
+ "abt_buy": {
+  "source": "valid.csv",
+  "rows": 1916,
+  "pairs": 1916,
+  "matches": 206,
+  "sampled": 1500,
+  "sampled_matches": 206,
+  "non_match_weight": 1.321484,
+  "train_pairs": 5743,
+  "train_matches": 616
+ },
+ "walmart_amazon": {
+  "source": "valid.csv",
+  "rows": 2049,
+  "pairs": 2049,
+  "matches": 193,
+  "sampled": 1500,
+  "sampled_matches": 193,
+  "non_match_weight": 1.420046,
+  "train_pairs": 6144,
+  "train_matches": 576
+ },
+ "wdc_computers": {
+  "source": "valid.csv",
+  "rows": 536,
+  "pairs": 536,
+  "matches": 149,
+  "sampled": 536,
+  "sampled_matches": 149,
+  "non_match_weight": 1.0,
+  "train_pairs": 2231,
+  "train_matches": 557
+ },
+ "amazon_google": {
+  "source": "valid.csv",
+  "rows": 2293,
+  "pairs": 2293,
+  "matches": 234,
+  "sampled": 1500,
+  "sampled_matches": 234,
+  "non_match_weight": 1.626382,
+  "train_pairs": 6874,
+  "train_matches": 699
+ },
+ "dblp_acm": {
+  "source": "valid.csv",
+  "rows": 2473,
+  "pairs": 2473,
+  "matches": 444,
+  "sampled": 1500,
+  "sampled_matches": 444,
+  "non_match_weight": 1.921402,
+  "train_pairs": 7417,
+  "train_matches": 1332
+ },
+ "dblp_scholar": {
+  "source": "valid.csv",
+  "rows": 5742,
+  "pairs": 5742,
+  "matches": 1070,
+  "sampled": 1500,
+  "sampled_matches": 1070,
+  "non_match_weight": 10.865116,
+  "train_pairs": 17223,
+  "train_matches": 3207
+ },
+ "fodors_zagat": {
+  "source": "own dev part",
+  "rows": 1065,
+  "pairs": 1065,
+  "matches": 39,
+  "sampled": 1065,
+  "sampled_matches": 39,
+  "non_match_weight": 1.0,
+  "train_pairs": 855,
+  "train_matches": 34
+ },
+ "febrl_person": {
+  "source": "own dev part",
+  "rows": 915,
+  "pairs": 915,
+  "matches": 183,
+  "sampled": 915,
+  "sampled_matches": 183,
+  "non_match_weight": 1.0,
+  "train_pairs": 770,
+  "train_matches": 154
+ }
+}
