@@ -63,8 +63,9 @@ class FuzzyString(ERModel):
     because pairs that cannot reach ``threshold`` are skipped before any object is
     built for them. With ``log=`` or after ``fit(method=Platt())`` every pair is
     built, and with a very low ``threshold`` most are: about 25 s and 3.4 GB for
-    1,000 records. Treat a few thousand records as the limit. An architecture that
-    blocks sub-quadratically is a *different* architecture (see
+    1,000 records, and 66 s with ``log=``, which also writes them all. Treat a few
+    thousand records as the limit. An architecture that blocks sub-quadratically is
+    a *different* architecture (see
     :class:`~langres.architectures.vector_llm_cascade.VectorLLMCascade`), not a
     flag on this one.
 

@@ -63,8 +63,8 @@ bundled benchmarks:
   records take four times as long: 1,000 took 0.6 s and 0.1 GB of memory, 5,000 took
   16 s and 0.35 GB
   ([measurements](https://github.com/fxd24/langres/blob/main/examples/research/results/pipeline_speed/report.md)).
-  With `log=`, or a threshold so low that most pairs pass, it is far slower: about
-  25 s and 3.4 GB for 1,000.
+  It is far slower if every pair must be kept: about 25 s and 3.4 GB for 1,000 records
+  at a threshold so low that most pairs pass, and 66 s with `log=`.
 - **It can merge far too much.** One wrong match joins two whole clusters. At the
   default `threshold=0.5`, the first 1,000 records of `febrl_dedup` gave one
   cluster of 682 records (no real entity there has more than 6), and a sample of 350
