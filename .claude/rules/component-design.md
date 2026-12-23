@@ -105,6 +105,9 @@ a model is the user's job, not a heuristic's. The real layering is:)
      uncertain margin with `curation.review.select_for_review` / `ReviewQueue`,
      record who belongs to which entity with `curation.entity_log` (the one
      history format for link/merge/split/undo — extend it, never add a second),
+     compute merged records and merge/split/undo with `curation.golden_records`
+     (a merged record is a view over source records: never store it as the only
+     copy, never feed it back in as a record),
      harvest with `curation.harvest` (`harvest_labeled_pairs`,
      `Correction`/`CorrectionLog`, `derive_threshold_from_pairs`). The harvest/
      review symbols stay re-exported on the `langres.core` facade

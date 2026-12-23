@@ -40,6 +40,8 @@
 >   named survivorship strategies (`most_complete` default + per-field
 >   overrides); `enrich(golden, mention)` is the sparse-mention → golden-record
 >   enrichment loop over `assign`. See `examples/canonicalizer_enrichment.py`.
+>   `curation.golden_records.GoldenRecords` adds the source of each value, and
+>   merge, split and undo over a stored history. See `examples/golden_records.py`.
 > - **Negative constraints (UC9):** 🚧 `Clusterer` takes only a `threshold`;
 >   no cannot-link support today.
 >
@@ -177,6 +179,15 @@ mention)` folds a newly-linked mention into an existing golden record via the
 through the config-registry artifact seam (no pickle). See
 `examples/canonicalizer_enrichment.py`.
 
+Pass the entity's source records to `enrich` as `members=`. A golden record has
+forgotten the values that lost, so without them `most_complete`, `most_frequent`
+and `most_recent` can pick a different winner than one merge of all the records;
+`enrich` warns when that is possible.
+
+`GoldenRecords` (`langres.curation.golden_records`) keeps the source records and
+the history in an `EntityLog` and computes the merged record from them. It shows
+which record and rule gave each value, and can undo a merge.
+
 ### Use Case 9: Negative Constraints (Constrained Clustering)
 
 **Formal Definition:**
@@ -268,7 +279,7 @@ exists, and the intended (not-yet-built) design otherwise.
 | Optimization / calibration | `training.calibration.derive_threshold`, `langres.autoresearch.blocker_optimizer.BlockerOptimizer` (Optuna) | ✅ **Partial** (threshold calibration + blocker tuning; no full `Optimizer`) |
 | 2. Entity Linking (cross-source) | `Resolver.link` / `stream_against` (stubs today) | 🚧 Roadmap |
 | 10. Incremental single-record assign | `Resolver.build_anchor_store(...)` → `Resolver.assign(record)` → `ClusterDelta`; `core.AnchorStore` | ✅ **Partial** (searches only the records it was built with; no measured false-merge rate, no undo) |
-| 4. Master Data Creation | `core.Canonicalizer` (survivorship + `enrich` loop) | ✅ **Shipping** |
+| 4. Master Data Creation | `core.Canonicalizer` (survivorship + `enrich` loop), `curation.golden_records.GoldenRecords` (provenance, merge, split, undo) | ✅ **Shipping** |
 | Set-wise / trained judge families | `SelectMatcher` (set-wise), `FellegiSunterMatcher`, `RandomForestMatcher`, `CascadeMatcher` | ✅ **Shipping** |
 | 9. Negative Constraints | constrained `Clusterer` — not built | 🚧 Roadmap |
 | Human-in-the-Loop | `select_for_review` + `ReviewQueue` + the `langres` CLI (`review`/`export-csv`/`import-csv`); harvest (`Correction`/`CorrectionLog`, `harvest_labeled_pairs`) → `derive_threshold` / judge `fit()` | ✅ **Shipping** |

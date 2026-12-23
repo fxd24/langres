@@ -1,8 +1,18 @@
 # Golden records: merge, provenance and undo
 
-> **Status:** proposal, 2026-12-22. Nothing here is public API. A working prototype is in
-> `examples/golden_records_prototype.py`, with tests in
-> `tests/examples/test_golden_records_prototype.py`.
+> **Status:** option B is built, 2026-12-23, in `src/langres/curation/golden_records.py` on the
+> shared log `src/langres/curation/entity_log.py`. The text below is the proposal as approved;
+> the names and details that count are in `docs/TECHNICAL_OVERVIEW.md` ("GoldenRecords").
+> The prototype it mentions is removed, so the measurements in sections 6 and 7 have no script
+> in the repo any more. Differences from the proposal:
+>
+> - The class is `GoldenRecords`, not `EntityLedger`. The merge rules are not in the log.
+> - `enrich` is fixed by passing the source records (`members=`). The bug also affects
+>   `most_complete`, the default, which section 1 does not say.
+> - An undo is also refused if a later merge brought more records into the same entity.
+> - A link that names no match goes to review only if both sides were in the entity then.
+> - Not built: trusted-source and custom rules, the changes for gaps 6 and 7, the FEBRL3
+>   original marker, and use of the log by `AnchorStore`.
 
 **Goal.** Take a group of matched records, produce one best ("golden") record, show which
 record each value came from, and undo a merge exactly.
