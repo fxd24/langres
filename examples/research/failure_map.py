@@ -317,7 +317,7 @@ def halves() -> None:
 
 
 def export() -> None:
-    """Write the analyst file of each dataset, and the page for Abt-Buy.
+    """Write the analyst file of each dataset, and the pages for products and software.
 
     Both use the analyst half only, so that nobody reads the check half, and only the two
     decision models: the free matchers are wrong too often to be worth reading.
@@ -326,6 +326,9 @@ def export() -> None:
 
     (OUT / "analyst").mkdir(exist_ok=True)
     summary = {}
+    given = json.loads((OUT / "reasons.json").read_text())
+    titles = {"abt_buy": "Abt-Buy", "walmart_amazon": "Walmart-Amazon"}
+    titles["amazon_google"] = "Amazon-Google"
     for dataset in NOUNS:
         with (OUT / f"{dataset}.halves.csv").open(newline="") as fh:
             half = {(r["left"], r["right"]): r["half"] for r in csv.DictReader(fh)}
@@ -349,6 +352,7 @@ def export() -> None:
             judgements,
             gold_pairs=[(r["left"], r["right"]) for r in rows if r["label"] == "1"],
             records={i: records[i].model_dump(exclude={"source", "embed_text"}) for i in used},
+            reasons={tuple(k.split("|")): v for k, v in given.get(dataset, {}).items()},
         )
         prompt = found.to_analyst_prompt(seed=SEED)
         (OUT / "analyst" / f"{dataset}.txt").write_text(prompt, encoding="utf-8")
@@ -358,9 +362,9 @@ def export() -> None:
             "wrong_by_both": sum(len(p.wrong_matchers) == 2 for p in found.wrong),
             "exported": sum(line.startswith('{"pair"') for line in prompt.splitlines()),
         }
-        if dataset == "abt_buy":
-            page = found.to_html(title="Abt-Buy: wrong pairs of Glide 2B and Saif 2B")
-            (OUT / "abt_buy.html").write_text(page, encoding="utf-8")
+        if title := titles.get(dataset):
+            page = found.to_html(title=f"{title}: wrong pairs of Glide 2B and Saif 2B")
+            (OUT / f"{dataset}.html").write_text(page, encoding="utf-8")
     (OUT / "analyst" / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
 
