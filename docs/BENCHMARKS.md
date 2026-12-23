@@ -13,6 +13,8 @@ labeled pairs with the same honest pair-level metrics. This doc covers both:
    — the Peeters et al. (EDBT 2025) LLM-EM replay at $0.
 5. [Link records as they arrive](#5-link-records-as-they-arrive) — the 80
    online-linking blocks of the profile-accretion paper, also at $0.
+6. [Match places](#6-match-places) — labelled pairs from OpenStreetMap, Foursquare
+   and Yelp, with free baselines.
 
 > **Entry point:** `langres.eval` is the curated evaluation surface. It
 > re-exports `evaluate`, `list_benchmarks` / `get_benchmark`, and the ER metrics
@@ -44,7 +46,7 @@ bench = get_benchmark("dblp_acm")         # imports ONLY the selected loader, la
 `get_benchmark(name)` returns a ready benchmark conforming to
 `langres.core.benchmark.Benchmark` (and the `langres.methods.BlockingBenchmark`
 contract), so it drops straight into the race harness. A non-loadable entry
-(`opensanctions`, below) raises a clear external-only error instead of a broken
+(`opensanctions` and `geoer`, below) raises a clear external-only error instead of a broken
 load.
 
 **Race the whole portfolio** with the offline, zero-spend methods via
@@ -75,7 +77,7 @@ uv run python examples/research/portfolio_race.py --fast --paid --budget 5   # +
 Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
-does). All ship in-repo (`loadable=True`) except OpenSanctions.
+does). All ship in-repo (`loadable=True`) except OpenSanctions and GeoER.
 
 | Benchmark | Task | Domain | Why it's in the portfolio |
 | --- | --- | --- | --- |
@@ -89,6 +91,7 @@ does). All ship in-repo (`loadable=True`) except OpenSanctions.
 | `wdc_computers` | linkage | product | **Title-only, textually hard** — each record is one noisy free-text `title` blob (specs + brand + multilingual retailer fragments). Also exposes a derived **seen/unseen slice** (`wdc_slice_map`) to demonstrate the honest seen → unseen F1 drop at a fixed threshold. |
 | `febrl_person` | linkage | person | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
 | `opensanctions` | linkage | person/org | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
+| `geoer` | linkage | place | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -441,3 +444,33 @@ held-out blocks have not been scored with this feature.
   — the registry-driven race this doc describes.
 - [`examples/research/peeters_llm_em_replication.py`](https://github.com/fxd24/langres/blob/main/examples/research/peeters_llm_em_replication.py)
   — the offline Peeters et al. LLM-EM replay (§4).
+
+---
+
+## 6. Match places
+
+GeoER (Balsebre et al., 2022) holds 132,894 labelled pairs of places: OpenStreetMap
+against Foursquare or Yelp, in Edinburgh, Pittsburgh, Singapore and Toronto. Each place
+has a name and coordinates, and often an address and a postal code.
+
+```bash
+uv sync --extra trained
+uv run python examples/research/geoer_baselines.py     # downloads ~40 MB once, no model calls
+```
+
+The script audits the data and scores five free methods, from name similarity alone to
+gradient-boosted trees. Results, next to published ones:
+[`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/geoer/report.md).
+Once downloaded, read the pairs with `langres.data.geoer.load_geoer(data_dir, "osm_yelp", "edi")`,
+where `data_dir` is the `data/train_valid_test` folder below `tmp/geoer/`.
+`langres.core.geo.haversine_metres` gives the distance in metres for numbers or arrays.
+
+- **No data is shipped.** The source repository has no licence. The files are downloaded
+  from a pinned commit into the gitignored `tmp/` and hash-checked. Do not pass them on.
+- **There are only pair labels.** Joining the matches into clusters contradicts some
+  labelled non-matches, so `get_benchmark("geoer")` raises instead of inventing entities.
+- **Records leak between the splits.** The published split is by pair, so most test pairs
+  contain a record that also occurs in train or valid. We keep the split to stay
+  comparable, but a model that remembers records could profit from it.
+- **The published values may be for other test pairs.** That paper does not say that it
+  used the split files as published.

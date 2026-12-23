@@ -28,6 +28,12 @@
   `examples/golden_records.py`. It also works on the `log` of a store with an
   `AssignPolicy`.
 - **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
+- **A benchmark for matching places:** `langres.data.geoer` reads the GeoER pairs from
+  OpenStreetMap, Foursquare and Yelp. The data has no licence, so it is not shipped;
+  `examples/research/geoer_baselines.py` downloads it and scores free baselines. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#6-match-places).
+- **`langres.core.geo.haversine_metres`** gives the distance in metres between
+  coordinates, for numbers or arrays.
 
 ### Changed
 
