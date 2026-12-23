@@ -986,7 +986,8 @@ class ERModel(ModelRun, ModelPersistence):
         logprob-scoring :class:`~langres.core.matchers.llm_judge.LLMMatcher`, and
         evaluates held-out pair P/R/F1 on the entity-disjoint ``valid`` split.
         Records the GPU-seconds / derived-$ cost and the served ``model_ref`` in
-        :attr:`fit_report_`.
+        :attr:`fit_report_`. The weights are trained into a temporary folder;
+        :meth:`save` copies them into the artifact.
 
         Heavy imports (``training.finetune`` → peft/trl on the training call;
         ``LLMMatcher`` → litellm) are deferred to here so the ``method=None`` and
@@ -1048,6 +1049,7 @@ class ERModel(ModelRun, ModelPersistence):
             confidence="logprob",
             response_parser="binary_yes_no",
             prompt_template=FINETUNE_YES_NO_PROMPT,
+            save_weights=True,  # run_finetune wrote to a temp dir only we know about
             **render,
         )
 
