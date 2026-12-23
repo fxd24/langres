@@ -168,6 +168,7 @@
     "langres.core.finetune": "training",
     "langres.core.fit": "core",
     "langres.core.fit_report": "training",
+    "langres.core.geo": "core",
     "langres.core.groups": "core",
     "langres.core.harvest": "curation",
     "langres.core.inputs": "core",
