@@ -174,3 +174,77 @@ which are 34 of the 57 mistakes above, but only if the image shows the right var
 - MERGED names a text-only comparison as future work, so it does not show what images add.
 
 First experiment: the same pairs with and without images, before any training.
+
+## Research directions: how a matcher learns what "the same" means
+
+Noted on 2026-12-23 at David's request. **These are ideas; none is built or scheduled.**
+Matching needs a definition of equivalence. Programming languages already struggle to define
+equality for clean, typed values. Here the types are loose, values are wrong or missing, and
+the definition depends on the purpose.
+
+### Where the definition can come from
+
+A user should not have to care how the matcher uses it. Three ways to give it:
+
+1. **Say it:** one or two sentences, such as "another licence type is another product".
+2. **Show it:** some labelled pairs, from which a strong model proposes the rule in plain
+   words. The user reads, corrects and approves it.
+3. **Pick it:** a ready definition, such as "same product, any colour".
+
+The rule should be saved with the model, shown with its results, and tested on pairs that
+did not produce it.
+
+Inferring rules is known to work, with small gains so far.
+[Steiner, Peeters and Bizer](https://arxiv.org/abs/2610.34626) let a strong model write 8 to
+13 rules per dataset from labelled pairs. Perplexity's decision model gained about 0.9 points
+of mean F1, with 200 pairs as good as 2,000. Our short rules changed it by +3.8 (Saif 2B)
+and -1.2 (Glide 2B). First test: infer rules from the pairs with labels and compare them with
+the ones written by hand, on new pairs.
+
+### Where the definition can live
+
+| Place | Idea | What is known |
+|---|---|---|
+| Prompt | State the rule next to the records | Works for some models only, see above |
+| Training data | The same pair is "same" under one rule and "different" under another, so that the model has to read the rule | [MERGED](https://arxiv.org/abs/2609.01913) does this for product relations |
+| Adapter | A small add-on (LoRA) per task on one shared model | Hugging Face reports large gains from adapters for one [agent harness](https://www.infoq.com/news/2026/12/huggingface-harness-adapters/) each, measured by itself; a merged one did worse than a dedicated one on one benchmark. We found no such study for entity matching |
+| Written weights | A strong model edits the weights directly, without training ("weight-space programming") | [WeightCode](https://arxiv.org/abs/2611.25476) installed a grammar rule by changing 257 weights. [WeightBench](https://arxiv.org/abs/2611.18553) finds that frontier agents "cannot yet patch language models" |
+
+### Questions to answer
+
+- **Does the model read the rule?** Swap the rule and keep the pair: the answer has to flip.
+  This test comes before all others, because a better F1 alone does not show it.
+- **Which weights carry the rule?** Train one adapter per rule on the same base, then compare
+  them. Do the colour rule and the licence rule use the same weights? Does an adapter for
+  "ignore colour" help on data it never saw? For other language tasks,
+  [about 0.01% of the weights](https://arxiv.org/abs/2302.06600) carried more than 95% of the
+  gain from fine-tuning, and similar tasks overlapped more.
+- **Can rules be added up?** Combine the adapters for two rules and test both. Merging can
+  make them disturb each other.
+- **One general model, or a base with adapters?** This is the general or specialist question
+  of step 4, with adapters as a third option.
+- **Can a rule be written into weights?** Try it on a tiny matcher first, such as one over
+  the comparison scores of the fields, where every weight can be read.
+
+### Three neighbouring directions
+
+- **Levels instead of yes or no.** Say how two records relate ("same product, other colour")
+  and let the user's rule decide. One model could then serve many purposes, and the levels
+  give the swapped-rule labels for free.
+- **Chemistry as a test bed.** Compounds can share a skeleton but differ in salt, isotope or
+  mirror form. [UniChem](https://doi.org/10.1186/s13321-014-0043-5) already lets users "define
+  their own level of molecular equivalence". The levels follow from the structure, so labels
+  are cheap and exact. Biology has levels too: UniRef groups proteins at several degrees of
+  similarity.
+- **Connections between records.** Shared co-authors or neighbouring places. Give the boosted
+  trees such features first, and build a graph neural network only if they help. On connected
+  data [GraphER](https://arxiv.org/abs/2410.04783) reports a mean F1 of 95.4 against 81.9 for
+  the best plain language model, but another graph model reached only 63.9.
+
+### Suggested order
+
+1. Swapped-rule test on the models we have.
+2. Levels in the dataset design (step 3).
+3. Inferred against handwritten rules.
+4. One adapter per rule, then compare their weights.
+5. Weight writing on a tiny matcher.
