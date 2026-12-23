@@ -567,8 +567,8 @@ def _gold_coverage(
     )
 
 
-def _warn_split_shortfall(split: float, *, n_valid: int, group_sizes: list[int]) -> None:
-    """Warn that ``split`` held out nothing, or far less than asked: why, and what to do.
+def _warn_split_missed(split: float, *, n_valid: int, group_sizes: list[int]) -> None:
+    """Warn that ``split`` held out nothing, or far from what was asked: why, and what to do.
 
     With two or more groups something is always held out (unless ``split`` rounds
     to 0 pairs), so an empty ``valid`` has only the three causes below.
@@ -578,7 +578,15 @@ def _warn_split_shortfall(split: float, *, n_valid: int, group_sizes: list[int])
         "Add labeled pairs between records that are not connected to these, or measure on a "
         "separately labeled set of records."
     )
-    if n_valid:
+    if n_valid > split * n:
+        message = (
+            f"split={split} held out {n_valid} of {n} labeled pairs ({n_valid / n:.1%}), more than "
+            "asked, so fewer pairs are left for training. Pairs that share records form a group, "
+            "a group must stay on one side, and this is the smallest group. For a smaller share, "
+            "add labeled pairs between records that are not connected to these. To train on all "
+            "pairs, use split=None and measure on a separately labeled set of records."
+        )
+    elif n_valid:
         message = (
             f"split={split} held out only {n_valid} of {n} labeled pairs ({n_valid / n:.1%}), so "
             "the measured quality rests on few pairs. Pairs that share records form a group, a "
@@ -659,8 +667,12 @@ def _entity_disjoint_split(
         smallest = min(component_lists, key=len)
         valid_set.update(smallest)
 
-    if len(valid_set) < split * n / 2 or not valid_set:
-        _warn_split_shortfall(
+    asked = split * n
+    too_few = not valid_set or len(valid_set) < asked / 2
+    # Above the target only through the fallback; rounding up to it is not "too many".
+    too_many = len(valid_set) > max(target_valid, 1.5 * asked)
+    if too_few or too_many:
+        _warn_split_missed(
             split, n_valid=len(valid_set), group_sizes=[len(c) for c in component_lists]
         )
 
@@ -686,7 +698,8 @@ def align_pairs(
 
     ``valid`` comes from the smaller groups of connected records, which often have
     a higher share of matches than the large ones left in ``train``. F1 on
-    ``valid`` can therefore look better than on real data.
+    ``valid`` can therefore look better than on real data, and calibration scores
+    (Brier/ECE) can differ from it too.
 
     Args:
         candidates: The blocked (and, if a comparator is configured,
@@ -701,8 +714,8 @@ def align_pairs(
             group stays on one side. ``valid`` takes the groups that fit into
             ``split`` of the labeled pairs, so it is usually a little smaller than
             asked. It is larger only when no group fits: then the smallest is held
-            out, at most half of the pairs. A ``UserWarning`` says why when less
-            than half of the request, or nothing, was held out.
+            out, at most half of the pairs. A ``UserWarning`` says why when nothing,
+            less than half of the request, or more than 1.5 times it was held out.
         seed: Seed for the deterministic component shuffle.
 
     Returns:

@@ -280,9 +280,23 @@ def test_only_oversized_groups_hold_out_the_smallest(
 
 
 def test_two_equal_oversized_groups_hold_out_exactly_half() -> None:
-    aligned = align_pairs(*_groups(10, 10), split=0.2)
+    with pytest.warns(UserWarning, match=r"held out 10 of 20 labeled pairs \(50\.0%\)") as caught:
+        aligned = align_pairs(*_groups(10, 10), split=0.2)
 
+    assert len(caught) == 1
+    assert "more than asked" in str(caught[0].message)
+    assert caught[0].filename == __file__
     assert len(aligned.train.labels) == len(aligned.valid.labels) == 10
+
+
+def test_rounding_up_to_one_pair_is_not_reported_as_too_much(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    """0.2 of 3 pairs rounds to 1, a third of them: that is what was asked for."""
+    aligned = align_pairs(*_groups(1, 1, 1), split=0.2)
+
+    assert len(aligned.valid.labels) == 1
+    assert len(recwarn) == 0
 
 
 def test_holding_out_far_less_than_asked_warns_with_the_real_share() -> None:

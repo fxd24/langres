@@ -1123,11 +1123,11 @@ candidates order-independently, and returns a named result with:
   component that would push `valid` above `split` is skipped, so one giant
   component stays in `train`. If no component fits, the smallest is held out (at
   most half of the pairs); a single all-connected component keeps `valid` empty.
-  When less than half of the requested `split`, or nothing, is held out, a
-  `UserWarning` says why and what to do; every `Resolver.fit(..., split=...)`
+  When nothing, less than half of the requested `split`, or more than 1.5 times
+  it is held out, a `UserWarning` says why and what to do; every `Resolver.fit(..., split=...)`
   path gives it too. `valid` comes from the smaller components, which often have
   a higher share of matches than `train`, so F1 on it can look better than on
-  real data.
+  real data, and Brier/ECE can differ too.
 - `.coverage` — a `GoldCoverage` guardrail (reusing `metrics.evaluate_blocking`)
   surfacing `gold_coverage` (fraction of labeled positives that survived
   blocking) and the `dropped_positives` id-pairs blocking never proposed.

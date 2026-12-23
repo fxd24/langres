@@ -498,8 +498,8 @@ Full per-benchmark table, the caveats, and what deriving does *not* fix:
 > k-NN candidate graph is essentially one component. Selection itself runs on
 > `train` and never reads `valid` — but `split=` is not inert either: pairs moved
 > into `valid` leave `train`, so a nonempty split derives the cut from a smaller
-> sample. `fit` gives a `UserWarning` when less than half of the requested
-> `split`, or nothing, was held out. Even without one, `valid` holds the smaller
+> sample. `fit` gives a `UserWarning` when nothing, less than half of the
+> requested `split`, or more than 1.5 times it was held out. Even without one, `valid` holds the smaller
 > components, which often have a higher share of matches than `train`, so a
 > `held_out_f1` can look better than on real data.
 

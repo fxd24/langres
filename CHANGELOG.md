@@ -85,7 +85,7 @@
   `amazon_google` labels, about 95% of the pairs were held out and `fit` trained on the
   rest. A group that does not fit is now skipped. If no group fits, the smallest one is
   held out, at most half of the pairs. You get a warning when less than half of what you
-  asked for is held out. **The same `split` and `seed` can now give a different split, so
+  asked for, or more than 1.5 times it, is held out. **The same `split` and `seed` can now give a different split, so
   trained models, derived thresholds and held-out metrics can change.**
 
 ## [0.4.0] - release candidate (0.4.0rc1)
