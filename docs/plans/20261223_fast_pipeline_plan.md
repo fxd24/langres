@@ -1,6 +1,6 @@
 # Plan: a fast free pipeline, then a search over all of it
 
-Status: draft for review, 2026-12-23. Nothing here is built.
+Status: reviewed once by Codex and revised, 2026-12-23. Nothing here is built.
 
 ## Why
 
@@ -32,73 +32,77 @@ Not measured: embedding pipelines and model calls.
 
 ## Part 1: compare and score in bulk
 
-**New leaf `core/feature_table.py`: `FeatureTable`.** Columns, not objects: left and
-right record positions (int32), one float32 similarity column and one present flag per
-field. Methods: `scores(weights)` and `select(mask)`. Numpy only.
+One private numpy kernel, `core/_bulk_pairs.py`, for the exact shipped combination. No
+new public Protocol until a second implementation needs one.
 
-**Two optional Protocols**, like `Inspectable`; `Comparator` and `Matcher` get no new
-abstract method, so custom subclasses keep working:
+`resolve` and `dedupe` get one internal seam, "the pairs above the cutoff". Its default is
+today's path. It uses the kernel only when **all** of these hold, else nothing changes:
 
-- `BatchComparator.compare_batch(entities, left, right) -> FeatureTable`:
-  `StringComparator` with `rapidfuzz.process.cpdist` / `cdist`.
-- `BatchMatcher.score_batch(table) -> scores`: `WeightedAverageMatcher`, with the same
-  missing-value rule and evidence floor as `combine_present`.
+- classic model (no `_ops`), no calibrator, no `log`;
+- exact classes `AllPairsBlocker`, `StringComparator`, `WeightedAverageMatcher`
+  (a subclass may override anything);
+- unique ids, and every compared value is a `str` or empty (`resolve` accepts duplicate
+  ids and odd values today, and those cases must keep their behaviour and errors).
 
-**Where it runs.** `dedupe` and `resolve` need only the pairs above the cutoff.
-When the model is classic (no `_ops`), the blocker is `AllPairsBlocker`, comparator and
-matcher support batches (exact class, not a subclass that may override scoring), and
-there is no `log`, the run goes block by block (about 1 million pairs): compare, score,
-keep survivors, drop the rest. Survivors become ordinary `PairRow`s for the existing
-clusterer. Every other case takes today's path unchanged. `predict`, `candidates` and
-`log=` still return every pair with full provenance and stay slow.
+`predict`, `candidates`, `execute`, `fit` and `log=` keep returning every pair with full
+provenance, and stay slow.
 
-**Same results, exactly.** Python 3.12+ `sum` corrects rounding and numpy does not, and
-float32 is coarser than float64. So similarities are computed in float64 for the
-decision, and every pair within 1e-6 of the cutoff is rescored by the existing scalar
-code. Survivor scores also come from the scalar code, so pivot clustering sees the same
-order. Tests compare both paths over random schemas, weights (including zero), missing
-values and cutoffs taken from actual scores, for both clusterers.
+The kernel still runs the real schema factory once per record, checks the spend monitor
+before scoring, and works through blocks of about 1 million pairs: compare, score, keep
+survivors, drop the rest. `score_type` is reported even when no pair survives.
 
-**Limits kept.** All pairs is still quadratic: about 14 s at 5,000 records. The next
-gain is fewer pairs, not faster ones.
+**Same results, exactly.** Python 3.12+ `sum` corrects rounding and numpy does not. So
+the kernel only preselects, with a margin of 1e-6 below the cutoff, and every survivor is
+rescored by today's comparator and matcher, which make the decision. Pivot clustering
+orders records by score, so it also gets today's exact scores.
 
-## Part 2: remember slow steps
+Tests compare both paths over random schemas (declared and inferred), weights including
+zero, missing values, cutoffs taken from actual scores and both clusterers; plus one test
+per condition above showing that the slow path is taken.
 
-`Prepared` holds the outcome of the expensive steps for one dataset and one config:
-candidate pairs and `FeatureTable`. Changing weights, cutoff or clusterer reuses it;
-changing fields, comparison algorithm or blocker rebuilds only what depends on it.
-In memory first, one instance per search. No disk cache until a measured run needs it.
+**Limits kept.** All pairs is still quadratic: about 14 s at 5,000 records. If the cutoff
+lets nearly every pair through, the run is as slow as today. The next gain is fewer
+pairs.
 
-## Part 3: search over the whole pipeline
+## Part 2: distance as a field
 
-- `langres.optimize` keeps its blocking behaviour. A new target tunes blocker settings,
-  field weights, comparison algorithm, cutoff and clusterer.
-- Search strategy: random then local steps (as measured above). No new dependency;
-  Optuna stays a dev tool.
-- Goal function: the existing `Objective`, with quality (cluster-pairwise F1 by default,
-  because pair F1 hides merged giants), seconds and dollars.
-- **Honest scores.** Records are split by true entity into train, validation and test.
-  The search sees train; validation picks the winner; test is scored once and the report
-  says how many trials ran. The API returns no test score during the search.
-- Model calls come later: they need a stored answer per pair and question first, so that
-  a search never pays twice for the same question.
+`FeatureSpec.kind` allows only `"string"` today, and a spec names one field. Distance
+needs two coordinate fields, so this extends the saved format: `kind="geo"` with the names
+of both fields and a scale. Similarity is `exp(-metres / scale)`; missing if either side
+has no position. Old saved models must load unchanged. First used on GeoER.
 
-## Part 4: distance as a field
+## Part 3: search over the whole free pipeline
 
-`FeatureSpec.kind` already reserves other kinds. Add `"geo"`: two coordinate fields to a
-similarity `exp(-metres / scale)`, missing if either side has no position. First used on
-GeoER (separate branch), then tuned by Part 3.
+- **Split first.** Today `langres.optimize` scores the full dataset, and its `split=` is
+  only a label. The new target splits by true entity before anything is compared:
+  a training part and a test part. The search sees only the training part, and scores
+  each trial on several folds inside it, so one lucky fold does not win.
+- **Fixed number of trials,** stated before the run and printed in the report.
+- **One winner rule:** best cluster-pairwise F1 (pair F1 hides merged giants), subject to
+  limits on seconds and dollars. The existing `Objective` keeps whichever of two
+  incomparable results came first, so several goals at once would depend on trial order.
+- **What is tuned:** field weights, comparison algorithm, cutoff, clusterer, and blocker
+  settings. Random steps, then local steps. No new dependency.
+- **What is reused in memory:** the similarity columns, keyed by the input data, split,
+  candidate pairs and algorithm. Weights and cutoff are always read fresh.
+- **Afterwards:** the winner is rebuilt as an ordinary model, checked through the public
+  API, timed end to end from a cold start, and handed to the existing `Experiment`
+  runner. That runner already has stored stages, resume, repeats and reports, and does
+  the single test run.
+- **Model answers** come later and reuse the existing cache identity in
+  `experiments/identity.py` (record content, model revision, prompt, settings), never
+  just "pair and question".
 
-## Order and size
+## Order
 
-1. Part 1, one PR. Safe on its own.
-2. Part 4, one PR, after the GeoER loader.
-3. Parts 2 and 3, one PR, tested on GeoER with the published test split untouched.
+1. Part 1, one PR.
+2. Part 2, one PR, after the GeoER loader.
+3. Part 3, one or two PRs, tested on GeoER with the published test pairs untouched.
 
 ## Not doing
 
 - Replacing the `Pairs` carrier with columns everywhere. It would touch every blocker,
-  matcher and op, and save nothing on paid matchers, where calls dominate.
+  matcher and op, and save little where model calls dominate.
 - Rust, GPU or a new dataframe dependency.
 - Changing the default cutoff here. It merges nearly everything on `febrl_dedup`
   (cluster-pairwise F1 0.3), but it was kept on earlier evidence from other datasets and
@@ -110,4 +114,4 @@ GeoER (separate branch), then tuned by Part 3.
   the free, embedding and (stubbed) model pipelines.
 - A CI test that the bulk path is actually taken, by counting `PairRow`s built, not by
   timing.
-- Equality tests above; import budget and import tangle unchanged.
+- Import budget and import tangle unchanged.
