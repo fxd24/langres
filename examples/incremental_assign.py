@@ -19,6 +19,7 @@ from pathlib import Path
 
 from langres.core import CompanySchema, Resolver
 from langres.curation.anchor_store import AnchorStore
+from langres.curation.assign_policy import AssignPolicy
 
 # A prior batch: records 1 and 2 are the same company; 3 and 4 are unique.
 BATCH = [
@@ -111,6 +112,22 @@ def main() -> None:
             }
         )
         print(f"\nafter save/load: assign(Apple Inc.) -> {delta.type} to {delta.entity_id}")
+
+    # 6. Opt in to a store that grows: records assigned later are searched too, and an
+    #    unclear one comes back as "review" for a person to place.
+    print("\nWith an AssignPolicy:")
+    store = resolver.build_anchor_store(BATCH, policy=AssignPolicy(review_from=0.4))
+    for record in (
+        {"id": "13", "name": "Nintendo Company", "address": "11-1 Kamitoba Kyoto"},
+        {"id": "14", "name": "Nintendo Co", "address": "11-1 Kamitoba, Kyoto"},
+        {"id": "15", "name": "Nintendo Europe", "address": "Herriotstrasse 4 Frankfurt"},
+    ):
+        delta = store.assign(record)
+        print(f"assign({record['name']}) -> {delta.type} {delta.entity_id or ''}")
+        if delta.type == "review" and delta.evidence is not None:
+            candidates = delta.evidence.candidate_entity_ids
+            placed = store.place(delta.record_id, candidates[0])
+            print(f"  candidates {list(candidates)}; a person chose {placed.entity_id}")
 
 
 if __name__ == "__main__":

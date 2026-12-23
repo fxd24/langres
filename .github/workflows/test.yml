@@ -48,13 +48,13 @@ env:
   # (Trailing `/*` is recursive, so `autoresearch/*` does cover the whole engine,
   # and `core/*` covers `core/blockers/vector.py`.)
   #
-  # The six `src/langres/curation/{anchor_store,canonicalizer,entity_log,golden_records,harvest,review}.py`
+  # The seven `src/langres/curation/{anchor_store,assign_policy,canonicalizer,entity_log,golden_records,harvest,review}.py`
   # files are the CONTRACT half of the curation package. They are listed as FILES,
   # not a `curation/*` glob, on purpose: the rest of curation is behavior/smoke-tier
   # harness code, so a `curation/*` glob would drag it under these floors.
   # `tracking/factories.py` is deliberately NOT listed: it was `clients/tracking.py`,
   # never under `core/*`, so it was never in this contract tier.
-  CONTRACT_COVERAGE_INCLUDE: "src/langres/core/*,src/langres/metrics/*,src/langres/curation/anchor_store.py,src/langres/curation/canonicalizer.py,src/langres/curation/entity_log.py,src/langres/curation/golden_records.py,src/langres/curation/harvest.py,src/langres/curation/review.py,src/langres/tracking/judgement_log.py,src/langres/tracking/runs.py,src/langres/tracking/trackers/*,src/langres/training/*,src/langres/report/*,src/langres/autoresearch/*,src/langres/optimize.py"
+  CONTRACT_COVERAGE_INCLUDE: "src/langres/core/*,src/langres/metrics/*,src/langres/curation/anchor_store.py,src/langres/curation/assign_policy.py,src/langres/curation/canonicalizer.py,src/langres/curation/entity_log.py,src/langres/curation/golden_records.py,src/langres/curation/harvest.py,src/langres/curation/review.py,src/langres/tracking/judgement_log.py,src/langres/tracking/runs.py,src/langres/tracking/trackers/*,src/langres/training/*,src/langres/report/*,src/langres/autoresearch/*,src/langres/optimize.py"
 
 # Least-privilege GITHUB_TOKEN. The repo default is `write`, so without this
 # block every job here gets a read-write token it never uses (checkout + pytest only read; the Codecov upload authenticates

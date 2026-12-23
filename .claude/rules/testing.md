@@ -60,7 +60,7 @@ code. Verify as you go.** Read before writing tests or running the suite.
   `.github/workflows/test.yml`, and both gates read it. A list duplicated in two
   places drifts, and the copy that drifts silently stops gating what it names —
   the paragraph that used to live here had already gone stale, omitting
-  `metrics/*`, `tracking/*` and the four `curation/` contract files. Read the
+  `metrics/*`, `tracking/*` and the `curation/` contract files. Read the
   `env` block for the maintenance rules (why `optimize.py` is a FILE and not an
   `optimize/*` glob; why the curation modules are listed individually; why the
   glob follows the contract, not the average).

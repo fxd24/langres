@@ -436,6 +436,49 @@ class FAISSIndex:
             self.metric,
         )
 
+    def add(self, texts: list[str]) -> None:
+        """Add texts to a built index, embedding only the new ones.
+
+        They get the next positions, so earlier positions keep their meaning. The result
+        is the same as :meth:`create_index` on all texts at once.
+
+        Raises:
+            RuntimeError: If the index was not built with :meth:`create_index`.
+        """
+        if self._index is None or self._corpus_embeddings is None or self._corpus_texts is None:
+            raise RuntimeError("Index not built. Must call create_index() first.")
+        embeddings = self.embedder.encode(texts).astype(np.float32)
+        if self.metric == "cosine":
+            faiss.normalize_L2(embeddings)
+        # Everything that can fail comes before the first change.
+        corpus = np.concatenate([self._corpus_embeddings, embeddings])
+        self._index.add(embeddings)
+        self._corpus_embeddings = corpus
+        self._corpus_texts = [*self._corpus_texts, *texts]
+
+    def clear(self) -> None:
+        """Remove every text and vector, so that a save writes none. No-op if not built."""
+        if self._index is not None and self._corpus_embeddings is not None:
+            self._index.reset()
+            self._corpus_embeddings = self._corpus_embeddings[:0].copy()
+            self._corpus_texts = []
+
+    def contents(self) -> tuple[np.ndarray, list[str]] | None:
+        """The vectors and texts by position; ``None`` if not built or inconsistent.
+
+        Inconsistent means that the searched vectors, the cached vectors and the texts do
+        not agree, as after loading files from two different saves.
+        """
+        if self._index is None or self._corpus_embeddings is None or self._corpus_texts is None:
+            return None
+        rows = self._index.ntotal
+        if rows != len(self._corpus_embeddings) or rows != len(self._corpus_texts):
+            return None
+        searched = self._index.reconstruct_n(0, rows) if rows else self._corpus_embeddings
+        if not np.array_equal(searched, self._corpus_embeddings, equal_nan=True):
+            return None
+        return self._corpus_embeddings, self._corpus_texts
+
     def search(
         self,
         query_texts: str | list[str] | np.ndarray,

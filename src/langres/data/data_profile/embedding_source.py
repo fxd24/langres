@@ -372,19 +372,40 @@ class NpySource(_RowGatherSource):
 
         Raises:
             FileNotFoundError: If the vectors or the manifest cannot be located.
-            ValueError: On an id-order fingerprint mismatch (a permuted id order).
+            ValueError: On an id-order fingerprint mismatch (a permuted id order). For
+                a store with an ``AssignPolicy``, if vectors, texts and ids do not match
+                the digest in its manifest; such a store may grow between calls.
         """
         # Deferred import keeps this module core-only at import time; the manifest
         # schema itself is import-light (pydantic + core.models, no faiss).
-        from langres.curation.anchor_store import AnchorStoreManifest
+        from langres.curation.anchor_store import (
+            LoggedStoreManifest,
+            index_digest,
+            read_manifest,
+        )
 
         root = Path(state_dir)
-        vectors_path = _locate(root, _CORPUS_VECTORS)
         manifest_path = _locate(root, _ANCHOR_MANIFEST)
-        manifest = AnchorStoreManifest.model_validate_json(manifest_path.read_text())
+        manifest = read_manifest(manifest_path)
+        if isinstance(manifest, LoggedStoreManifest):
+            # Such a store grows, so its ids change with every save. Its manifest ties
+            # them to the vectors, which needs no fingerprint from an earlier call.
+            vectors_path = _locate(manifest_path.parent / manifest.pipeline, _CORPUS_VECTORS)
+            corpus = json.loads(vectors_path.with_name(_CORPUS_JSON).read_text())
+            vectors = np.load(vectors_path, mmap_mode="r")
+            ids = manifest.anchor_ids
+            if index_digest(vectors, corpus["corpus_texts"], ids) != manifest.index_digest:
+                raise ValueError(
+                    f"the vectors and record ids in {root} do not line up. Load the store "
+                    "and save it again to rebuild its index."
+                )
+            metric = corpus["metric"]
+            return cls(name, vectors_path, ids, pre_normalized=metric == "cosine", metric=metric)
+
+        vectors_path = _locate(root, _CORPUS_VECTORS)
         anchor_ids: list[Hashable] = list(manifest.anchor_ids)
 
-        metric: str | None = None
+        metric = None
         corpus_json = vectors_path.with_name(_CORPUS_JSON)
         if corpus_json.exists():
             metric = json.loads(corpus_json.read_text()).get("metric")

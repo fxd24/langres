@@ -403,6 +403,20 @@ rebuilds their prompts, recomputes the false-match, recall and online-linking ta
 and scores the $0 baselines. A successful run exits 0. Any mismatch, unexpected skip
 or changed count exits 1. Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/profile_accretion/report.md).
 
+`examples/research/assign_policy_check.py` runs `assign` itself on the 45 development
+blocks, from an empty store, with the free string scorer:
+
+| Setting | False merges | Missed links | Sent to review |
+|---|---:|---:|---:|
+| Without a policy | 0 | 1,197 | 0 |
+| `AssignPolicy()`, equal field weights, threshold 0.7 | 136 | 636 | 0 |
+| `AssignPolicy()`, name only, threshold 0.88 | 135 | 462 | 0 |
+| The same with `review_from=0.68`, no one answers | 89 | 670 | 434 |
+| The same with `review_from=0.68`, every answer right | 135 | 271 | 239 |
+
+The settings were chosen on these same blocks, so expect worse numbers on new data. The
+held-out blocks have not been scored with this feature.
+
 - **No model is run.** This tests our linking and metric code, not the paper's models.
 - **352 of the 46,296 decisions are `ambiguous`.** The archive rounds candidate scores
   to four decimals; where the best two are then equal, the replay follows the

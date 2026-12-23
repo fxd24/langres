@@ -791,17 +791,74 @@ client).
 
 The result of one incremental `Resolver.assign(record)` / `AnchorStore.assign(record)` — the outcome of assigning a single new record against a prior batch's anchor set.
 
-- `type: Literal["new", "link", "merge", "split", "reject"]`: `new` (a fresh entity was minted) or `link` (attached to an existing entity). `merge`/`split`/`reject` are **reserved** for the wider entity-maintenance surface (W2.4/M6) so the contract stays stable; W2.2 only ever emits `new`/`link`.
+- `type: Literal["new", "link", "merge", "split", "reject", "review"]`: `new` (a fresh entity was minted) or `link` (attached to an existing entity). `merge`/`split`/`reject` are **reserved** for the wider entity-maintenance surface (W2.4/M6) so the contract stays stable. `review` (a person has to decide) appears only with an `AssignPolicy`; without one, `assign` only ever emits `new`/`link`.
 - `record_id: str`: The assigned record's id.
-- `entity_id: str`: The **stable** entity id the record now belongs to (freshly minted for `new`, existing for `link`). Never changes on later assigns (append-only allocator).
+- `entity_id: str | None`: The **stable** entity id the record now belongs to (freshly minted for `new`, existing for `link`). Never changes on later assigns (append-only allocator). `None` only for `review`.
 - `matched_anchor_ids: list[str]`: Anchor record ids that cleared the threshold (evidence for a `link`; empty for `new` and for the idempotent already-assigned-id `link`).
 - `score: Optional[float]`: Best matching score across judged candidates (observability); `None` when there were no candidates or on the idempotent path.
 - `reasoning: Optional[str]`: Human-readable note about the decision.
+- `evidence: Optional[Evidence]`: With an `AssignPolicy`, what the entity log stored about the decision. Otherwise `None`.
+
+### AssignPolicy (`langres.curation.assign_policy`)
+
+Opt-in in this release, planned as the default in a later one. Without it, `assign`
+and saved files are unchanged.
+
+```python
+from langres.curation.assign_policy import AssignPolicy
+
+store = resolver.build_anchor_store(records, policy=AssignPolicy(review_from=0.5))
+store.save("artifacts/anchors")          # from here on, every decision is on disk
+
+delta = store.assign(new_record)         # "link", "new" or "review"
+if delta.type == "review":
+    delta.evidence.candidate_entity_ids  # show these to a person
+    store.place(delta.record_id, "e12")  # or None for a new entity
+```
+
+- **Search:** all records in an entity, including those `assign` added. Records in
+  review are not searched until placed.
+- **Choice:** the best match; the oldest entity on a tie. The other possible entities
+  are listed. `assign` never merges two entities.
+- **`review`:** the best score is between `review_from` and the match threshold; or
+  nothing matched and the matcher abstained on, or skipped, at least one candidate; or
+  the possible matches include two entities that must be kept apart. If something did
+  match, an abstention on another candidate does not stop the link.
+- **One event per record.** If scoring fails, nothing is stored and the call can be
+  repeated. Repeating a stored record returns its decision.
+- **Budget:** running out also stores nothing, but repeating the call on the same store
+  raises again, because the budget covers the life of the resolver. Save the store and
+  load it; the loaded one starts with a fresh default budget (a custom `budget_usd` is
+  not saved).
+- **Content:** the full record is stored. Dates, decimals and similar values become
+  text. A record is refused, before it is scored, if JSON cannot hold it (`NaN`) or the
+  schema would read the stored form differently (a date in an `Any` field).
+- **Files:** `anchor_store.json` (version 2) names `entities.jsonl`, which holds all
+  records and decisions, and the folder `resolver-<id>` with the pipeline. After the
+  first `save`, `assign` and `place` write to the log directly. Saving to that folder
+  again writes a new pipeline folder and then switches to it, so an interrupted save
+  leaves the previous one in use. Saving elsewhere makes a copy. Another store is never
+  replaced.
+- **Checks on load:** a log that lost events the last save knew about, or belongs to
+  another store, is refused. Events lost after that save cannot be noticed. A vector
+  index that does not fit the records is rebuilt.
+- **Deleting content:** call `store.log.delete_content(record_id)`, then `save`, which
+  removes the text and its vector from the saved index too.
+- **Existing stores:** `AnchorStore.load(path, policy=AssignPolicy())` switches one on.
+  Entity ids stay. Records assigned earlier had no content saved, so new records cannot
+  match them; a warning says how many. Once saved, older langres versions refuse the folder.
+- **Cost:** without a vector index each `assign` scores every stored record, so with a
+  paid matcher use a `VectorBlocker`. The index must have the methods `add`,
+  `clear` and `contents`; of the built-in ones only `FAISSIndex` has them.
+- **Merge, split and undo:** use `GoldenRecords(store.log)`; the next `assign` follows
+  them. Create it after the first `save`, which moves the history to a file and makes
+  `store.log` a new object.
 
 ### EntityLog (`langres.curation.entity_log`)
 
-The append-only history of which record belongs to which entity. `GoldenRecords`
-(below) reads and writes it; `assign` does not use it yet.
+The append-only history of which record belongs to which entity. `AnchorStore` keeps
+its data in one when it has an `AssignPolicy`, and `GoldenRecords` (below) reads and
+writes it.
 
 - `EntityEvent`: `seq`, `type` (`new`, `link`, `merge`, `split`, `reject`, `review`),
   `moves` (each record with its entity `before` and `after`), `evidence`, `keep_apart`,
@@ -813,7 +870,7 @@ The append-only history of which record belongs to which entity. `GoldenRecords`
   would join them are refused. Leave it out of an undo to allow the same merge again;
   undoing the event that set it lifts it.
 - `EntityLog(path)`: `append(...)`, `events`, `state`, `content(record_id)`,
-  `delete_content(record_id)`, `save(path)`. Without a path it stays in memory.
+  `has_content(record_id)`, `delete_content(record_id)`, `save(path)`. Without a path it stays in memory.
 - `EntityState`, from `log.state` or `replay(events)`: `entity_of`, `members`,
   `resolve` (a merged-away id gives the surviving entity), `in_review`, `are_apart`,
   `next_entity_id`.

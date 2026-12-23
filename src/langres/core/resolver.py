@@ -96,6 +96,7 @@ if TYPE_CHECKING:
     # inside _build_embedding_blocker so a core-only `import langres` never
     # pulls faiss/torch in for a Resolver that never uses matcher="embedding".
     from langres.curation.anchor_store import AnchorStore, ClusterDelta
+    from langres.curation.assign_policy import AssignPolicy
     from langres.core.blockers.vector import VectorBlocker
 
 logger = logging.getLogger(__name__)
@@ -1689,7 +1690,13 @@ class ERModel(ModelRun, ModelPersistence):
             "Resolver.stream_against (incremental resolution) lands in M5."
         )  # pragma: no cover
 
-    def build_anchor_store(self, records: list[Any], *, entity_prefix: str = "e") -> "AnchorStore":
+    def build_anchor_store(
+        self,
+        records: list[Any],
+        *,
+        entity_prefix: str = "e",
+        policy: "AssignPolicy | None" = None,
+    ) -> "AnchorStore":
         """Anchor this resolver on a batch so :meth:`assign` can run (M5, S6).
 
         A dedicated build pass over ``records`` that mints a **stable** entity id
@@ -1702,13 +1709,18 @@ class ERModel(ModelRun, ModelPersistence):
             records: The batch of raw record dicts to anchor on, same shape as
                 ``resolve()`` accepts.
             entity_prefix: Prefix for minted entity ids (default ``"e"``).
+            policy: Pass an :class:`~langres.curation.assign_policy.AssignPolicy` to
+                make assigned records searchable, link to the best match and send
+                unclear records to review. Opt-in in this release.
 
         Returns:
             The built :class:`~langres.curation.anchor_store.AnchorStore`.
         """
         from langres.curation.anchor_store import AnchorStore
 
-        self._anchor_store = AnchorStore.build(self, records, entity_prefix=entity_prefix)
+        self._anchor_store = AnchorStore.build(
+            self, records, entity_prefix=entity_prefix, policy=policy
+        )
         return self._anchor_store
 
     def assign(self, record: Any) -> "ClusterDelta":
@@ -1719,11 +1731,13 @@ class ERModel(ModelRun, ModelPersistence):
         :class:`~langres.curation.anchor_store.ClusterDelta` that either ``link``\\ s
         the record to an existing entity (with a stable id) or marks it ``new``.
 
-        **New records are not searched by later calls.** ``assign`` compares only
-        against the records given to :meth:`build_anchor_store`. Two new records
-        for the same unseen entity therefore become two entities. To make new
-        records searchable, rebuild the store with all records; entity ids are
-        then assigned again.
+        **By default, new records are not searched by later calls.** ``assign``
+        compares only against the records given to :meth:`build_anchor_store`, so
+        two new records for the same unseen entity become two entities. Give
+        ``build_anchor_store`` an
+        :class:`~langres.curation.assign_policy.AssignPolicy` to search them too; the
+        result can then also be ``review``. See
+        :meth:`~langres.curation.anchor_store.AnchorStore.assign`.
 
         Distinct from the reserved cross-source :meth:`link` /
         :meth:`stream_against` stubs — ``assign`` is single-record incremental

@@ -32,13 +32,22 @@ a small ``anchor_store.json`` for the id bookkeeping; :meth:`load` reverses it i
 a fresh process.
 """
 
+import hashlib
+import json
 import logging
+import re
+import shutil
+import uuid
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic_core import from_json, to_json, to_jsonable_python
 
 from langres.core.models import ERCandidate, PairwiseJudgement, predicted_match
+from langres.curation.assign_policy import AssignPolicy, decide
+from langres.curation.entity_log import EntityEvent, EntityLog, Evidence, Move
 
 if TYPE_CHECKING:
     from langres.core.resolver import Resolver
@@ -47,6 +56,10 @@ logger = logging.getLogger(__name__)
 
 #: Bump when the ``anchor_store.json`` layout changes incompatibly.
 ANCHOR_STORE_VERSION = "1"
+
+#: The layout of a store with an ``AssignPolicy``, which keeps its data in an entity log.
+LOGGED_STORE_VERSION: Literal["2"] = "2"
+ENTITY_LOG_FILENAME: Literal["entities.jsonl"] = "entities.jsonl"
 
 
 def _find_schema_factory(blocker: Any) -> Any | None:
@@ -101,8 +114,9 @@ _RESOLVER_SUBDIR = "resolver"
 #: are **reserved** so the wider entity-maintenance surface (W2.4 flywheel / M6)
 #: can add them without reshaping this contract:
 #: ``merge`` (fold two existing entities into one), ``split`` (break one entity
-#: apart), ``reject`` (an assignment a reviewer overturned).
-ClusterDeltaType = Literal["new", "link", "merge", "split", "reject"]
+#: apart), ``reject`` (an assignment a reviewer overturned). ``review`` (a person has
+#: to decide) is only produced by a store with an ``AssignPolicy``.
+ClusterDeltaType = Literal["new", "link", "merge", "split", "reject", "review"]
 
 
 class ClusterDelta(BaseModel):
@@ -117,7 +131,9 @@ class ClusterDelta(BaseModel):
             ``new`` this is freshly minted; for ``link`` it is the existing id.
             An assigned record's ``entity_id`` never changes on later assigns
             (the allocator is append-only), which is the guarantee incremental
-            callers rely on.
+            callers rely on. ``None`` only for ``review``, so only with an
+            :class:`~langres.curation.assign_policy.AssignPolicy`; there a merge or
+            split written to the log can also change it.
         matched_anchor_ids: Anchor record ids that cleared the match threshold —
             the evidence behind a ``link`` (empty for ``new``). More than one
             *distinct* entity among these is a merge signal; W2.2 links to the
@@ -129,14 +145,17 @@ class ClusterDelta(BaseModel):
             (observability only); ``None`` when there were no candidates (or on
             the idempotent already-assigned-id path).
         reasoning: Optional human-readable note about the decision.
+        evidence: With a policy, what the entity log stored about the decision,
+            including the other candidate entities. Otherwise ``None``.
     """
 
     type: ClusterDeltaType
     record_id: str
-    entity_id: str
+    entity_id: str | None
     matched_anchor_ids: list[str] = Field(default_factory=list)
     score: float | None = None
     reasoning: str | None = None
+    evidence: Evidence | None = None
 
 
 class AnchorStoreManifest(BaseModel):
@@ -165,6 +184,75 @@ class AnchorStoreManifest(BaseModel):
     assignments: dict[str, str]
 
 
+class LoggedStoreManifest(BaseModel):
+    """Shape of ``anchor_store.json`` for a store with an ``AssignPolicy`` (version 2).
+
+    Records and entities are not repeated here: the entity log is the only copy, so the
+    two files cannot disagree.
+
+    Attributes:
+        store_version: :data:`LOGGED_STORE_VERSION`.
+        entity_log: File name of the log, in the same folder.
+        entity_prefix: Prefix for new entity ids.
+        policy: The policy in force when the store was saved.
+        event_count: How many events the log had when the store was saved.
+        history_digest: :func:`history_digest` of those events. Later events and deleted
+            content do not change it, so it stays valid until the next save.
+        pipeline: Folder of the pipeline. Every save writes a new one and this name
+            switches to it, so an interrupted save leaves the previous one in use.
+        anchor_ids: Record ids by position in the saved vector index; empty without one.
+        index_digest: :func:`index_digest` of that index; ``None`` without one.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    store_version: Literal["2"] = LOGGED_STORE_VERSION
+    entity_log: Literal["entities.jsonl"] = ENTITY_LOG_FILENAME
+    entity_prefix: str
+    policy: AssignPolicy
+    event_count: int
+    history_digest: str
+    pipeline: str = Field(pattern=r"^resolver-[0-9a-f]{32}$")
+    anchor_ids: list[str]
+    index_digest: str | None
+
+
+def history_digest(events: Sequence[EntityEvent]) -> str:
+    """Identifies a history by who moved where, whatever fields events gain later."""
+    digest = hashlib.sha256()
+    for event in events:
+        moves = [[move.record_id, move.before, move.after] for move in event.moves]
+        digest.update(json.dumps([event.type, moves]).encode() + b"\n")
+    return digest.hexdigest()
+
+
+def index_digest(vectors: Any, texts: Sequence[str], record_ids: Sequence[str]) -> str:
+    """Ties the rows of a vector index to their texts and records, in order."""
+    digest = hashlib.sha256(json.dumps([vectors.shape, list(texts), list(record_ids)]).encode())
+    if len(vectors):
+        digest.update(vectors)
+    return digest.hexdigest()
+
+
+def read_manifest(path: Path) -> AnchorStoreManifest | LoggedStoreManifest:
+    """Read an ``anchor_store.json`` of either version.
+
+    Raises:
+        ValueError: If the version is not supported.
+    """
+    data = json.loads(path.read_text())
+    version = data.get("store_version") if isinstance(data, dict) else None
+    if version == LOGGED_STORE_VERSION:
+        return LoggedStoreManifest.model_validate(data)
+    manifest = AnchorStoreManifest.model_validate(data)
+    if version != ANCHOR_STORE_VERSION:
+        raise ValueError(
+            f"AnchorStore artifact version {version!r} differs from "
+            f"supported {ANCHOR_STORE_VERSION!r} and {LOGGED_STORE_VERSION!r}; cannot load."
+        )
+    return manifest
+
+
 class AnchorStore:
     """A persisted anchor set that answers incremental single-record assignment.
 
@@ -181,6 +269,19 @@ class AnchorStore:
     and delegates all matching to the resolver's existing seams. It does not
     reach into the Resolver's internals beyond the public blocker/comparator/
     module/clusterer slots.
+
+    **With a policy** the store also learns from the records it assigns::
+
+        store = AnchorStore.build(resolver, records, policy=AssignPolicy(review_from=0.5))
+        store.save("artifacts/anchors")      # from here on, every decision is on disk
+        delta = store.assign(new_record)     # "link", "new" or "review"
+        if delta.type == "review":
+            store.place(delta.record_id, "e12")  # a person's answer; None = new entity
+
+    Records and entities then live in :attr:`log`, an
+    :class:`~langres.curation.entity_log.EntityLog`. Merges, splits and undo are events
+    appended to that log, and the next ``assign`` follows them. Opt-in in this release,
+    planned as the default in a later one.
     """
 
     def __init__(
@@ -191,6 +292,9 @@ class AnchorStore:
         anchor_ids: list[str],
         next_ordinal: int,
         entity_prefix: str = "e",
+        *,
+        policy: AssignPolicy | None = None,
+        log: EntityLog | None = None,
     ) -> None:
         """Construct a store from already-computed bookkeeping.
 
@@ -205,6 +309,14 @@ class AnchorStore:
             anchor_ids: Anchor record ids in corpus (index-position) order.
             next_ordinal: The next unused allocator ordinal.
             entity_prefix: Prefix for minted entity ids.
+            policy: Switches on the behaviour described in :meth:`assign`.
+            log: The history to continue, with a policy. Without one, a new history
+                is started in memory from ``records`` and ``assignments``.
+
+        Raises:
+            ValueError: If ``policy.review_from`` is above the match threshold.
+            NotImplementedError: If a policy is given but the resolver's vector index
+                cannot take new records.
         """
         self._resolver = resolver
         self._records = records
@@ -212,6 +324,19 @@ class AnchorStore:
         self._anchor_ids = anchor_ids
         self._next_ordinal = next_ordinal
         self._entity_prefix = entity_prefix
+        self._policy = policy
+        self._log: EntityLog | None = None
+        self._log_file: Path | None = None  # the file ``_log`` writes to, once saved
+        self._upgrades: Path | None = None  # the version 1 folder this was loaded from
+        self._indexed_texts: list[str] | None = None  # what ``_anchor_ids`` stand for
+        if policy is not None:
+            threshold = resolver.clusterer.threshold
+            if policy.review_from is not None and policy.review_from > threshold:
+                raise ValueError(
+                    f"review_from={policy.review_from} is above the match threshold {threshold}"
+                )
+            self._check_index_can_grow()
+            self._log = _start_log(records, assignments) if log is None else log
 
     # ------------------------------------------------------------------
     # Construction
@@ -224,6 +349,7 @@ class AnchorStore:
         records: list[dict[str, Any]],
         *,
         entity_prefix: str = "e",
+        policy: AssignPolicy | None = None,
     ) -> "AnchorStore":
         """Build an anchor store from a batch, minting a stable id for EVERY record.
 
@@ -246,6 +372,9 @@ class AnchorStore:
             records: The batch of raw record dicts to anchor on. Ids must be
                 unique (the resolver's schema ``id`` field).
             entity_prefix: Prefix for minted entity ids (default ``"e"``).
+            policy: Let later :meth:`assign` calls add to the searchable records,
+                pick the best match and ask for review. The batch itself gets the same
+                entity ids either way.
 
         Returns:
             An :class:`AnchorStore` with one stable entity id per input record.
@@ -253,8 +382,12 @@ class AnchorStore:
         Raises:
             NotImplementedError: If the resolver's blocker exposes no
                 ``schema_factory`` (e.g. a ``CompositeBlocker``).
-            ValueError: If ``records`` contains duplicate ids.
+            ValueError: If ``records`` contains duplicate ids, or, with a policy, a
+                record whose content cannot be stored as JSON.
         """
+        if policy is not None:  # before resolve(), which can cost money
+            factory = _schema_factory(resolver.blocker)
+            contents = [_content(factory, record, factory(record)) for record in records]
         clusters = resolver.resolve(records)
 
         # Re-normalize each record to read its stable id. This repeats the
@@ -270,7 +403,7 @@ class AnchorStore:
                 "has duplicates (a repeated id would silently overwrite an "
                 "assignment and burn an entity-id ordinal)."
             )
-        records_by_id = dict(zip(anchor_ids, records))
+        records_by_id = dict(zip(anchor_ids, records if policy is None else contents))
 
         id_to_cluster: dict[str, frozenset[str]] = {}
         for raw_cluster in clusters:
@@ -308,6 +441,7 @@ class AnchorStore:
             anchor_ids=anchor_ids,
             next_ordinal=ordinal,
             entity_prefix=entity_prefix,
+            policy=policy,
         )
 
     # ------------------------------------------------------------------
@@ -316,6 +450,26 @@ class AnchorStore:
 
     def assign(self, record: dict[str, Any]) -> ClusterDelta:
         """Assign one new record to an existing entity, or mint a new one.
+
+        **With an** :class:`~langres.curation.assign_policy.AssignPolicy`:
+
+        - Records assigned earlier are searched too, with their full content.
+        - The best match wins, the oldest entity on a tie. Other possible entities are
+          listed in ``evidence``; entities are never merged here.
+        - The result is ``review`` (``entity_id`` is ``None``) if the best score is in
+          the policy's review band, if nothing matched and the matcher abstained on a
+          candidate, or if the possible matches include two entities that must be kept
+          apart. The record is then not searched until :meth:`place` settles it.
+        - One event per record is written to :attr:`log`. If scoring fails, nothing is
+          written and the call can be repeated. That includes running out of budget, but
+          the budget covers the life of the resolver, so repeat the call on a store with
+          a fresh one: :meth:`save`, then :meth:`load`, which starts at the default.
+        - Repeating a known id returns the decision that placed it, with the entity it
+          is in today. Changed content under a known id is not stored.
+        - Dates, decimals and similar values are stored as text. A record whose stored
+          form the schema would read differently is refused before it is scored.
+
+        The rest of this text describes the behaviour **without a policy**.
 
         Generates candidate anchors (the vector index's single-record kNN when
         the resolver blocks on a vector index, else all anchors), runs the
@@ -355,6 +509,9 @@ class AnchorStore:
             already-assigned-id path the ``link`` carries empty
             ``matched_anchor_ids`` and ``score=None`` (no re-judging is done).
         """
+        if self._policy is not None and self._log is not None:
+            return self._assign_logged(record, self._policy, self._log)
+
         factory = _schema_factory(self._resolver.blocker)
         entity = factory(record)
         record_id: str = entity.id
@@ -428,18 +585,240 @@ class AnchorStore:
         )
 
     def entity_id_of(self, record_id: str) -> str | None:
-        """Return the stable entity id assigned to ``record_id``, or ``None``."""
+        """Return the stable entity id assigned to ``record_id``, or ``None``.
+
+        ``None`` means unknown or, with a policy, waiting for review.
+        """
+        if self._log is not None:
+            state = self._log.state
+            return state.entity_of(record_id) if record_id in state else None
         return self._assignments.get(record_id)
 
     @property
     def assignments(self) -> dict[str, str]:
         """A copy of the full ``record_id -> entity_id`` map (read-only)."""
+        if self._log is not None:
+            state = self._log.state
+            placed = ((r, state.entity_of(r)) for r in state.record_ids)
+            return {r: entity_id for r, entity_id in placed if entity_id is not None}
         return dict(self._assignments)
 
     @property
     def entity_ids(self) -> set[str]:
         """The set of distinct entity ids currently known to the store."""
-        return set(self._assignments.values())
+        return set(self.assignments.values())
+
+    @property
+    def policy(self) -> AssignPolicy | None:
+        """The policy in force, or ``None`` for the behaviour without one."""
+        return self._policy
+
+    @property
+    def log(self) -> EntityLog | None:
+        """The history of this store; ``None`` without a policy.
+
+        ``log.state.in_review`` lists the records waiting for :meth:`place`. Read this
+        property again after the first :meth:`save`, which moves the history to a file.
+        """
+        return self._log
+
+    # ------------------------------------------------------------------
+    # With an AssignPolicy
+    # ------------------------------------------------------------------
+
+    def place(self, record_id: str, entity_id: str | None) -> ClusterDelta:
+        """Settle a record in review: put it in ``entity_id``, or ``None`` for a new entity.
+
+        Repeating the same answer changes nothing.
+
+        Raises:
+            RuntimeError: If the store has no policy.
+            KeyError: If the record is unknown.
+            ValueError: If the record is already in another entity, or the entity does
+                not exist or must be kept apart from the record.
+        """
+        log = self._log
+        if log is None:
+            raise RuntimeError("place() needs a store with an AssignPolicy")
+        current = log.state.entity_of(record_id)
+        if current is not None:
+            delta = self._known(log, record_id)
+            if current == entity_id or (entity_id is None and delta.type == "new"):
+                return delta
+            raise ValueError(f"record {record_id!r} is already in {current!r}")
+        target = log.next_entity_id(self._entity_prefix) if entity_id is None else entity_id
+        log.append(
+            "new" if entity_id is None else "link",
+            [Move(record_id=record_id, before=None, after=target)],
+        )
+        return self._known(log, record_id, reasoning="placed after review")
+
+    def _assign_logged(
+        self, record: dict[str, Any], policy: AssignPolicy, log: EntityLog
+    ) -> ClusterDelta:
+        factory = _schema_factory(self._resolver.blocker)
+        entity = factory(record)
+        record_id: str = entity.id
+        content = _content(factory, record, entity)
+        state = log.state
+        if record_id in state:
+            if log.has_content(record_id) and log.content(record_id) != content:
+                logger.warning(
+                    "record %r is already stored with other content; the new content was "
+                    "ignored. Use a new id for a changed record.",
+                    record_id,
+                )
+            return self._known(log, record_id)
+
+        found = self._searchable(factory, entity, log)
+        candidates = [
+            ERCandidate(
+                left=entity,
+                right=factory(log.content(other)),
+                blocker_name="anchor_store",
+                similarity_score=similarity,
+            )
+            for other, similarity in found
+        ]
+        judgements = {
+            j.right_id if j.left_id == record_id else j.left_id: j
+            for j in self._calibrated(self._judge(candidates))
+        }
+
+        def are_apart(entity_ids: Sequence[str]) -> bool:
+            return state.are_apart(r for e in entity_ids for r in state.members(e))
+
+        decision = decide(
+            [(r, cast(str, state.entity_of(r)), judgements.get(r)) for r, _ in found],
+            threshold=self._resolver.clusterer.threshold,
+            review_from=policy.review_from,
+            entities=state.entity_ids,
+            are_apart=are_apart,
+        )
+        after = decision.entity_id
+        if decision.type == "new":
+            after = log.next_entity_id(self._entity_prefix)
+        log.append(
+            decision.type,
+            [Move(record_id=record_id, before=None, after=after)],
+            records={record_id: content},
+            evidence=decision.evidence,
+        )
+        return self._known(log, record_id, reasoning=decision.reasoning)
+
+    def _known(
+        self, log: EntityLog, record_id: str, reasoning: str = "record id already assigned"
+    ) -> ClusterDelta:
+        """The decision that placed a stored record, with the entity it is in today."""
+        entity_id = log.state.entity_of(record_id)
+        placed_by: EntityEvent = next(
+            event
+            for event in reversed(log.events)
+            if event.type in ("new", "link", "review")
+            and any(move.record_id == record_id for move in event.moves)
+        )
+        evidence = placed_by.evidence
+        return ClusterDelta(
+            type="review" if entity_id is None else placed_by.type,
+            record_id=record_id,
+            entity_id=entity_id,
+            matched_anchor_ids=[] if evidence is None else list(evidence.matched_record_ids),
+            score=None if evidence is None else evidence.score,
+            reasoning=reasoning,
+            evidence=evidence,
+        )
+
+    def _searchable(
+        self, factory: Any, entity: Any, log: EntityLog
+    ) -> list[tuple[str, float | None]]:
+        """Stored records to compare with: those in an entity whose content is known."""
+        placed = self._placed(log)
+        blocker = self._vector_blocker()
+        if blocker is None:
+            return [(record_id, None) for record_id in placed]
+        self._sync_index(blocker, factory, log, placed)
+        if not placed:
+            return []
+        # Records that went back to review stay in the index; look past them.
+        hidden = len(self._anchor_ids) - len(placed)
+        pairs = self._nearest(blocker, entity, blocker.k_neighbors + hidden)
+        allowed = set(placed)
+        return [pair for pair in pairs if pair[0] in allowed][: blocker.k_neighbors]
+
+    @staticmethod
+    def _placed(log: EntityLog) -> list[str]:
+        state = log.state
+        return [
+            r for r in state.record_ids if state.entity_of(r) is not None and log.has_content(r)
+        ]
+
+    def _sync_index(self, blocker: Any, factory: Any, log: EntityLog, placed: list[str]) -> None:
+        """Make the vector index cover ``placed``, embedding as little as possible.
+
+        The log is the truth and the index only a cache of it. The index is rebuilt if
+        it holds something else than expected (``resolve()`` on other records replaces
+        it, a crash can interrupt a save) or a record whose content was deleted.
+        """
+
+        def text(record_id: str) -> str:
+            result: str = blocker.text_field_extractor(factory(log.content(record_id)))
+            return result
+
+        index = blocker.vector_index
+        if not placed:
+            index.clear()
+            self._anchor_ids, self._indexed_texts = [], []
+            return
+        intact = bool(self._anchor_ids) and all(log.has_content(r) for r in self._anchor_ids)
+        if intact and self._indexed_texts is None:
+            self._indexed_texts = [text(r) for r in self._anchor_ids]
+        if not intact or getattr(index, "_corpus_texts", None) != self._indexed_texts:
+            texts = [text(r) for r in placed]
+            self._anchor_ids = []  # if embedding fails, the next call starts over
+            index.create_index(texts)
+            self._anchor_ids, self._indexed_texts = placed, texts
+            return
+        indexed = set(self._anchor_ids)
+        if fresh := [r for r in placed if r not in indexed]:
+            texts = [text(r) for r in fresh]
+            index.add(texts)
+            self._anchor_ids = [*self._anchor_ids, *fresh]
+            self._indexed_texts = [*(self._indexed_texts or []), *texts]
+
+    def _check_index_can_grow(self) -> None:
+        blocker = self._vector_blocker()
+        if blocker is None:
+            return
+        for method in ("add", "clear", "contents"):
+            if not callable(getattr(blocker.vector_index, method, None)):
+                raise NotImplementedError(
+                    "an AssignPolicy needs a vector index that can take new records, such as "
+                    f"FAISSIndex; {type(blocker.vector_index).__name__} has no {method}()"
+                )
+
+    def _calibrated(self, judgements: list[PairwiseJudgement]) -> list[PairwiseJudgement]:
+        """Map scores as ``resolve`` does, so that they fit the clusterer's threshold."""
+        calibrator = self._resolver.calibrator
+        if calibrator is None:
+            return judgements
+        return [
+            j
+            if j.score is None
+            else j.model_copy(update={"score": calibrator.transform([j.score])[0]})
+            for j in judgements
+        ]
+
+    # ------------------------------------------------------------------
+    # Candidates and scoring
+    # ------------------------------------------------------------------
+
+    def _vector_blocker(self) -> Any | None:
+        """The first reachable vector blocker, or ``None``."""
+        # Lazy import (module-load circular-import safety, like `load`); reusing
+        # the canonical walk guarantees we search the index resolve() built.
+        from langres.core._model_run import iter_vector_blockers
+
+        return next(iter(iter_vector_blockers(self._resolver.blocker)), None)
 
     def _candidate_anchors(self, entity: Any) -> list[tuple[str, float | None]]:
         """``(anchor_id, similarity)`` pairs to judge ``entity`` against.
@@ -459,16 +838,15 @@ class AnchorStore:
         the index that was built for it. The first reachable vector blocker
         supplies the kNN candidates; the judge still runs over all of them.
         """
-        # Lazy import (module-load circular-import safety, like `load`); reusing
-        # the canonical walk guarantees we search the index resolve() built.
-        from langres.core._model_run import iter_vector_blockers
-
-        blocker = next(iter(iter_vector_blockers(self._resolver.blocker)), None)
+        blocker = self._vector_blocker()
         if blocker is None or not self._anchor_ids:
             return [(anchor_id, None) for anchor_id in self._anchor_ids]
+        return self._nearest(blocker, entity, blocker.k_neighbors)
 
+    def _nearest(self, blocker: Any, entity: Any, k: int) -> list[tuple[str, float | None]]:
+        """The ``k`` indexed records nearest to ``entity``, with their similarity."""
         text = blocker.text_field_extractor(entity)
-        k = min(blocker.k_neighbors, len(self._anchor_ids))
+        k = min(k, len(self._anchor_ids))
         # Pass the blocker's query_prompt so an asymmetric/instructional embedder
         # encodes the assign query exactly as the batch path does (vector.py).
         distances, indices = blocker.vector_index.search(
@@ -543,10 +921,37 @@ class AnchorStore:
         writes ``anchor_store.json`` for the id bookkeeping. No pickle, no code
         execution on load.
 
+        **With a policy**, records and entities go to ``entities.jsonl`` in the same
+        folder instead. The first save moves the store to that file: from then on every
+        decision is on disk when ``assign`` or ``place`` returns, and later saves to
+        the same folder refresh the pipeline, its vector index and the policy. Saving
+        to another folder writes a complete copy; the store keeps using the first.
+
+        After deleting a record's content through :attr:`log`, save again: a saved
+        vector index holds the text of its records. A save that is interrupted leaves
+        the previous one in use.
+
         Args:
             path: Directory to write the artifact into (created if absent).
+
+        Raises:
+            FileExistsError: If the folder holds the history of another store or an
+                unfinished save, or, with a policy, any store other than this one. A
+                store with a policy replaces a store without one only in the folder it
+                was loaded from.
         """
         out_dir = Path(path)
+        log_file = (out_dir / ENTITY_LOG_FILENAME).resolve()
+        if log_file.exists() and log_file != self._log_file:
+            if _is_unfinished(out_dir):
+                raise FileExistsError(
+                    f"{out_dir} holds an unfinished save: no store uses its "
+                    f"{ENTITY_LOG_FILENAME}. Delete that file, or choose another folder."
+                )
+            raise FileExistsError(f"{log_file} is the history of another store")
+        if self._policy is not None and self._log is not None:
+            self._save_logged(out_dir, log_file, self._policy, self._log)
+            return
         out_dir.mkdir(parents=True, exist_ok=True)
         self._resolver.save(out_dir / _RESOLVER_SUBDIR)
         manifest = AnchorStoreManifest(
@@ -560,42 +965,190 @@ class AnchorStore:
         (out_dir / _MANIFEST_FILENAME).write_text(manifest.model_dump_json(indent=2))
         logger.info("Saved AnchorStore artifact to %s", out_dir)
 
+    def _save_logged(
+        self, out_dir: Path, log_file: Path, policy: AssignPolicy, log: EntityLog
+    ) -> None:
+        ours = log_file == self._log_file
+        upgrade = log_file.parent == self._upgrades
+        manifest_file = out_dir / _MANIFEST_FILENAME
+        if manifest_file.exists() and not ours and not upgrade:
+            raise FileExistsError(f"{manifest_file} belongs to another store")
+
+        blocker = self._vector_blocker()
+        digest = None
+        if blocker is not None:
+            factory = _schema_factory(self._resolver.blocker)
+            self._sync_index(blocker, factory, log, self._placed(log))
+            if (contents := blocker.vector_index.contents()) is not None:
+                vectors, texts = contents
+                digest = index_digest(vectors, texts, self._anchor_ids)
+
+        pipeline = out_dir / f"{_RESOLVER_SUBDIR}-{uuid.uuid4().hex}"
+        temporary = out_dir / f"{_MANIFEST_FILENAME}.tmp"
+        manifest = LoggedStoreManifest(
+            entity_prefix=self._entity_prefix,
+            policy=policy,
+            event_count=len(log.events),
+            history_digest=history_digest(log.events),
+            pipeline=pipeline.name,
+            anchor_ids=[] if blocker is None else self._anchor_ids,
+            index_digest=digest,
+        )
+        out_dir.mkdir(parents=True, exist_ok=True)
+        wrote_log = False
+        try:
+            self._resolver.save(pipeline)
+            if not ours:
+                log.save(log_file)
+                wrote_log = True
+            temporary.write_text(manifest.model_dump_json(indent=2))
+            temporary.replace(manifest_file)  # from here on, the folder is this save
+        except BaseException:
+            shutil.rmtree(pipeline, ignore_errors=True)
+            temporary.unlink(missing_ok=True)
+            if wrote_log:
+                log_file.unlink()
+            raise
+        if self._log_file is None:
+            self._log, self._log_file = EntityLog(log_file), log_file
+
+        # Only names this method made; something like "resolver-20261223" is not ours.
+        made_here = re.compile(rf"{_RESOLVER_SUBDIR}-[0-9a-f]{{32}}")
+        stale = [p for p in out_dir.iterdir() if made_here.fullmatch(p.name) and p != pipeline]
+        if upgrade and not ours:
+            stale.append(out_dir / _RESOLVER_SUBDIR)
+            self._upgrades = None
+        for folder in stale:
+            shutil.rmtree(folder)
+        logger.info("Saved AnchorStore artifact to %s", out_dir)
+
     @classmethod
-    def load(cls, path: str | Path) -> "AnchorStore":
+    def load(cls, path: str | Path, *, policy: AssignPolicy | None = None) -> "AnchorStore":
         """Reconstruct a store written by :meth:`save`, pipeline and all.
 
         Rebuilds the Resolver from its artifact (restoring a built vector
         index's state, so :meth:`assign` can search it) and rehydrates the id
         bookkeeping from ``anchor_store.json``.
 
+        A store saved with a policy keeps it. A store saved without one behaves as
+        before, unless ``policy`` switches it on: entity ids stay, but records that were
+        assigned without their content cannot be searched. A warning says how many.
+        Loading never changes the folder; :meth:`save` makes the switch permanent, and
+        langres versions without policies can then no longer read it.
+
         Args:
             path: Directory containing ``anchor_store.json`` and ``resolver/``.
+            policy: Replaces the saved policy, or switches it on.
 
         Returns:
             An :class:`AnchorStore` equivalent to the one that was saved.
 
         Raises:
-            ValueError: If the artifact's ``store_version`` differs from the
-                supported :data:`ANCHOR_STORE_VERSION` (an incompatible layout),
-                mirroring ``Resolver.load``'s own version guard.
+            ValueError: If the artifact's ``store_version`` is not supported (an
+                incompatible layout), mirroring ``Resolver.load``'s own version
+                guard, or if its entity log is damaged or belongs to another store.
+            FileNotFoundError: If the entity log of the store is missing.
         """
         from langres.core.resolver import Resolver
 
         in_dir = Path(path)
-        manifest = AnchorStoreManifest.model_validate_json(
-            (in_dir / _MANIFEST_FILENAME).read_text()
-        )
-        if manifest.store_version != ANCHOR_STORE_VERSION:
-            raise ValueError(
-                f"AnchorStore artifact version {manifest.store_version!r} differs from "
-                f"supported {ANCHOR_STORE_VERSION!r}; cannot load."
+        if _is_unfinished(in_dir) and not (in_dir / _MANIFEST_FILENAME).exists():
+            raise FileNotFoundError(f"{in_dir} holds an unfinished save, not a store")
+        manifest = read_manifest(in_dir / _MANIFEST_FILENAME)
+        if isinstance(manifest, LoggedStoreManifest):
+            log_file = (in_dir / manifest.entity_log).resolve()
+            if not log_file.exists():
+                raise FileNotFoundError(f"{log_file} is missing; it holds the store's records")
+            log = EntityLog(log_file)
+            if len(log.events) < manifest.event_count:
+                raise ValueError(
+                    f"{log_file} is missing events: it has {len(log.events)}, but had "
+                    f"{manifest.event_count} when the store was saved"
+                )
+            if history_digest(log.events[: manifest.event_count]) != manifest.history_digest:
+                raise ValueError(f"{log_file} does not belong to this store")
+            store = cls(
+                resolver=Resolver.load(in_dir / manifest.pipeline),
+                records={},
+                assignments={},
+                anchor_ids=manifest.anchor_ids,
+                next_ordinal=0,
+                entity_prefix=manifest.entity_prefix,
+                policy=policy or manifest.policy,
+                log=log,
+            )
+            store._log_file = log_file
+            if (blocker := store._vector_blocker()) is not None:
+                digest = None
+                if (contents := blocker.vector_index.contents()) is not None:
+                    vectors, texts = contents
+                    digest = index_digest(vectors, texts, manifest.anchor_ids)
+                if digest is None or digest != manifest.index_digest:
+                    logger.warning("the vector index in %s does not fit; rebuilding it", in_dir)
+                    store._anchor_ids = []
+            return store
+        if policy is not None and (lost := len(manifest.assignments) - len(manifest.records)):
+            logger.warning(
+                "%d of %d records were assigned without a policy, so their content was not "
+                "kept. They stay in their entities but new records cannot match them.",
+                lost,
+                len(manifest.assignments),
             )
         resolver = Resolver.load(in_dir / _RESOLVER_SUBDIR)
-        return cls(
+        store = cls(
             resolver=resolver,
             records=manifest.records,
             assignments=manifest.assignments,
             anchor_ids=manifest.anchor_ids,
             next_ordinal=manifest.next_ordinal,
             entity_prefix=manifest.entity_prefix,
+            policy=policy,
         )
+        if policy is not None:
+            store._upgrades = in_dir.resolve()
+        return store
+
+
+def _is_unfinished(folder: Path) -> bool:
+    """Whether ``folder`` has an entity log that no manifest refers to.
+
+    The manifest is written last and a store only starts to use the log after that, so
+    such a log is a copy that nobody has written to.
+    """
+    if not (folder / ENTITY_LOG_FILENAME).exists():
+        return False
+    manifest = folder / _MANIFEST_FILENAME
+    return not manifest.exists() or isinstance(read_manifest(manifest), AnchorStoreManifest)
+
+
+def _start_log(records: Mapping[str, dict[str, Any]], assignments: Mapping[str, str]) -> EntityLog:
+    """A history in memory that leads to ``assignments``, one event per record."""
+    log = EntityLog()
+    started: set[str] = set()
+    for record_id, entity_id in assignments.items():
+        log.append(
+            "link" if entity_id in started else "new",
+            [Move(record_id=record_id, before=None, after=entity_id)],
+            records={record_id: records.get(record_id)},
+        )
+        started.add(entity_id)
+    return log
+
+
+def _content(factory: Any, record: Any, entity: Any) -> dict[str, Any]:
+    """The record as the log will store it: dates, decimals and the like become text.
+
+    Raises:
+        ValueError: If JSON cannot hold it, or if the schema reads the stored form as
+            something else, because later records would be compared with that.
+    """
+    try:
+        content: dict[str, Any] = to_jsonable_python(dict(record))
+        if from_json(to_json(content)) == content and factory(content) == entity:
+            return content
+    except (TypeError, ValueError):
+        pass  # reported below, without the content
+    raise ValueError(
+        f"record {entity.id!r} cannot be stored: its content must survive JSON and give the "
+        "same values again. Convert NaN to None, and dates in untyped fields to text."
+    )
