@@ -104,6 +104,7 @@ langres/
 │       ├── benchmark.py # the benchmark SPEC (a dataset IS a benchmark): the Benchmark protocol + PairTrack / gold_pairs_from_clusters / DEFAULT_PAIR_GRID a dataset carries. Import-light; the langres.benchmarks harness depends on it ONE-WAY (never data -> benchmarks)
 │       ├── profile_accretion.py # record STREAMS for incremental linking (arXiv 2611.22485): run_stream / score_stream (false merges, missed links) + the paper's prompt. Ships no data; not in registry.py
 │       ├── geoer.py        # GeoER place PAIRS (OSM vs Foursquare/Yelp) with the published split. Ships no data (no licence); no entity clusters, so registry.py lists it as external (loadable=False)
+│       ├── data_profile/   # DataProfileReport sections ($0, import-light). failure_mode.py = error counts per slice and per caller-given reason; failure_pairs.py = the wrong pairs themselves (page with CSS-only filters + analyst prompt). A pair that a matcher abstained on or never answered is "undecided", never correct
 │       └── registry.py # name→benchmark manifest: list_benchmarks() / get_benchmark()
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)

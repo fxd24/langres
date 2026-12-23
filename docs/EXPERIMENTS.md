@@ -984,6 +984,42 @@ model's components, never a `log=` wrapper from one past call.
 
 This is the flywheel's inlet; the harvest half is below.
 
+## Which pairs went wrong, and why (`failure_pairs`)
+
+`profile_failure_mode` counts errors per slice. `failure_pairs` shows the pairs themselves.
+Both read `JudgementLog` rows; put the rows of several matchers in one list to compare them.
+
+```python
+from langres.data.data_profile import failure_pairs
+
+rows = [
+    {"left_id": "a1", "right_id": "b1", "score": 0.9, "verdict": True, "model": "glide"},
+    {"left_id": "a2", "right_id": "b2", "score": 0.1, "verdict": False, "model": "glide"},
+]
+records = {
+    "a1": {"name": "Sony DSC-W150 red"},
+    "b1": {"name": "Sony DSC-W150 blue"},
+    "a2": {"name": "Canon EOS"},
+    "b2": {"name": "Nikon D60"},
+}
+found = failure_pairs(
+    rows, gold_pairs=[], records=records, reasons={("a1", "b1"): "other colour"}
+)
+page = found.to_html()  # self-contained, no JavaScript; write it to a file
+prompt = found.to_analyst_prompt(max_errors=100, seed=0)  # nothing is sent anywhere
+```
+
+- **Correct** means that every matcher answered and was right. If nobody was wrong but a
+  matcher abstained or has no answer, the pair is **undecided**: counted on the page, not
+  shown as wrong and not exported as correct.
+- **Reasons come from you.** `profile_failure_mode(reasons=...)` counts the errors per
+  reason. The analyst text leaves your reasons out, so that the analyst reaches its own.
+- **Test the analyst's proposal on other pairs.** The text names every pair it shows, and
+  the same `seed` gives the same choice. Set some pairs aside before you export.
+- Page and prompt contain the full text of the records you pass.
+
+`examples/research/failure_map.py` uses both on eight datasets.
+
 ## Flywheel harvest — verdicts + corrections → a better threshold (`langres.core.harvest`)
 
 The outlet of the flywheel (W2.4): turn a `judgements.jsonl` log plus a

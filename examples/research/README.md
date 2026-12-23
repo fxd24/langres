@@ -11,6 +11,18 @@ examples/research/<script>.py`; the ML-heavy ones want the OpenMP remedy
 pipeline (per stage) and a pipeline with a stubbed matcher. $0, about 90 seconds. Results:
 [`results/pipeline_speed/report.md`](results/pipeline_speed/report.md).
 
+## The failure map: where free matchers go wrong
+
+**`failure_map.py`** scores development pairs of eight datasets with string similarity, a
+random forest, Glide 2B and Saif 2B ($0; the two models run on a GPU through
+`failure_map_gpu.py`). It never opens a test split. Results are in `results/failure_map/`:
+
+- `f1.csv`, and `f1_places.csv` for GeoER (counts only, its records have no licence);
+- `<dataset>.scores.csv`: ids, label and one score per matcher;
+- `<dataset>.halves.csv`: an analyst half and a check half that share no record. Only the
+  analyst half may be read; proposals are tested on the check half;
+- `analyst/<dataset>.txt`: the text for a strong LLM. `abt_buy.html`: the page of wrong pairs.
+
 ## Autoresearch: the propose→run→eval→keep loop (epic #145)
 
 **`blocking_recall_autoresearch.py`** — the E1 **proof that the loop closes**.

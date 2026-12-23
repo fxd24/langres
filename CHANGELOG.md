@@ -4,6 +4,15 @@
 
 ### Added
 
+- **See which pairs a matcher got wrong:** `langres.data.data_profile.failure_pairs` joins
+  the logged answers of one or more matchers to the gold labels. `to_html()` writes a page
+  with each wrong pair side by side, the differing words marked, and filters for error
+  type, reason and matcher. `to_analyst_prompt()` writes a text that you can give to a
+  strong LLM: the wrong pairs, as many correct ones, and a prompt that asks for the reasons
+  and one change to try. langres sends nothing. See
+  [Which pairs went wrong](https://github.com/fxd24/langres/blob/main/docs/EXPERIMENTS.md#which-pairs-went-wrong-and-why-failure_pairs).
+- `profile_failure_mode(reasons=...)` takes a reason or several per pair and adds a table of
+  the errors per reason.
 - **A history log for entities:** `langres.curation.entity_log.EntityLog`. It records
   every time a record starts, joins or leaves an entity, with the evidence, and
   computes the current entities by replaying that history. It keeps each record's full

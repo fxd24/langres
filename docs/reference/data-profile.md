@@ -17,6 +17,7 @@ metric family:
 | `CorpusFieldSection` | per-field non-null rate, cardinality, value-length distribution (most-missing first) |
 | `SeparabilitySection` | matches-vs-non-matches similarity histogram + AUC for a signal (rapidfuzz string by default, or an embedding cosine) |
 | `VocabularyOverlapSection` | lexical overlap between the two sources of a linkage corpus: token-type Jaccard + overlap coefficient, the occurrence-weighted token coverage per side, and the most-shared tokens. Counts each field once: the schema's **computed** fields are excluded, since a derived field like `embed_text` concatenates fields already counted and would double-weight them |
+| `FailureModeSection` | a matcher's errors after it ran: false positives and negatives, error rate per slice, and errors per reason if you pass `reasons=` |
 | `EmbeddingSection` | one precomputed model's L2-norm distribution (provenance, health) |
 | `EmbeddingComparisonSection` | several models' norm distributions as shared-axis small multiples |
 
@@ -85,5 +86,8 @@ report.to_html("out.html")   # optional $0 tearsheet
 ```
 
 `from_benchmark("abt_buy", embeddings=[...])` is the registered-benchmark twin.
+
+To see the wrong pairs themselves, use `failure_pairs`: see
+[Which pairs went wrong](../EXPERIMENTS.md#which-pairs-went-wrong-and-why-failure_pairs).
 
 ::: langres.data.data_profile
