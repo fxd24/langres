@@ -1,7 +1,8 @@
 """Load one Saif size at one precision, score pairs twice, print one RESULT line.
 
 ``python worker.py SIZE PRECISION PAIRS`` with SIZE 0.8b|2b|4b|9b|27b, PRECISION full|8bit|4bit
-and PAIRS a label-free file of ``failure_map.py prepare``. The second pass uses other batches:
+and PAIRS a label-free file of ``failure_map.py prepare``. ``PRECISION-lean`` keeps the input
+word table in main memory and only the answer rows of the output table, for small GPUs. The second pass uses other batches:
 answers that differ between the passes are noise and not an effect of quantization.
 """
 
@@ -14,6 +15,7 @@ from pathlib import Path
 import torch
 import transformers
 from huggingface_hub import snapshot_download
+from safetensors import safe_open
 
 REVISIONS = {
     "2b": "7ba150ddefb31046a7449d64793497e28cfede99",
@@ -24,8 +26,33 @@ REVISIONS = {
 MAX_TOKENS = 8_000
 
 
-def load(path, precision):
+def slim(model, path, ids):
+    """Word vectors looked up on the CPU, and an output layer with only the rows ``ids``."""
+    tensors = {}
+    for file in Path(path).glob("*.safetensors"):
+        with safe_open(file, "pt") as handle:
+            for name in handle.keys():
+                if name.endswith(("embed_tokens.weight", "lm_head.weight")):
+                    tensors[name.split(".")[-2]] = handle.get_tensor(name).to(torch.bfloat16)
+    words = tensors["embed_tokens"]
+    rows = tensors.get("lm_head", words)[ids].cuda()
+
+    class Words(torch.nn.Module):
+        def forward(self, tokens):
+            return torch.nn.functional.embedding(tokens.cpu(), words).cuda()
+
+    class Answers(torch.nn.Module):
+        def forward(self, hidden):
+            return torch.nn.functional.linear(hidden.to(rows.dtype), rows)
+
+    model.model.embed_tokens, model.lm_head = Words(), Answers()
+    torch.cuda.empty_cache()
+
+
+def load(path, precision, lean=False):
     options = {"dtype": torch.bfloat16, "attn_implementation": "sdpa", "device_map": {"": 0}}
+    if lean:
+        options["device_map"] = {"model": 0, "model.embed_tokens": "cpu", "lm_head": "cpu"}
     if precision != "full":
         config = {
             "8bit": {"load_in_8bit": True, "llm_int8_skip_modules": ["lm_head"]},
@@ -36,6 +63,8 @@ def load(path, precision):
                 "llm_int8_skip_modules": ["lm_head"],
             },
         }[precision]
+        if lean:
+            config["llm_int8_enable_fp32_cpu_offload"] = True
         options["quantization_config"] = transformers.BitsAndBytesConfig(**config)
 
     class Base:
@@ -81,7 +110,8 @@ def main():
     path = snapshot_download(f"GyrTech/saif-{size}-r3", revision=REVISIONS[size])
     result["download_s"] = round(time.perf_counter() - start, 1)
     start = time.perf_counter()
-    engine = load(path, precision)
+    kind, _, lean = precision.partition("-")
+    engine = load(path, kind, bool(lean))
     result["load_s"] = round(time.perf_counter() - start, 1)
     result["weights_gb"] = round(torch.cuda.memory_allocated() / 1e9, 2)
     rows = [json.loads(line) for line in Path(pairs).read_text(encoding="utf-8").splitlines()]
@@ -95,6 +125,10 @@ def main():
     }
     _, keys, labels, shown, ids = engine._item(q)
     index, yes = torch.tensor(ids, device="cuda"), keys.index("true")
+    if lean:
+        slim(engine.model, path, ids)
+        index = torch.arange(len(ids), device="cuda")
+        result["weights_gb"] = round(torch.cuda.memory_allocated() / 1e9, 2)
     prompts = [(r["id"], engine._prompt_ids(r["state"], q, labels, shown)) for r in rows]
     result["tokens"] = sum(len(p) for _, p in prompts)
     score(engine, prompts[:32], index, yes, 32)
