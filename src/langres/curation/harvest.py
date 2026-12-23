@@ -656,7 +656,8 @@ def _entity_disjoint_split(
     if target_valid and not valid_set and len(component_lists) > 1:
         # Every component is larger than the target. The smallest of two or more
         # is at most half of the pairs, so train still keeps at least half.
-        valid_set.update(min(component_lists, key=len))
+        smallest = min(component_lists, key=len)
+        valid_set.update(smallest)
 
     if len(valid_set) < split * n / 2 or not valid_set:
         _warn_split_shortfall(
