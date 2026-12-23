@@ -1,0 +1,129 @@
+# AnyMatch on langres: protocol
+
+Written and committed before any test score was computed. Later changes are listed at the
+end with their date and reason; nothing above that list is edited after the first test score.
+
+Paper: Zhang et al., *AnyMatch*, [arXiv 2409.04073](https://arxiv.org/abs/2409.04073) v1. The
+authors' repository has no licence. It was not opened for this work: the code here follows
+the paper and the notes in `docs/research/20260707_data_prep_hard_case_mining_survey.md`, §2.
+
+## Question
+
+Does GPT-2 (124M), fine-tuned on eight entity matching datasets, reach the paper's F1 on the
+ninth, and which part of the recipe carries the result?
+
+## Datasets
+
+Pairs are `matches / all pairs`. "Paper" is the size in its Table 1.
+
+| Key | Source | Train | Valid | Test used | Paper |
+|---|---|---|---|---|---:|
+| ABT | langres `abt_buy` | 616/5743 | 206/1916 | 206/1206 sample | 8,865 |
+| AMGO | langres `amazon_google` | 699/6874 | 234/2293 | 234/1234 sample | 11,460 |
+| BEER | DeepMatcher download | 40/268 | 14/91 | 14/91 all | 450 |
+| DBAC | langres `dblp_acm` | 1332/7417 | 444/2473 | 250/1250 sample | 12,363 |
+| DBGO | langres `dblp_scholar` | 3207/17223 | 1070/5742 | 250/1250 sample | 28,707 |
+| FOZA | DeepMatcher download | 66/567 | 22/190 | 22/189 all | 946 |
+| ITAM | DeepMatcher download | 78/321 | 27/109 | 27/109 all | 539 |
+| WAAM | langres `walmart_amazon` | 576/6144 | 193/2049 | 193/1193 sample | 10,242 |
+| WDC | WDC Products download | 500/2500 | 500/2500 | 250/1239 sample | 6,239 |
+
+- Every size agrees with the paper. For ABT and WDC it is train + valid + the sampled test
+  (5743 + 1916 + 1206 and 2500 + 2500 + 1239); for the others it is the full dataset.
+- **WDC is not langres's `wdc_computers`.** It is WDC Products, 80% corner cases, small
+  training set, test set with seen products.
+- BEER, ITAM and FOZA come from the DeepMatcher page of the University of Wisconsin. The
+  page states no licence, so the files are downloaded to a cache and never committed. langres
+  ships Fodors-Zagats with a match list but without these splits. WDC Products is downloaded
+  from the University of Mannheim and not committed either.
+
+### Test sets
+
+The paper uses the samples of MatchGPT: at most 250 matches and 1,000 non-matches.
+
+- ABT, AMGO, DBAC, DBGO, WAAM: `langres.data.peeters.regenerate_sample_rows` rebuilds them
+  from our own files. For DBAC, DBGO and WAAM, all 1250, 1250 and 1193 rows line up with
+  MatchGPT's published prompts; langres had verified ABT and AMGO before.
+- WDC: the sample follows no rule that we could reproduce, so its pairs are found by
+  comparing the WDC Products test file with MatchGPT's published prompts. All 1,239 prompts
+  match exactly one pair, 250 of them matches. The prompts are read from a cache, not committed.
+- BEER, FOZA, ITAM: the full test split.
+
+All nine F1 scores are therefore on the pairs that the paper names. For the six sampled sets
+the F1 on the **full** test split is reported as well; it is not comparable with the paper,
+because the share of matches differs.
+
+### A column that gives the answer away
+
+FOZA has a column `class`. It is equal on both sides for every match and for no
+non-match, in train, valid and test. It is the label under another name. **Our main result
+leaves it out**, in training and in testing. FOZA is also scored with the column shown at
+test time, as a separate row. The paper does not say whether it kept the column.
+
+## Recipe
+
+For each target, the other eight datasets supply everything. The target's train and valid
+pairs are not read for its runs, and no cutoff is fitted: a pair is a match when the
+probability is at least 0.5.
+
+1. **Record pairs**, per dataset, from its train split (`n_r` = 1,200). A dataset with fewer
+   pairs is used whole. Otherwise 400 matches: those that a classifier gets wrong come first,
+   filled up with matches that it gets right; then 800 random non-matches.
+2. **Flip**: every record pair also in the other order.
+3. **Attribute pairs**: for each column name, the values of both sides from all eight train
+   splits, with the label of the record pair; as many matches as non-matches, at most 600 per
+   column name (`n_a`).
+4. **Text**: `Record A is <p>COL v1 , COL v2 </p>. Record B is <p>...</p>. Given the
+   attributes of the two records, are they the same?` A missing value is `N/A`.
+5. **Model**: `GPT2ForSequenceClassification`, two classes, all weights trained. Learning
+   rate 2e-5, weight decay 0.01, at most 50 epochs, stop after 6 epochs without a better
+   validation F1, keep the best epoch.
+6. **Validation F1**: over the pooled valid pairs of the eight transfer datasets, each
+   reduced to at most 250 matches and 1,000 non-matches with a fixed seed.
+
+## Deviations and choices where the paper is silent
+
+| Topic | Paper | Here |
+|---|---|---|
+| Classifier that finds hard matches | AutoGluon | random forest on string similarities, out of fold (`mine_misclassified_pairs`) |
+| Optimiser | "Adam" with weight decay | AdamW |
+| Batch size | largest that fits in the GPU | 32 |
+| Long records | not stated | each record is cut after 256 tokens |
+| `<p>` | not stated whether a special token | plain text |
+| Attribute pairs with a missing value | not stated | left out if either side is empty |
+| `class` in FOZA | not stated | left out, see above |
+| Validation data | "held-out validation data" | see point 6 |
+| Precision | not stated | bfloat16 autocast |
+| Seeds | not stated | see below |
+
+`langres.data.mining.augment_by_attribute` is not used. It blanks one attribute of a matching
+pair, whereas the paper trains on pairs of single attribute values, matches and non-matches.
+
+## Runs
+
+In this order, as far as the shared GPU allows. A seed sets the sampling, the new
+classification layer, the batch order and dropout.
+
+1. `full`, all nine targets, seed 1; then seed 2.
+2. One part removed, all nine targets, seed 1: `no_mining` (400 random matches), `no_attr`
+   (no attribute pairs), `no_flip`.
+3. `no_overlap`: drop from training every dataset that shares records with the target. Rule:
+   at least 5% of the target's test records have the same title or name, in lower case and
+   without punctuation, as a record in the other dataset's train or valid pairs. Only the
+   targets for which a dataset is dropped are run again.
+4. `full`, seed 3; then the ablations with seed 2.
+
+An ablation is called an effect only if the mean over the nine targets moves by more than the
+largest difference between two `full` seeds. With so few seeds this is a rough guard, not a
+significance test. The paper's own ablation differences are 0.72 to 3.19 points.
+
+**Data check.** The paper's `StringSim` baseline has nothing to train: values joined with a
+comma, `difflib` ratio above 0.5. It is computed on our test sets to see whether they are the
+paper's, for FOZA with and without `class`.
+
+Only aggregate test metrics are printed. No test pair is read by a person or a model that
+takes part in this work, other than the matcher itself.
+
+## Changes after this file was committed
+
+None.
