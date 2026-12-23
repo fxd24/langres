@@ -1,0 +1,2021 @@
+{
+ "full__ABT__s1": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8586,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "full__ABT__s2": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8560,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "full__ABT__s3": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8582,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "full__AMGO__s1": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8677,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "full__AMGO__s2": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8732,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "full__AMGO__s3": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8698,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "full__BEER__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9378,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "full__BEER__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9360,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "full__BEER__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9368,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "full__DBAC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8780,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__DBAC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8825,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__DBAC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8804,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__DBGO__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8796,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__DBGO__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8820,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__DBGO__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8868,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "full__FOZA__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9234,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "full__FOZA__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9212,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "full__FOZA__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9222,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "full__ITAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8839,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "full__ITAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8821,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "full__ITAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8829,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "full__WAAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 7983,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "full__WAAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 8004,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "full__WAAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 7987,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "full__WDC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8503,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "full__WDC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8531,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "full__WDC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8525,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "no_attr__ABT__s1": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__ABT__s2": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__ABT__s3": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__AMGO__s1": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__AMGO__s2": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__AMGO__s3": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__BEER__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16176,
+  "matches": 5088,
+  "by_level": {
+   "record": 16176
+  }
+ },
+ "no_attr__BEER__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16176,
+  "matches": 5088,
+  "by_level": {
+   "record": 16176
+  }
+ },
+ "no_attr__BEER__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16176,
+  "matches": 5088,
+  "by_level": {
+   "record": 16176
+  }
+ },
+ "no_attr__DBAC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__DBAC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__DBAC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__DBGO__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__DBGO__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__DBGO__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__FOZA__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15578,
+  "matches": 5036,
+  "by_level": {
+   "record": 15578
+  }
+ },
+ "no_attr__FOZA__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15578,
+  "matches": 5036,
+  "by_level": {
+   "record": 15578
+  }
+ },
+ "no_attr__FOZA__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15578,
+  "matches": 5036,
+  "by_level": {
+   "record": 15578
+  }
+ },
+ "no_attr__ITAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16070,
+  "matches": 5012,
+  "by_level": {
+   "record": 16070
+  }
+ },
+ "no_attr__ITAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16070,
+  "matches": 5012,
+  "by_level": {
+   "record": 16070
+  }
+ },
+ "no_attr__ITAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16070,
+  "matches": 5012,
+  "by_level": {
+   "record": 16070
+  }
+ },
+ "no_attr__WAAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__WAAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__WAAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__WDC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__WDC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_attr__WDC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 14312,
+  "matches": 4368,
+  "by_level": {
+   "record": 14312
+  }
+ },
+ "no_flip__ABT__s1": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15580,
+  "matches": 6402,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8424
+  }
+ },
+ "no_flip__ABT__s2": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15580,
+  "matches": 6376,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8424
+  }
+ },
+ "no_flip__ABT__s3": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15580,
+  "matches": 6398,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8424
+  }
+ },
+ "no_flip__AMGO__s1": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15850,
+  "matches": 6493,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8694
+  }
+ },
+ "no_flip__AMGO__s2": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15850,
+  "matches": 6548,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8694
+  }
+ },
+ "no_flip__AMGO__s3": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15850,
+  "matches": 6514,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8694
+  }
+ },
+ "no_flip__BEER__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16684,
+  "matches": 6834,
+  "by_level": {
+   "record": 8088,
+   "attribute": 8596
+  }
+ },
+ "no_flip__BEER__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16684,
+  "matches": 6816,
+  "by_level": {
+   "record": 8088,
+   "attribute": 8596
+  }
+ },
+ "no_flip__BEER__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16684,
+  "matches": 6824,
+  "by_level": {
+   "record": 8088,
+   "attribute": 8596
+  }
+ },
+ "no_flip__DBAC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6596,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__DBAC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6641,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__DBAC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6620,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__DBGO__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6612,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__DBGO__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6636,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__DBGO__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16072,
+  "matches": 6684,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8916
+  }
+ },
+ "no_flip__FOZA__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16177,
+  "matches": 6716,
+  "by_level": {
+   "record": 7789,
+   "attribute": 8388
+  }
+ },
+ "no_flip__FOZA__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16177,
+  "matches": 6694,
+  "by_level": {
+   "record": 7789,
+   "attribute": 8388
+  }
+ },
+ "no_flip__FOZA__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 16177,
+  "matches": 6704,
+  "by_level": {
+   "record": 7789,
+   "attribute": 8388
+  }
+ },
+ "no_flip__ITAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15705,
+  "matches": 6333,
+  "by_level": {
+   "record": 8035,
+   "attribute": 7670
+  }
+ },
+ "no_flip__ITAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15705,
+  "matches": 6315,
+  "by_level": {
+   "record": 8035,
+   "attribute": 7670
+  }
+ },
+ "no_flip__ITAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 15705,
+  "matches": 6323,
+  "by_level": {
+   "record": 8035,
+   "attribute": 7670
+  }
+ },
+ "no_flip__WAAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14406,
+  "matches": 5799,
+  "by_level": {
+   "record": 7156,
+   "attribute": 7250
+  }
+ },
+ "no_flip__WAAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14406,
+  "matches": 5820,
+  "by_level": {
+   "record": 7156,
+   "attribute": 7250
+  }
+ },
+ "no_flip__WAAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 14406,
+  "matches": 5803,
+  "by_level": {
+   "record": 7156,
+   "attribute": 7250
+  }
+ },
+ "no_flip__WDC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 15472,
+  "matches": 6319,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8316
+  }
+ },
+ "no_flip__WDC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 15472,
+  "matches": 6347,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8316
+  }
+ },
+ "no_flip__WDC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 15472,
+  "matches": 6341,
+  "by_level": {
+   "record": 7156,
+   "attribute": 8316
+  }
+ },
+ "no_mining__ABT__s1": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8586,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "no_mining__ABT__s2": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8560,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "no_mining__ABT__s3": {
+  "sources": [
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 22736,
+  "matches": 8582,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8424
+  }
+ },
+ "no_mining__AMGO__s1": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8677,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "no_mining__AMGO__s2": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8732,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "no_mining__AMGO__s3": {
+  "sources": [
+   "ABT",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23006,
+  "matches": 8698,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8694
+  }
+ },
+ "no_mining__BEER__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9378,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "no_mining__BEER__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9360,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "no_mining__BEER__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 24772,
+  "matches": 9368,
+  "by_level": {
+   "record": 16176,
+   "attribute": 8596
+  }
+ },
+ "no_mining__DBAC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8780,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__DBAC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8825,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__DBAC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8804,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__DBGO__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8796,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__DBGO__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8820,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__DBGO__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23228,
+  "matches": 8868,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8916
+  }
+ },
+ "no_mining__FOZA__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9234,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "no_mining__FOZA__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9212,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "no_mining__FOZA__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23966,
+  "matches": 9222,
+  "by_level": {
+   "record": 15578,
+   "attribute": 8388
+  }
+ },
+ "no_mining__ITAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8839,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "no_mining__ITAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8821,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "no_mining__ITAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 23740,
+  "matches": 8829,
+  "by_level": {
+   "record": 16070,
+   "attribute": 7670
+  }
+ },
+ "no_mining__WAAM__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 7983,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "no_mining__WAAM__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 8004,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "no_mining__WAAM__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WDC"
+  ],
+  "examples": 21562,
+  "matches": 7987,
+  "by_level": {
+   "record": 14312,
+   "attribute": 7250
+  }
+ },
+ "no_mining__WDC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8503,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "no_mining__WDC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8531,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "no_mining__WDC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "DBAC",
+   "DBGO",
+   "FOZA",
+   "ITAM",
+   "WAAM"
+  ],
+  "examples": 22628,
+  "matches": 8525,
+  "by_level": {
+   "record": 14312,
+   "attribute": 8316
+  }
+ },
+ "no_overlap__DBAC__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7107,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ },
+ "no_overlap__DBAC__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7102,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ },
+ "no_overlap__DBAC__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7108,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ },
+ "no_overlap__DBGO__s1": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7107,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ },
+ "no_overlap__DBGO__s2": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7102,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ },
+ "no_overlap__DBGO__s3": {
+  "sources": [
+   "ABT",
+   "AMGO",
+   "BEER",
+   "FOZA",
+   "ITAM",
+   "WAAM",
+   "WDC"
+  ],
+  "examples": 19028,
+  "matches": 7108,
+  "by_level": {
+   "record": 11912,
+   "attribute": 7116
+  }
+ }
+}

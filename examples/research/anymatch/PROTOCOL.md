@@ -126,4 +126,17 @@ takes part in this work, other than the matcher itself.
 
 ## Changes after this file was committed
 
-None.
+- 2026-12-23, before any test score: the samples are drawn by `matchgpt_sample` in `data.py`,
+  not by `langres.data.peeters`, because importing that module loads litellm, which reads
+  `.env` files. The rule is the same; a test compares it with langres's committed ABT and AMGO
+  samples.
+- 2026-12-23, result of the data check, before any trained model was scored
+  (`results/checks.json`): BEER, DBAC and ITAM give the paper's StringSim F1 to two decimals.
+  FOZA does so only **with** the column `class`. ABT, AMGO, DBGO, WAAM and WDC do not. A likely
+  reason is that the paper used other columns, or wrote the values differently; which is not
+  known. The agent that ran this work tried to find out by scoring StringSim with many column
+  choices on the test pairs of these five datasets. The permission check of its session
+  refused the command, it did not run, and no result of it exists. Our columns stay as
+  written above, so for these five our inputs may differ from the paper's.
+- 2026-12-23, result of the overlap rule: DBAC and DBGO share records with each other, no
+  other pair of datasets reaches 5%. `no_overlap` therefore means those two targets.
