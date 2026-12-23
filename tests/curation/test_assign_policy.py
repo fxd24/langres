@@ -25,7 +25,7 @@ from langres.core.embeddings import FakeEmbedder
 from langres.core.indexes.vector_index import FAISSIndex, FakeVectorIndex
 from langres.core.matchers import EmbeddingScoreMatcher
 from langres.core.spend import BudgetExceeded
-from langres.curation.anchor_store import AnchorStore
+from langres.curation.anchor_store import AnchorStore, history_digest
 from langres.curation.assign_policy import AssignPolicy
 from langres.curation.entity_log import EntityLog, Evidence, Move, replay
 
@@ -174,14 +174,15 @@ def test_without_a_policy_the_saved_file_is_the_same_to_the_byte(tmp_path: Path)
     assert (tmp_path / "s" / "anchor_store.json").read_text() == VERSION_1
     assert sorted(p.name for p in (tmp_path / "s").iterdir()) == ["anchor_store.json", "resolver"]
     assert store.log is None
-    old_fields = {"type", "record_id", "entity_id", "matched_anchor_ids", "score", "reasoning"}
-    assert linked.model_dump(include=old_fields) == {
+    # The one addition: ``evidence``, always ``None`` without a policy (see CHANGELOG).
+    assert linked.model_dump() == {
         "type": "link",
         "record_id": "4",
         "entity_id": "e0",
         "matched_anchor_ids": ["1", "2"],
         "score": 1.0,
         "reasoning": "linked to existing entity via 2 matched anchor(s)",
+        "evidence": None,
     }
     assert (new.type, new.entity_id, new.evidence) == ("new", "e2", None)
 
@@ -585,7 +586,11 @@ def test_save_and_load_keep_everything(tmp_path: Path) -> None:
         "entity_log": "entities.jsonl",
         "entity_prefix": "e",
         "policy": {"review_from": 0.3},
+        "event_count": 5,
+        "history_digest": history_digest(before[0]),
+        "pipeline": next((tmp_path / "s").glob("resolver-*")).name,
         "anchor_ids": [],
+        "index_digest": None,
     }
 
 
@@ -668,7 +673,7 @@ def test_a_missing_or_foreign_history_is_an_error_not_an_empty_store(tmp_path: P
     with pytest.raises(FileNotFoundError, match="entities.jsonl"):
         AnchorStore.load(tmp_path / "s")
     EntityLog().save(log)
-    with pytest.raises(ValueError, match="does not belong"):
+    with pytest.raises(ValueError, match="is missing events"):
         AnchorStore.load(tmp_path / "s")
 
 

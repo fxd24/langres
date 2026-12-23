@@ -32,8 +32,11 @@ a small ``anchor_store.json`` for the id bookkeeping; :meth:`load` reverses it i
 a fresh process.
 """
 
+import hashlib
 import json
 import logging
+import shutil
+import uuid
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -191,7 +194,13 @@ class LoggedStoreManifest(BaseModel):
         entity_log: File name of the log, in the same folder.
         entity_prefix: Prefix for new entity ids.
         policy: The policy in force when the store was saved.
+        event_count: How many events the log had when the store was saved.
+        history_digest: :func:`history_digest` of those events. Later events and deleted
+            content do not change it, so it stays valid until the next save.
+        pipeline: Folder of the pipeline. Every save writes a new one and this name
+            switches to it, so an interrupted save leaves the previous one in use.
         anchor_ids: Record ids by position in the saved vector index; empty without one.
+        index_digest: :func:`index_digest` of that index; ``None`` without one.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -200,7 +209,28 @@ class LoggedStoreManifest(BaseModel):
     entity_log: Literal["entities.jsonl"] = ENTITY_LOG_FILENAME
     entity_prefix: str
     policy: AssignPolicy
+    event_count: int
+    history_digest: str
+    pipeline: str = Field(pattern=r"^resolver-[0-9a-f]{8}$")
     anchor_ids: list[str]
+    index_digest: str | None
+
+
+def history_digest(events: Sequence[EntityEvent]) -> str:
+    """Identifies a history by who moved where, whatever fields events gain later."""
+    digest = hashlib.sha256()
+    for event in events:
+        moves = [[move.record_id, move.before, move.after] for move in event.moves]
+        digest.update(json.dumps([event.type, moves]).encode() + b"\n")
+    return digest.hexdigest()
+
+
+def index_digest(vectors: Any, texts: Sequence[str], record_ids: Sequence[str]) -> str:
+    """Ties the rows of a vector index to their texts and records, in order."""
+    digest = hashlib.sha256(json.dumps([vectors.shape, list(texts), list(record_ids)]).encode())
+    if len(vectors):
+        digest.update(vectors)
+    return digest.hexdigest()
 
 
 def read_manifest(path: Path) -> AnchorStoreManifest | LoggedStoreManifest:
@@ -296,6 +326,7 @@ class AnchorStore:
         self._policy = policy
         self._log: EntityLog | None = None
         self._log_file: Path | None = None  # the file ``_log`` writes to, once saved
+        self._upgrades: Path | None = None  # the version 1 folder this was loaded from
         self._indexed_texts: list[str] | None = None  # what ``_anchor_ids`` stand for
         if policy is not None:
             threshold = resolver.clusterer.threshold
@@ -428,8 +459,10 @@ class AnchorStore:
           the policy's review band, if nothing matched and the matcher abstained on a
           candidate, or if the possible matches include two entities that must be kept
           apart. The record is then not searched until :meth:`place` settles it.
-        - One event per record is written to :attr:`log`. If scoring fails or runs out
-          of budget, nothing is written and the call can be repeated.
+        - One event per record is written to :attr:`log`. If scoring fails, nothing is
+          written and the call can be repeated. That includes running out of budget, but
+          the budget covers the life of the resolver, so repeat the call on a store with
+          a fresh one: :meth:`save`, then :meth:`load`, which starts at the default.
         - Repeating a known id returns the decision that placed it, with the entity it
           is in today. Changed content under a known id is not stored.
         - Dates, decimals and similar values are stored as text. A record whose stored
@@ -700,9 +733,11 @@ class AnchorStore:
         """Stored records to compare with: those in an entity whose content is known."""
         placed = self._placed(log)
         blocker = self._vector_blocker()
-        if blocker is None or not placed:
+        if blocker is None:
             return [(record_id, None) for record_id in placed]
         self._sync_index(blocker, factory, log, placed)
+        if not placed:
+            return []
         # Records that went back to review stay in the index; look past them.
         hidden = len(self._anchor_ids) - len(placed)
         pairs = self._nearest(blocker, entity, blocker.k_neighbors + hidden)
@@ -729,13 +764,18 @@ class AnchorStore:
             return result
 
         index = blocker.vector_index
+        if not placed:
+            index.clear()
+            self._anchor_ids, self._indexed_texts = [], []
+            return
         intact = bool(self._anchor_ids) and all(log.has_content(r) for r in self._anchor_ids)
         if intact and self._indexed_texts is None:
             self._indexed_texts = [text(r) for r in self._anchor_ids]
         if not intact or getattr(index, "_corpus_texts", None) != self._indexed_texts:
-            self._anchor_ids = placed
-            self._indexed_texts = [text(r) for r in placed]
-            index.create_index(self._indexed_texts)
+            texts = [text(r) for r in placed]
+            self._anchor_ids = []  # if embedding fails, the next call starts over
+            index.create_index(texts)
+            self._anchor_ids, self._indexed_texts = placed, texts
             return
         indexed = set(self._anchor_ids)
         if fresh := [r for r in placed if r not in indexed]:
@@ -746,11 +786,14 @@ class AnchorStore:
 
     def _check_index_can_grow(self) -> None:
         blocker = self._vector_blocker()
-        if blocker is not None and not callable(getattr(blocker.vector_index, "add", None)):
-            raise NotImplementedError(
-                f"an AssignPolicy needs a vector index that can take new records, such as "
-                f"FAISSIndex; {type(blocker.vector_index).__name__} has no add()"
-            )
+        if blocker is None:
+            return
+        for method in ("add", "clear", "contents"):
+            if not callable(getattr(blocker.vector_index, method, None)):
+                raise NotImplementedError(
+                    "an AssignPolicy needs a vector index that can take new records, such as "
+                    f"FAISSIndex; {type(blocker.vector_index).__name__} has no {method}()"
+                )
 
     def _calibrated(self, judgements: list[PairwiseJudgement]) -> list[PairwiseJudgement]:
         """Map scores as ``resolve`` does, so that they fit the clusterer's threshold."""
@@ -884,23 +927,31 @@ class AnchorStore:
         to another folder writes a complete copy; the store keeps using the first.
 
         After deleting a record's content through :attr:`log`, save again: a saved
-        vector index holds the text of its records.
+        vector index holds the text of its records. A save that is interrupted leaves
+        the previous one in use.
 
         Args:
             path: Directory to write the artifact into (created if absent).
 
         Raises:
-            FileExistsError: If the folder holds the history of another store. A
-                history is never replaced; choose another folder.
+            FileExistsError: If the folder holds the history of another store or an
+                unfinished save, or, with a policy, any store other than this one. A
+                store with a policy replaces a store without one only in the folder it
+                was loaded from.
         """
         out_dir = Path(path)
         log_file = (out_dir / ENTITY_LOG_FILENAME).resolve()
         if log_file.exists() and log_file != self._log_file:
+            if _is_unfinished(out_dir):
+                raise FileExistsError(
+                    f"{out_dir} holds an unfinished save: no store uses its "
+                    f"{ENTITY_LOG_FILENAME}. Delete that file, or choose another folder."
+                )
             raise FileExistsError(f"{log_file} is the history of another store")
-        out_dir.mkdir(parents=True, exist_ok=True)
         if self._policy is not None and self._log is not None:
             self._save_logged(out_dir, log_file, self._policy, self._log)
             return
+        out_dir.mkdir(parents=True, exist_ok=True)
         self._resolver.save(out_dir / _RESOLVER_SUBDIR)
         manifest = AnchorStoreManifest(
             store_version=ANCHOR_STORE_VERSION,
@@ -916,24 +967,56 @@ class AnchorStore:
     def _save_logged(
         self, out_dir: Path, log_file: Path, policy: AssignPolicy, log: EntityLog
     ) -> None:
+        ours = log_file == self._log_file
+        upgrade = log_file.parent == self._upgrades
+        manifest_file = out_dir / _MANIFEST_FILENAME
+        if manifest_file.exists() and not ours and not upgrade:
+            raise FileExistsError(f"{manifest_file} belongs to another store")
+
         blocker = self._vector_blocker()
-        if blocker is not None and (placed := self._placed(log)):
-            self._sync_index(blocker, _schema_factory(self._resolver.blocker), log, placed)
-        # The resolver comes first because it is what can fail, on a component that
-        # cannot be saved. The manifest comes last because it makes the folder loadable.
-        self._resolver.save(out_dir / _RESOLVER_SUBDIR)
-        if log_file != self._log_file:
-            log.save(log_file)
-            if self._log_file is None:
-                self._log, self._log_file = EntityLog(log_file), log_file
+        digest = None
+        if blocker is not None:
+            factory = _schema_factory(self._resolver.blocker)
+            self._sync_index(blocker, factory, log, self._placed(log))
+            if (contents := blocker.vector_index.contents()) is not None:
+                vectors, texts = contents
+                digest = index_digest(vectors, texts, self._anchor_ids)
+
+        pipeline = out_dir / f"{_RESOLVER_SUBDIR}-{uuid.uuid4().hex[:8]}"
+        temporary = out_dir / f"{_MANIFEST_FILENAME}.tmp"
         manifest = LoggedStoreManifest(
             entity_prefix=self._entity_prefix,
             policy=policy,
+            event_count=len(log.events),
+            history_digest=history_digest(log.events),
+            pipeline=pipeline.name,
             anchor_ids=[] if blocker is None else self._anchor_ids,
+            index_digest=digest,
         )
-        temporary = out_dir / f"{_MANIFEST_FILENAME}.tmp"
-        temporary.write_text(manifest.model_dump_json(indent=2))
-        temporary.replace(out_dir / _MANIFEST_FILENAME)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        wrote_log = False
+        try:
+            self._resolver.save(pipeline)
+            if not ours:
+                log.save(log_file)
+                wrote_log = True
+            temporary.write_text(manifest.model_dump_json(indent=2))
+            temporary.replace(manifest_file)  # from here on, the folder is this save
+        except BaseException:
+            shutil.rmtree(pipeline, ignore_errors=True)
+            temporary.unlink(missing_ok=True)
+            if wrote_log:
+                log_file.unlink()
+            raise
+        if self._log_file is None:
+            self._log, self._log_file = EntityLog(log_file), log_file
+
+        stale = [p for p in out_dir.glob(f"{_RESOLVER_SUBDIR}-????????") if p != pipeline]
+        if upgrade and not ours:
+            stale.append(out_dir / _RESOLVER_SUBDIR)
+            self._upgrades = None
+        for folder in stale:
+            shutil.rmtree(folder)
         logger.info("Saved AnchorStore artifact to %s", out_dir)
 
     @classmethod
@@ -966,16 +1049,23 @@ class AnchorStore:
         from langres.core.resolver import Resolver
 
         in_dir = Path(path)
+        if _is_unfinished(in_dir) and not (in_dir / _MANIFEST_FILENAME).exists():
+            raise FileNotFoundError(f"{in_dir} holds an unfinished save, not a store")
         manifest = read_manifest(in_dir / _MANIFEST_FILENAME)
         if isinstance(manifest, LoggedStoreManifest):
             log_file = (in_dir / manifest.entity_log).resolve()
             if not log_file.exists():
                 raise FileNotFoundError(f"{log_file} is missing; it holds the store's records")
             log = EntityLog(log_file)
-            if not all(record_id in log.state for record_id in manifest.anchor_ids):
+            if len(log.events) < manifest.event_count:
+                raise ValueError(
+                    f"{log_file} is missing events: it has {len(log.events)}, but had "
+                    f"{manifest.event_count} when the store was saved"
+                )
+            if history_digest(log.events[: manifest.event_count]) != manifest.history_digest:
                 raise ValueError(f"{log_file} does not belong to this store")
             store = cls(
-                resolver=Resolver.load(in_dir / _RESOLVER_SUBDIR),
+                resolver=Resolver.load(in_dir / manifest.pipeline),
                 records={},
                 assignments={},
                 anchor_ids=manifest.anchor_ids,
@@ -985,6 +1075,14 @@ class AnchorStore:
                 log=log,
             )
             store._log_file = log_file
+            if (blocker := store._vector_blocker()) is not None:
+                digest = None
+                if (contents := blocker.vector_index.contents()) is not None:
+                    vectors, texts = contents
+                    digest = index_digest(vectors, texts, manifest.anchor_ids)
+                if digest is None or digest != manifest.index_digest:
+                    logger.warning("the vector index in %s does not fit; rebuilding it", in_dir)
+                    store._anchor_ids = []
             return store
         if policy is not None and (lost := len(manifest.assignments) - len(manifest.records)):
             logger.warning(
@@ -994,7 +1092,7 @@ class AnchorStore:
                 len(manifest.assignments),
             )
         resolver = Resolver.load(in_dir / _RESOLVER_SUBDIR)
-        return cls(
+        store = cls(
             resolver=resolver,
             records=manifest.records,
             assignments=manifest.assignments,
@@ -1003,6 +1101,21 @@ class AnchorStore:
             entity_prefix=manifest.entity_prefix,
             policy=policy,
         )
+        if policy is not None:
+            store._upgrades = in_dir.resolve()
+        return store
+
+
+def _is_unfinished(folder: Path) -> bool:
+    """Whether ``folder`` has an entity log that no manifest refers to.
+
+    The manifest is written last and a store only starts to use the log after that, so
+    such a log is a copy that nobody has written to.
+    """
+    if not (folder / ENTITY_LOG_FILENAME).exists():
+        return False
+    manifest = folder / _MANIFEST_FILENAME
+    return not manifest.exists() or isinstance(read_manifest(manifest), AnchorStoreManifest)
 
 
 def _start_log(records: Mapping[str, dict[str, Any]], assignments: Mapping[str, str]) -> EntityLog:

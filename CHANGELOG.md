@@ -17,7 +17,8 @@
   returns. Without a policy, decisions and saved files are unchanged; the policy is
   planned to become the default in a later release. See
   [AssignPolicy](https://github.com/fxd24/langres/blob/main/docs/TECHNICAL_OVERVIEW.md).
-- `FAISSIndex.add(texts)` adds to a built index and embeds only the new texts.
+- `FAISSIndex.add(texts)` adds to a built index and embeds only the new texts. `clear()`
+  empties it, and `contents()` returns its vectors and texts if they agree.
 
 ### Changed
 

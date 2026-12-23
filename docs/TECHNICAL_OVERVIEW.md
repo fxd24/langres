@@ -824,22 +824,32 @@ if delta.type == "review":
   nothing matched and the matcher abstained on, or skipped, at least one candidate; or
   the possible matches include two entities that must be kept apart. If something did
   match, an abstention on another candidate does not stop the link.
-- **One event per record.** If scoring fails or the budget runs out, nothing is
-  written. Repeating a record returns its decision.
+- **One event per record.** If scoring fails, nothing is stored and the call can be
+  repeated. Repeating a stored record returns its decision.
+- **Budget:** running out also stores nothing, but repeating the call on the same store
+  raises again, because the budget covers the life of the resolver. Save the store and
+  load it; the loaded one starts with a fresh default budget (a custom `budget_usd` is
+  not saved).
 - **Content:** the full record is stored. Dates, decimals and similar values become
   text. A record is refused, before it is scored, if JSON cannot hold it (`NaN`) or the
   schema would read the stored form differently (a date in an `Any` field).
-- **Files:** `anchor_store.json` (version 2) names `entities.jsonl` in the same folder,
-  which holds all records and decisions. After the first `save`, `assign` and `place`
-  write to it directly. Saving to that folder again refreshes the pipeline and its
-  vector index. Saving elsewhere makes a copy. Another store's history is never
+- **Files:** `anchor_store.json` (version 2) names `entities.jsonl`, which holds all
+  records and decisions, and the folder `resolver-<id>` with the pipeline. After the
+  first `save`, `assign` and `place` write to the log directly. Saving to that folder
+  again writes a new pipeline folder and then switches to it, so an interrupted save
+  leaves the previous one in use. Saving elsewhere makes a copy. Another store is never
   replaced.
+- **Checks on load:** a log that lost events the last save knew about, or belongs to
+  another store, is refused. Events lost after that save cannot be noticed. A vector
+  index that does not fit the records is rebuilt.
+- **Deleting content:** call `store.log.delete_content(record_id)`, then `save`, which
+  removes the text and its vector from the saved index too.
 - **Existing stores:** `AnchorStore.load(path, policy=AssignPolicy())` switches one on.
   Entity ids stay. Records assigned earlier had no content saved, so new records cannot
   match them; a warning says how many. Once saved, older langres versions refuse the folder.
 - **Cost:** without a vector index each `assign` scores every stored record, so with a
-  paid matcher use a `VectorBlocker`. The index must have an `add` method; of the
-  built-in ones only `FAISSIndex` has.
+  paid matcher use a `VectorBlocker`. The index must have the methods `add`,
+  `clear` and `contents`; of the built-in ones only `FAISSIndex` has them.
 - **Merge, split and undo** are events you append to `store.log`; the next `assign`
   follows them.
 
