@@ -32,6 +32,7 @@ EPOCHS = 50
 PATIENCE = 6
 BATCH = 32
 RECORD_TOKENS = 256
+MEMORY_TOKENS = 4096  # a batch with more tokens is computed in parts; the step is the same
 
 
 def read(path: Path) -> Any:
@@ -71,6 +72,12 @@ def batches(lengths: list[int], size: int, generator: random.Random | None) -> l
         out += [block[i : i + size] for i in range(0, len(block), size)]
     generator.shuffle(out)
     return out
+
+
+def parts(batch: list[int], lengths: list[int]) -> list[list[int]]:
+    """Cut a batch so that each part fits in memory once padded."""
+    size = max(1, MEMORY_TOKENS // max(lengths[i] for i in batch))
+    return [batch[i : i + size] for i in range(0, len(batch), size)]
 
 
 def collate(ids: list[list[int]], pad: int) -> dict[str, torch.Tensor]:
@@ -126,6 +133,7 @@ def main() -> int:
         random.Random(0).shuffle(valid)
         examples, valid, epochs = examples[: args.smoke], valid[: args.smoke], 2
     ids, cut = encode(tokenizer, [(a, b) for a, b, _ in examples])
+    lengths = [len(i) for i in ids]
     labels = [y for *_, y in examples]
     valid_ids, _ = encode(tokenizer, [(a, b) for _, a, b, _ in valid])
     valid_labels = [y for *_, y in valid]
@@ -163,16 +171,17 @@ def main() -> int:
         epoch = len(history)
         model.train()
         total = 0.0
-        for batch in batches([len(i) for i in ids], BATCH, random.Random(f"{seed}-{epoch}")):
-            with torch.autocast("cuda", torch.bfloat16):
-                loss = model(
-                    **collate([ids[i] for i in batch], pad),
-                    labels=torch.tensor([labels[i] for i in batch]).cuda(),
-                ).loss
-            loss.backward()
+        for batch in batches(lengths, BATCH, random.Random(f"{seed}-{epoch}")):
+            for part in parts(batch, lengths):
+                with torch.autocast("cuda", torch.bfloat16):
+                    loss = model(
+                        **collate([ids[i] for i in part], pad),
+                        labels=torch.tensor([labels[i] for i in part]).cuda(),
+                    ).loss
+                (loss * len(part) / len(batch)).backward()
+                total += loss.item() * len(part)
             optimizer.step()
             optimizer.zero_grad(set_to_none=True)
-            total += loss.item() * len(batch)
         score = f1(predict(model, valid_ids, pad), valid_labels)
         slowest = max(slowest, time.time() - begin)
         history.append(
@@ -188,7 +197,7 @@ def main() -> int:
             weights = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             best = {"f1": score, "epoch": epoch, "state": weights}
 
-    print(args.run, "tokens", sum(map(len, ids)), "records cut", cut, flush=True)
+    print(args.run, "tokens", sum(lengths), "records cut", cut, flush=True)
     print(args.run, "peak MiB", torch.cuda.max_memory_allocated() // 2**20, flush=True)
     if args.smoke:  # a smoke run never opens the target's file
         return 0
@@ -211,7 +220,7 @@ def main() -> int:
         "sources": train["sources"],
         "examples": len(ids),
         "records_cut": cut,
-        "tokens": sum(map(len, ids)),
+        "tokens": sum(lengths),
         "best_epoch": best["epoch"],
         "history": history,
         "predictions": predictions,

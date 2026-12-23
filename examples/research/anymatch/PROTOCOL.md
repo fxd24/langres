@@ -140,3 +140,7 @@ takes part in this work, other than the matcher itself.
   written above, so for these five our inputs may differ from the paper's.
 - 2026-12-23, result of the overlap rule: DBAC and DBGO share records with each other, no
   other pair of datasets reaches 5%. `no_overlap` therefore means those two targets.
+- 2026-12-23, before any test score: a batch of 32 long pairs does not fit in 8 GB, so such a
+  batch is computed in parts whose gradients are added up. The optimiser step still sees 32
+  pairs. The runs are listed in `runs.txt`, in the order in which they are started; the
+  `no_overlap` runs come before the ablations because there are only two of them.
