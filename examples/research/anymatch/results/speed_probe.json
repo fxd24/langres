@@ -1,0 +1,65 @@
+{
+ "records": 2173,
+ "all_pairs": 2359878,
+ "vector_search": {
+  "pairs": 14532,
+  "seconds_with_model_load": 32.8
+ },
+ "save matcher='embedding'": "ValueError: VectorBlocker built with 'schema_factory' or an unregistered 'text_field_extractor' callab",
+ "explicit pipeline gives the same pairs": true,
+ "save explicit pipeline": "ok",
+ "gpt2_mac": {
+  "device": "mps",
+  "pairs": 1000,
+  "tokens_per_pair": 148,
+  "seconds": 12.0,
+  "pairs_per_second": 83.1
+ },
+ "labels_as_input": {
+  "ABT": {
+   "pairs": 5743,
+   "distinct_ids": 5743,
+   "same_pairs_and_order": true
+  },
+  "AMGO": {
+   "pairs": 6874,
+   "distinct_ids": 6874,
+   "same_pairs_and_order": true
+  },
+  "BEER": {
+   "pairs": 268,
+   "distinct_ids": 268,
+   "same_pairs_and_order": true
+  },
+  "DBAC": {
+   "pairs": 7417,
+   "distinct_ids": 7417,
+   "same_pairs_and_order": true
+  },
+  "DBGO": {
+   "pairs": 17223,
+   "distinct_ids": 17223,
+   "same_pairs_and_order": true
+  },
+  "FOZA": {
+   "pairs": 567,
+   "distinct_ids": 567,
+   "same_pairs_and_order": true
+  },
+  "ITAM": {
+   "pairs": 321,
+   "distinct_ids": 321,
+   "same_pairs_and_order": true
+  },
+  "WAAM": {
+   "pairs": 6144,
+   "distinct_ids": 6144,
+   "same_pairs_and_order": true
+  },
+  "WDC": {
+   "pairs": 2500,
+   "distinct_ids": 2500,
+   "same_pairs_and_order": true
+  }
+ }
+}

@@ -4,9 +4,12 @@ Usage, from the repository root::
 
     uv run --extra trained python -m examples.research.anymatch.build checks
     uv run --extra trained python -m examples.research.anymatch.build texts --seeds 1 2 3
+    uv run --extra trained python -m examples.research.anymatch.build hashes
 
 ``texts`` fills ``tmp/anymatch/box`` (gitignored: it holds text of datasets that we may not
-commit). ``checks`` writes ``results/checks.json``, aggregates only.
+commit). ``checks`` writes ``results/checks.json``, aggregates only. ``hashes`` writes one
+sha256 per training text list and evaluation set, so that another implementation can be
+compared with these texts although we may not commit them.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import gzip
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Sequence
@@ -259,13 +263,37 @@ def texts(seeds: Sequence[int]) -> None:
     path.write_text(json.dumps(dict(sorted({**old, **summary}.items())), indent=1) + "\n")
 
 
+def text_hash(rows: Sequence[Sequence[Any]]) -> str:
+    """Hash of the rows' left text, right text and label, in order."""
+    return hashlib.sha256(json.dumps([list(r) for r in rows]).encode()).hexdigest()
+
+
+def hashes() -> None:
+    """Write ``results/text_hashes.json`` from the files made for the GPU box."""
+    out: dict[str, dict[str, Any]] = {"train": {}, "pairs": {}}
+    for path in sorted((BOX / "train").glob("*.json.gz")):
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            out["train"][path.name.removesuffix(".json.gz")] = text_hash(
+                json.load(handle)["examples"]
+            )
+    for path in sorted((BOX / "pairs").glob("*.json.gz")):
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            sets = json.load(handle)
+        out["pairs"][path.name.removesuffix(".json.gz")] = {
+            name: text_hash([row[1:] for row in rows]) for name, rows in sets.items()
+        }
+    (RESULTS / "text_hashes.json").write_text(json.dumps(out, indent=1) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=("checks", "texts"))
+    parser.add_argument("step", choices=("checks", "texts", "hashes"))
     parser.add_argument("--seeds", type=int, nargs="+", default=[1])
     args = parser.parse_args()
     if args.step == "checks":
         checks()
+    elif args.step == "hashes":
+        hashes()
     else:
         texts(args.seeds)
 
