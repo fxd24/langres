@@ -1,7 +1,7 @@
 # AnyMatch in langres: train your own matcher on your own data
 
-**Status: design, revised 2026-12-23. David chose option A (section 5). Nothing under `src/`
-is built.** Names marked *new* do not exist yet. Claims marked ✔ were run; the outputs are
+**Status: design, reviewed 2026-12-23. David approved option A and PR 1. The changes from the
+review are listed in section 10.** Names marked *new* do not exist yet. Claims marked ✔ were run; the outputs are
 `design_probe.json`, `speed_probe.json`,
 `speed_gpu.json` and `tolerance_check.json` in `examples/research/anymatch/results/`. Times
 marked *estimate* were not measured.
@@ -21,20 +21,28 @@ records = [{"id": "a1", "name": "Bose QC 35 II black", "price": "299"}, ...]
 labels = [Correction(left_id="a1", right_id="b7", label=True), ...]    # or "corrections.jsonl"
 
 # Finds candidates by embedding: the 10 nearest records of each record.
-model = Resolver.from_schema(Product, matcher="embedding", threshold=0.5)
+model = Resolver.from_schema(Product, blocker="embedding", threshold=0.5)   # new: blocker=
 model.fit(records, pairs=labels, split=0.2, method=AnyMatch())         # new: AnyMatch
 print(model.fit_report_.metrics)                                       # on the held-out 20%
 
-model.save("my-anymatch")
+model.save("my-anymatch")                                              # save before any search
+print(align_pairs(model.candidates(records), labels).coverage)         # matches the search finds
+
 model = Resolver.load("my-anymatch")
 result = model.dedupe(new_records)
 ```
 
-`fit` keeps the candidate search and replaces the scorer with the trained model. The code
-above needs one small repair: a pipeline made with `matcher="embedding"` cannot be saved
-today ✔, because its text function has no name. langres already has a named function for the
-same purpose (`concat_comparable_fields`); with it the pipeline finds the same pairs, can be
-saved ✔, and a reloaded one works on new records ✔.
+`fit` keeps the candidate search and replaces the scorer with the trained model.
+
+**`blocker="embedding"` is new** (PR 2). Today `from_schema` compares all pairs for every matcher
+except `matcher="embedding"`, and that one cannot be saved ✔, because its text function has no
+name. Both will use the named function that langres already has (`concat_comparable_fields`). With
+it the pipeline finds the same pairs, can be saved ✔, and a reloaded one works on new records ✔.
+The default stays all pairs.
+
+**A saved folder can contain your records.** Any search, also through `candidates` or `dedupe`,
+builds the vector index, and saving after that writes the text of the indexed records in plain
+form (`corpus.json`). So the example saves first, and the guide says why.
 
 **What it costs**, on the 2,173 Abt-Buy records:
 
@@ -52,41 +60,57 @@ This is why the example does not use the default all-pairs search.
 ### Several datasets with different columns
 
 ```python
-matcher = AnyMatch().fit_matcher([                                     # new
-    (products, product_labels),
-    (customers, customer_labels),
-])
-places = Resolver.from_schema(Place, matcher="embedding", threshold=0.5)
-places.module = matcher                                                # columns never seen
-result = places.dedupe(place_records)
+matcher = AnyMatch().fit_matcher({                                     # new
+    "products": (products, product_labels),
+    "customers": (customers, customer_labels),
+})
+places = Resolver.from_schema(Place, blocker="embedding", matcher=matcher, threshold=0.5)
+result = places.dedupe(place_records)                                  # columns never seen
 ```
 
-- **Schema.** Records can be dictionaries or instances of a schema. For dictionaries the
-  schema is inferred from the keys, as `ERModel` does today (`normalize_records`). Instances
-  bring their own class, and with it the order of the columns.
-- **Comparisons.** Only the search for hard matches needs them. They are always computed
-  inside, with `StringComparator.from_schema` on that schema. There is nothing to set.
-- **Labels.** Each label must name two records of its own dataset. An unknown id is an error
-  that gives the number and the first few ids. It is not dropped silently.
+- **Names.** The name decides which pairs are drawn, is put in front of the ids, and appears in
+  error messages. Renaming a class changes nothing. `Resolver.fit` uses the fixed name `"data"`.
+- **Schema.** Records can be dictionaries or instances of a schema. For dictionaries the schema
+  is inferred, as langres does today: **every** key except `id` is a column, in alphabetical
+  order. To leave a column out or keep an order, pass instances of a class.
+- **In `Resolver.fit`** the records go through the pipeline's own schema, so a column that is not
+  in it is not trained on, and the text is the same in training and in use. A test checks this.
+- **Comparisons.** Only the search for hard matches needs them. They are computed inside, with
+  `StringComparator.from_schema` on that schema. There is nothing to set.
+- **Labels.** Before any training, an error with the dataset's name for: a label that names an
+  unknown id; only matches or only non-matches. The second one says what to do, because many
+  people record only matches: add pairs that were looked at and are different.
 - **Different columns work** because the model reads values, never column names.
 
-**If you already have candidates**, pass an `AlignedSplit` in place of a
-`(records, labels)` pair. The two forms can be mixed:
+**If you already have candidates**, pass an `AlignedSplit` in place of a `(records, labels)`
+pair. The two forms can be mixed:
 
 ```python
 shop = align_pairs(my_candidates, product_labels).train                # exists
-matcher = AnyMatch().fit_matcher([shop, (customers, customer_labels)])
+matcher = AnyMatch().fit_matcher({"products": shop, "customers": (customers, customer_labels)})
 ```
 
-### The parts
+### The parts (PR 1)
 
 `fit_matcher` does exactly this:
 
 ```python
-pairs = anymatch_pairs(sources, seed=0)                                # new: the recipe
+train, valid = anymatch_pairs(sources, seed=0)                         # new: the recipe
 matcher = SequenceClassifierMatcher("openai-community/gpt2")           # new: the model
-matcher.fit(pairs.candidates, pairs.labels, seed=0)
+matcher.fit(train.candidates, train.labels, valid=valid, seed=0)
 ```
+
+`valid` decides when training stops. `anymatch_pairs` sets it aside **first**, from the original
+labelled pairs, and builds the training set from the rest: a tenth of the matches and a tenth of
+the non-matches of each dataset. So these pairs influence neither the search for hard matches nor
+the balance, and the model is judged on real record pairs. With `valid=` the caller supplies them.
+
+**Pairs, not whole records, are set aside.** The same record may appear on both sides, the same
+pair may not. Real labels connect most records: in six of eight research datasets one connected
+group holds 48% to 92% of the pairs ✔ (`holdout_check.json`), so whole records often cannot be set
+aside. This cannot flatter the reported quality, which comes from `split=`, by whole records. If a
+dataset has one match or one non-match, that pair is trained on and none of its kind is set aside. If
+this leaves no match or no non-match in total, the call fails and asks for more labels or `valid=`.
 
 ## 2. Where candidates come from in `fit`
 
@@ -97,12 +121,8 @@ matcher.fit(pairs.candidates, pairs.labels, seed=0)
 | `fit_report_.coverage` | `None`: not measured, because no search ran | the share of labelled matches that the search proposed, as today |
 | `fit_report_.metrics` | quality of the matcher on **all** held-out labelled pairs | quality on the held-out pairs that the search proposed |
 
-So the AnyMatch report says nothing about the search. The user gets that number with one line
-that exists today, and the guide shows it next to the first example:
-
-```python
-align_pairs(model.candidates(records), labels).coverage
-```
+So the AnyMatch report says nothing about the search. The user gets that number from the coverage
+line in the first example, which works today.
 
 The docstring of `FitReport.coverage` gets one sentence for this case.
 
@@ -130,9 +150,9 @@ an error that points to `pairs=`.
 | Part | Where | Used by |
 |---|---|---|
 | `SequenceClassifierMatcher(base)`: trains and runs a yes/no classifier on the text of a pair | `core/matchers/sequence_classifier.py` | any Hugging Face classifier |
-| `candidates_from_labels(records, labels)`: one candidate per label, in label order | `curation/harvest.py`, next to `align_pairs` | every method with `fit_matcher` |
-| `value_pairs(...)`: pairs of single values per column name, balanced | `data/mining.py` | any training on text |
-| `anymatch_pairs(sources, seed)`: the recipe with its numbers (400 + 800, 600) | `training/anymatch.py` | AnyMatch, and the same recipe with another model |
+| `pairs_from_labels(records, labels, schema=None)`: one labelled candidate per label, in label order | `data/mining.py` | every method with `fit_matcher` |
+| `value_pairs(pairs, cap, seed)`: pairs of single values per column name, balanced | `data/mining.py` | any training on text |
+| `anymatch_pairs(sources, valid=None, seed=0)`: the recipe with its numbers (400 + 800, 600) | `training/anymatch.py` | AnyMatch, and the same recipe with another model |
 | `AnyMatch(base="openai-community/gpt2")`: calls the two in order | `training/anymatch.py` | users |
 
 `base` is the only setting. Learning rate, epochs and patience are constants in the matcher's
@@ -151,56 +171,66 @@ settings, through `AnyMatch().fit_matcher(sources, valid=..., seed=...)`.
 **The limits below are fixed now.** At the time of writing I have looked at no test score of a
 trained model, and the library code does not exist.
 
+**What had been produced by then:** the research runs for ABT (20:59) and AMGO (22:01), seed 1,
+had finished. Their test scores were not read.
+
 ### Step 1: the same input, exactly. No GPU.
 
-For all nine targets and seeds 1 to 3, the library must give:
+It starts where a user starts: the original tables and label files, with the original record ids,
+so that a record that appears in many pairs is one record. The records are shuffled. For all nine
+targets and seeds 1 to 3 the library must give:
 
 - the same training texts and labels, in the same order. The reference is one sha256 per run in
-  `results/text_hashes.json`, committed with this design; the files on the GPU box have the
-  same hashes ✔. We may not commit the texts themselves, because three datasets have no licence.
+  `results/text_hashes.json`. It was made by the research script, which joins the tables with its
+  own code and gives every pair its own ids, and was committed before the library existed; the
+  files on the GPU box have the same hashes ✔. We may not commit the texts themselves, because
+  three datasets have no licence.
 - the same texts for the validation and test pairs (same file);
 - the same token ids, the same batches in the first epoch and the same starting weights.
 
-One difference is a failure. The research script needs 12 s to build one target ✔, so this is a
-matter of minutes.
+One difference is a failure. Both sides call the same `mine_misclassified_pairs`,
+`sample_negative_pairs` and `flip_pairs`, so step 1 cannot find an error in those three. The
+research script needs 12 s to build one target ✔.
 
-This is possible because labels passed in with their records give the research script's pairs
-in the same order for all nine datasets ✔. One rule makes the sampling match: the research
-script draws each dataset's sample from a generator seeded with the dataset's name, and the
-library uses **the name of the schema class**. The test calls its schemas `ABT`, `AMGO` and so
-on. For users this means that renaming a schema changes the sample, not its quality.
+### Step 2: the same result. GPU.
 
-### Step 2: the same F1, within the spread between seeds. GPU.
+Both sides use seed 1. The GPU does not promise identical sums, so results may differ slightly.
+Library runs that differ in pair ids or labels are not compared at all; that is a failure.
 
-Both sides use seed 1. The GPU does not promise identical sums, so F1 may differ slightly.
+- **Rule A, the mean.** For each target take the variance of the research F1 over seeds 1, 2 and 3.
+  `s` = square root of the sum of the nine variances, divided by 9. The two means over nine targets
+  may differ by at most **2.83 × `s`** (2 × √2). If that is more than 2.0 points, one seed proves too
+  little (the paper's own ablations differ by 0.72 to 3.19 points): the library also runs seeds 2
+  and 3, and the means over three seeds may differ by at most 1.63 × `s` (2 × √(2/3)).
+- **Rule B, every target.** Count the test pairs where the library decides differently from the
+  research run with the same seed. Allowed: **twice the largest number between two research seeds,
+  plus 3 pairs**. Errors that cancel out in the mean are caught here.
+- **Accepted** means A and B. The F1 difference per target is reported, not judged.
 
-- **Spread.** For each target take the variance of the research F1 over seeds 1, 2 and 3. Then
-  `s` = square root of the sum of the nine variances, divided by 9. This is how much the mean
-  over nine targets moves by seed alone.
-- **Pass:** the two means over nine targets differ by at most **2.83 × `s`** (2 × √2).
-- **If that limit is above 2.0 points**, one seed proves too little: the paper's own ablations
-  differ by 0.72 to 3.19 points. Then the library also runs seeds 2 and 3, the means over three
-  seeds are compared, and the limit is 1.63 × `s` (2 × √(2/3)).
-- **Per target:** the difference is reported. A target outside its own range of three seeds is
-  examined and explained, but does not fail the test by itself.
+**How good is this rule?** Simulated exactly as written ✔ (`tolerance_check.json`). We do not know
+the real spread, so three sizes were tried. If the library behaved like just another seed, the worst
+case for a correct one, the rule accepts it 90% to 93% of the time. A library with a constant shift
+in eight targets, up in four and down in four, is never accepted with small or medium spread, but
+28% of the time with large spread. In that case the proof is weak and we say so.
 
-*Why not a limit per target?* In a simulation ✔, a correct library that behaved like just another
-seed would fail "all nine within the range of three seeds" 96% of the time. The rule above
-wrongly fails 5% to 9% of the time. With the same seed the library should be closer than that.
+**Cheap first check: ABT and AMGO with rule B**, about 45 minutes of GPU together (*estimate* from
+the research runs). Every target trains for about as long, so the choice is about noise: these two
+have 206 and 234 test matches; BEER, FOZA and ITAM have 14, 22 and 27. A correct library passes this
+check at least 98% of the time in the simulation. If it fails, we look for the cause before the other
+seven run (about 2.5 hours, *estimate*).
 
-**Cheap first check: ABT and AMGO**, about 45 minutes of GPU together (*estimate* from the
-research runs). Every target trains for about as long, so the choice is about noise: these two
-have 206 and 234 test matches, whereas BEER, FOZA and ITAM have 14, 22 and 27, where one
-decision moves F1 by points. If either is outside its range of three seeds, we look for the
-cause before the other seven run. In the worst case that happens to a correct library 29% of the
-time per target ✔, so it is a reason to look, not a verdict. The other seven take longer (about 2.5 hours, *estimate*).
+**Environment.** The GPU box has torch 2.10.0 and transformers 5.20.2 ✔; `[semantic]` asks for
+torch 2.12.1 or later. Both sides must use the same versions, so the library goes to the versions of
+the research runs, not the other way round:
 
-It runs on the same machine with the same versions of torch and transformers. langres has to be
-installed in our folder there first. The three research seeds have to be finished; seed 3 is
-last in the queue.
+- a **new** virtual environment in our folder, with the versions listed by the queue's environment,
+  then langres with `--no-deps` and its small dependencies (pydantic, rapidfuzz, scikit-learn). The
+  queue's environment is not changed. That the parts run on these versions is **not tested yet**;
+- the texts are built there as well and checked against the hashes before training starts;
+- the versions that langres supports are tested separately: by the test suite with a tiny model,
+  and by one ABT run whose result is reported but is not part of the acceptance.
 
-A small version stays in the normal test suite: step 1 on the datasets that ship with
-langres, against the research script's functions, without a GPU and without a download.
+The three research seeds have to be finished; seed 3 is last in the queue.
 
 ## 5. Options that were considered
 
@@ -227,18 +257,19 @@ tried; the constants may not suit others, and larger models may not fit in 8 GB.
 so nothing has to be registered:
 
 ```python
-def only_hard(sources, seed) -> AlignedSplit:
-    chosen = []
-    for s in sources:
-        labelled = list(zip(s.candidates, s.labels, strict=True))
-        hard = mine_misclassified_pairs(labelled, cap=200, seed=seed)
-        chosen += hard + sample_negative_pairs(hard + [p for p in labelled if not p[1]], ratio=5)
-    return AlignedSplit([c for c, _ in chosen], [y for _, y in chosen])
+def only_hard(pairs, seed):
+    hard = mine_misclassified_pairs(pairs, cap=200, seed=seed)
+    return hard + sample_negative_pairs(hard + [p for p in pairs if not p[1]], ratio=5, seed=seed)
 
-pairs = only_hard([shop, crm], seed=0)
+rest, valid = set_aside(pairs_from_labels(products, product_labels), seed=0)
+chosen = only_hard(rest, seed=0)
 matcher = SequenceClassifierMatcher("openai-community/gpt2")
-matcher.fit(pairs.candidates, pairs.labels, seed=0)
+matcher.fit([c for c, _ in chosen], [y for _, y in chosen], valid=valid, seed=0)
 ```
+
+`set_aside` is the function that `anymatch_pairs` uses. Without `valid=`, `fit` calls it on what it
+is given. That is right for plain labelled pairs, which is how `Resolver.fit(records, pairs=...)`
+uses the matcher, but not after choosing or copying pairs; the docstring says so.
 
 **A rule added to the question.** Replaces one method of the matcher, `question`. The rule
 belongs to the dataset, so it sits on the schema:
@@ -252,21 +283,26 @@ class ProductAnyColour(Product):
 
 @register("rule_matcher")
 class RuleMatcher(SequenceClassifierMatcher):
+    type_name = "rule_matcher"
+
     def question(self, candidate):
         return f"{getattr(candidate.left, 'rule', '')} {super().question(candidate)}".strip()
 
-pairs = anymatch_pairs([(strict_records, strict_labels), (loose_records, loose_labels)], seed=0)
+train, valid = anymatch_pairs(
+    {"strict": (strict_records, strict_labels), "loose": (loose_records, loose_labels)}, seed=0
+)
 matcher = RuleMatcher("openai-community/gpt2")
-matcher.fit(pairs.candidates, pairs.labels, seed=0)
+matcher.fit(train.candidates, train.labels, valid=valid, seed=0)
 ```
 
 - One matcher learns from several rules, because each pair brings its own. That is the point:
   a rule that never changes during training teaches nothing.
 - The records are instances of the two classes. Pairs of single values carry no rule.
-- `@register` makes the matcher savable. To load it in a new process, the file with the class
-  has to be imported first.
+- `@register` **and** `type_name` are both needed: without its own `type_name` the matcher is saved
+  under the name of the base class and comes back without the rule. To load it in a new process,
+  the file with the class has to be imported first. A test does this in a fresh process.
 
-What these three need: the setting `base` and the method `question`. Nothing else was added.
+What these three need: the setting `base`, the method `question` and the function `set_aside`.
 An earlier draft had `exclude=` for columns that must not be read. It is gone: `id` is never
 read, and any other column is left out of the schema.
 
@@ -276,11 +312,11 @@ disagreements between teachers would be another method with `fit_matcher`.
 
 ## 7. Traps
 
-1. **Early stopping needs its own pairs.** Without `valid=`, the matcher sets aside a tenth of
-   its training pairs, split by record. Flipped pairs and value pairs keep the ids of their
-   records, so no copy of a set-aside pair is trained on. `anymatch_pairs` puts the number of the
-   dataset in front of each id, so that equal ids in two datasets are not taken for one record.
-   The pairs held out by `split=` are used for the report only.
+1. **`split=` can hold out almost everything.** langres moves whole connected groups of records, and
+   one group is often giant. With `split=0.2`, 82% to 100% of the pairs were held out on AMGO, DBAC
+   and DBGO for every one of 20 seeds, and at least 78% on ABT for 18 of them ✔. This is a fault in
+   `align_pairs` today and affects every trainable matcher. **PR 2 must not be released before it is
+   fixed**, because the first example uses `split=0.2`.
 2. **A column can contain the answer.** In Fodors-Zagats the column `class` is the label. Such a
    column must be left out of the schema; the guide says so.
 3. **Saved size.** About 500 MB (*estimate*: 124 million weights of 4 bytes). The weights are
@@ -300,28 +336,28 @@ the same function and starts after that branch is merged.
 
 | File | Change |
 |---|---|
-| `src/langres/core/matchers/sequence_classifier.py` | new: matcher, text format, training loop |
-| `src/langres/core/registry.py`, `src/langres/_pretrained_artifact.py` | one entry each, so that `load` finds the class and names the missing extra |
-| `src/langres/curation/harvest.py` | `candidates_from_labels` |
-| `src/langres/data/mining.py`, `src/langres/data/__init__.py` | `value_pairs`; correct the docstring of `augment_by_attribute`, which wrongly calls itself the AnyMatch step |
+| `src/langres/core/matchers/sequence_classifier.py` | new: matcher, text format, training loop, `set_aside` |
+| `src/langres/core/registry.py`, `src/langres/_pretrained_artifact.py` | entries so that `load` finds the class and the Hub export names the base model and the extra |
+| `src/langres/data/mining.py`, `src/langres/data/__init__.py` | `pairs_from_labels`, `value_pairs`; correct the docstring of `augment_by_attribute`, which wrongly calls itself the AnyMatch step |
 | `src/langres/training/anymatch.py` | new: `anymatch_pairs` |
 | `tools/refactor_target_packages.json` | an entry for the new core module, if its check asks for one |
-| `tests/core/matchers/test_sequence_classifier.py`, `tests/training/test_anymatch.py`, tests for `harvest` and `mining` | new and extended; a tiny random GPT-2, no download |
+| `tests/core/matchers/test_sequence_classifier.py`, `tests/training/test_anymatch.py`, `tests/data/test_mining.py` | new and extended; a tiny random GPT-2, no download |
 | `tests/examples/test_anymatch_reproduction.py` | new: small version of step 1 |
 | `tests/test_import_budget.py` | `import langres` must not load torch through the new names |
 | `.claude/rules/source-map.md`, `CHANGELOG.md` | describe the new files |
 
-**PR 2: `fit(method=AnyMatch())`.** After PR 1 and `fix/finetune-save-and-empty-split`.
+**PR 2: `fit(method=AnyMatch())`.** After PR 1, `fix/finetune-save-and-empty-split` and a fix for
+`split=` (section 7, trap 1).
 
 | File | Change |
 |---|---|
 | `src/langres/core/fit.py` | `MatcherTrainer` |
 | `src/langres/training/anymatch.py` | `AnyMatch` with `fit_matcher` |
-| `src/langres/core/resolver.py` | the new first branch in `_fit_finetune`; the named text function for `matcher="embedding"` |
+| `src/langres/core/resolver.py` | the new first branch in `_fit_finetune`; `blocker="embedding"` in `from_schema`; the named text function |
 | `src/langres/training/fit_report.py` | one sentence on `coverage` |
 | `src/langres/_exports/_training.py` | export `AnyMatch` |
 | `tests/core/test_resolver_fit_finetune.py`, `tests/training/test_anymatch.py` | extended; the existing QLoRA tests stay as they are and must pass |
-| `docs/GETTING_STARTED.md`, `docs/TECHNICAL_OVERVIEW.md`, `CHANGELOG.md` | the first example, the coverage line, the two traps for users |
+| `docs/GETTING_STARTED.md`, `docs/TECHNICAL_OVERVIEW.md`, `CHANGELOG.md` | the first example, the coverage line, what a saved folder contains, a column with the answer |
 
 **PR 3: the proof.** After PR 2 and the research seeds.
 
@@ -338,3 +374,25 @@ found before anything is merged. No release announces AnyMatch before PR 3 has p
 
 No command-line tool, no name in `matcher="..."`, no choice of optimiser, no weights between
 datasets, no leave-one-dataset-out harness in `src/`.
+
+## 10. Review
+
+Changed after the review of 2026-12-23:
+
+1. Datasets have names; sampling no longer depends on a class name.
+2. `blocker="embedding"` in `from_schema` replaces the assignment to `.module` and covers the
+   repair of `matcher="embedding"`.
+3. Labels of one kind only are an error before training.
+4. Early stopping with nothing to set aside: described, and rare now that pairs are set aside.
+5. Pairs for early stopping are set aside before mining, sampling, flipping and value pairs.
+6. `Resolver.fit` uses the pipeline's schema. Inference from dictionaries is described as it is.
+7. The rule example has its own `type_name` and is tested in a fresh process.
+8. The coverage line comes after saving, with the reason.
+9. The environment of the comparison is described.
+10. Step 1 starts from the original tables with shared ids and shuffled records.
+11. The simulation follows the written rule. The earlier 29% was wrong: one target of a correct
+    library is outside the lowest and highest of three seeds about half the time.
+12. Rule B limits differing decisions per target; ids and labels must be equal.
+
+Found while checking: `split=` can hold out almost all pairs (section 7, trap 1), and
+`pairs_from_labels` moved out of `harvest.py`, which another branch is changing.

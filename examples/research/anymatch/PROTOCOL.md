@@ -152,3 +152,8 @@ takes part in this work, other than the matcher itself.
   of all nine datasets (`memory_check.py`) is 5,227 MiB. The queue now stops at the first
   failure and says why; before, it skipped a run after three failures. AMGO, BEER and the
   interrupted DBAC run had saved no checkpoint and start from the beginning.
+- 2026-12-23, 22:08, before any test score of a trained model was read: `full`, seed 1, had finished
+  for ABT and AMGO; their result files were not opened. The rule by which the langres classes will
+  be compared with these runs is fixed in
+  `docs/plans/20261223_anymatch_in_langres_plan.md`, section 4, and simulated in
+  `results/tolerance_check.json`.
