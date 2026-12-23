@@ -58,6 +58,7 @@ from langres.core.blocker import Blocker
 from langres.core.clusterer import Clusterer
 from langres.core.comparator import Comparator
 from langres.core.comparators import StringComparator
+from langres.core.feature import FeatureSpec
 from langres.core.fit import (
     BlockerFitMixin,
     CalibratorFitMixin,
@@ -361,6 +362,7 @@ class ERModel(ModelRun, ModelPersistence):
         threshold: float = 0.7,
         weights: dict[str, float] | None = None,
         exclude: set[str] | None = None,
+        extra_features: Sequence[FeatureSpec] | None = None,
         matcher: "_FromSchemaJudge | Matcher[Any]" = "string",
         model: str | None = None,
         entity_noun: str = "entity",
@@ -389,6 +391,10 @@ class ERModel(ModelRun, ModelPersistence):
                 floor.
             exclude: Field names to skip when deriving features. Defaults to
                 ``{"id"}`` (handled by the comparator).
+            extra_features: Features beyond one text field each, such as distance
+                (``FeatureSpec(kind="geo", ...)``). See
+                :meth:`~langres.core.comparators.StringComparator.from_schema`. Rejected
+                for a named matcher that does not score on features.
             matcher: ``"string"`` (default -- identical to pre-existing
                 behavior), ``"embedding"`` (wires a ``VectorBlocker``, see
                 above), ``"zero_shot_llm"``, ``"prompt_llm"`` (the
@@ -421,9 +427,10 @@ class ERModel(ModelRun, ModelPersistence):
         Raises:
             ValueError: For an unsupported ``judge`` name, or a prompt-seam
                 kwarg with a non-``"prompt_llm"`` judge (never silently
-                ignored).
+                ignored). Also for ``extra_features`` a matcher would ignore.
         """
         from langres.core.blockers.all_pairs import AllPairsBlocker
+        from langres.core.method_registry import get_method
 
         judge_params = {
             key: value
@@ -439,8 +446,13 @@ class ERModel(ModelRun, ModelPersistence):
                 f"{', '.join(sorted(judge_params))}: only valid with matcher='prompt_llm' "
                 f"(got matcher={matcher!r})."
             )
+        if extra_features and isinstance(matcher, str) and not get_method(matcher).needs_comparator:
+            raise ValueError(
+                f"extra_features has no effect with matcher={matcher!r}, which does not score "
+                "on features. Use matcher='string' or 'random_forest'."
+            )
         comparator: Comparator[Any] = StringComparator.from_schema(
-            schema, exclude=exclude, weights=weights
+            schema, exclude=exclude, weights=weights, extra_features=extra_features
         )
         module = _build_module_for_judge(
             matcher,

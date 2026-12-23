@@ -7,6 +7,7 @@ architectures also build.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any, ClassVar
 
 from pydantic import BaseModel
@@ -14,6 +15,7 @@ from pydantic import BaseModel
 from langres.core.blockers.all_pairs import AllPairsBlocker
 from langres.core.clusterer import Clusterer
 from langres.core.comparators import StringComparator
+from langres.core.feature import FeatureSpec
 from langres.core.matchers.weighted_average import WeightedAverageMatcher
 from langres.core.registry import register_model
 from langres.core.resolver import ERModel
@@ -81,6 +83,20 @@ class FuzzyString(ERModel):
             that equal weights gate out via the evidence floor.
         exclude: Field names to skip when deriving features (``{"id"}`` by
             default, handled by the comparator).
+        extra_features: Features beyond one text field each, such as distance. Each
+            carries its own weight, and a coordinate field it reads is not compared as
+            text::
+
+                from langres.core import FeatureSpec
+
+                distance = FeatureSpec(
+                    name="distance", kind="geo", latitude_field="lat", longitude_field="lon"
+                )
+                FuzzyString(threshold=0.7, extra_features=[distance]).dedupe(records)
+
+            With one text field and equal weights, the same name far away scores 0.5,
+            which the default threshold still accepts, so raise the threshold.
+            Without the feature, latitude and longitude are compared like any other text.
         clusterer: The grouping algorithm. ``None`` (default) builds the base
             transitive-closure :class:`~langres.core.clusterer.Clusterer` -- the
             unchanged shipped behaviour. Pass
@@ -122,6 +138,7 @@ class FuzzyString(ERModel):
         threshold: float | None = None,
         weights: dict[str, float] | None = None,
         exclude: set[str] | None = None,
+        extra_features: Sequence[FeatureSpec] | None = None,
         clusterer: Clusterer | None = None,
         schema: type[BaseModel] | None = None,
         budget_usd: float | None = None,
@@ -135,6 +152,7 @@ class FuzzyString(ERModel):
         self.threshold = resolve_threshold(threshold, "heuristic")
         self.weights = weights
         self.exclude = exclude
+        self.extra_features = extra_features
         # NOT ``self.clusterer``: that name is an ERModel SLOT (a property whose
         # getter raises until the model is bound). This is the un-bound *choice*,
         # read by _topology at bind time -- same split, same name, as the four
@@ -147,7 +165,10 @@ class FuzzyString(ERModel):
     def _topology(self, schema: type[BaseModel]) -> dict[str, Any]:
         """Build the four slots for ``schema``. Called once, on binding."""
         comparator: StringComparator[Any] = StringComparator.from_schema(
-            schema, exclude=self.exclude, weights=self.weights
+            schema,
+            exclude=self.exclude,
+            weights=self.weights,
+            extra_features=self.extra_features,
         )
         return {
             "blocker": AllPairsBlocker(schema=schema),

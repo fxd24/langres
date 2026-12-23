@@ -17,15 +17,17 @@ It copies the arithmetic of three shipped classes, so :func:`bulk_source` return
 
 from collections.abc import Iterator
 from itertools import combinations
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
+from numpy.typing import NDArray
 from pydantic import BaseModel
 from rapidfuzz.process import cdist
 
 from langres.core.blockers.all_pairs import AllPairsBlocker
-from langres.core.comparators.string import _FUZZ_FUNCS, StringComparator
+from langres.core.comparators.string import _FUZZ_FUNCS, StringComparator, read_position
 from langres.core.feature import _EVIDENCE_FLOOR_MIN_PRESENT, _EVIDENCE_FLOOR_WEIGHT
+from langres.core.geo import haversine_metres
 from langres.core.matchers.weighted_average import WeightedAverageMatcher, _normalized_weights
 from langres.core.op import Records, Source
 from langres.core.pairs import Pairs
@@ -86,6 +88,40 @@ def _is_shipped(component: object, cls: type) -> bool:
     return type(component) is cls and not any(hasattr(cls, name) for name in vars(component))
 
 
+class _Text(NamedTuple):
+    """One text feature for all entities; ``""`` where it is missing."""
+
+    present: NDArray[np.bool_]
+    values: list[str]
+    #: Any: cdist wants rapidfuzz's own scorer type, the table says plain callable.
+    scorer: Any
+
+    def similarity(self, start: int, stop: int) -> NDArray[np.float64]:
+        """Similarity of entities ``start..stop`` to every entity after ``start``."""
+        rows, others = self.values[start:stop], self.values[start + 1 :]
+        return cdist(rows, others, scorer=self.scorer, dtype=np.float64) / 100.0
+
+
+class _Position(NamedTuple):
+    """One geo feature for all entities; 0, 0 where it is missing."""
+
+    present: NDArray[np.bool_]
+    latitude: NDArray[np.float64]
+    longitude: NDArray[np.float64]
+    scale_metres: float
+
+    def similarity(self, start: int, stop: int) -> NDArray[np.float64]:
+        """Similarity of entities ``start..stop`` to every entity after ``start``."""
+        metres = haversine_metres(
+            self.latitude[start:stop, None],
+            self.longitude[start:stop, None],
+            self.latitude[start + 1 :],
+            self.longitude[start + 1 :],
+        )
+        with np.errstate(over="ignore"):  # a tiny scale gives exp(-inf), which is 0
+            return np.asarray(np.exp(-metres / self.scale_metres))
+
+
 class BulkPairSource(Source[Any]):
     """All pairs that may clear the cut, in the order ``AllPairsBlocker`` gives them.
 
@@ -103,13 +139,11 @@ class BulkPairSource(Source[Any]):
         monitor: SpendMonitor,
     ) -> None:
         self._blocker = blocker
+        self._comparator = comparator
+        self._specs = {spec.name: spec for spec in comparator.feature_specs}
         # A name listed twice is one feature to the comparator, and one it compares
         # but the matcher does not know has weight 0.
-        self._weights = {
-            spec.name: weights.get(spec.name, 0.0) for spec in comparator.feature_specs
-        }
-        # Any: cdist wants rapidfuzz's own scorer type, the table says plain callable.
-        self._scorer: Any = _FUZZ_FUNCS[comparator.algorithm]
+        self._weights = {name: weights.get(name, 0.0) for name in self._specs}
         self._cut = threshold - _MARGIN
         self._monitor = monitor
 
@@ -125,10 +159,10 @@ class BulkPairSource(Source[Any]):
             indices = self._preselect(columns, len(entities))
         return Pairs.from_candidates(list(self._blocker.pair_entities(entities, indices)))
 
-    def _columns(self, entities: list[Any]) -> dict[str, list[str]] | None:
-        """Each feature's text per entity (``""`` if missing), or ``None`` if unsupported.
+    def _columns(self, entities: list[Any]) -> dict[str, _Text | _Position] | None:
+        """Each feature's values for all entities, or ``None`` if unsupported.
 
-        Repeated ids, ids or values that are not strings, and entities that are not
+        Repeated ids, ids or text values that are not strings, and entities that are not
         Pydantic models each have their own behaviour or error on the ordinary path.
         """
         if not all(isinstance(entity, BaseModel) for entity in entities):
@@ -136,20 +170,34 @@ class BulkPairSource(Source[Any]):
         ids = [getattr(entity, "id", None) for entity in entities]
         if not all(type(entity_id) is str for entity_id in ids) or len(set(ids)) != len(ids):
             return None
-        columns: dict[str, list[str]] = {}
-        for name in self._weights:
+        columns: dict[str, _Text | _Position] = {}
+        scorer = _FUZZ_FUNCS[self._comparator.algorithm]
+        for name, spec in self._specs.items():
+            if spec.kind == "geo":
+                try:
+                    positions = [read_position(entity, spec) for entity in entities]
+                except ValueError:
+                    # The ordinary path compares the first entity to each other one
+                    # before anything else, so this raises the error it would raise,
+                    # without building all pairs first.
+                    for other in entities[1:]:
+                        self._comparator.compare(entities[0], other)
+                    return None
+                known = np.array([position is not None for position in positions], dtype=bool)
+                degrees = np.array([p or (0.0, 0.0) for p in positions]).reshape(-1, 2)
+                columns[name] = _Position(known, degrees[:, 0], degrees[:, 1], spec.scale_metres)
+                continue
             values = [getattr(entity, name, None) for entity in entities]
             if not all(value is None or type(value) is str for value in values):
                 return None
-            columns[name] = [value or "" for value in values]
+            present = np.array([bool(value) for value in values], dtype=bool)
+            columns[name] = _Text(present, [value or "" for value in values], scorer)
         return columns
 
-    def _preselect(self, columns: dict[str, list[str]], count: int) -> Iterator[tuple[int, int]]:
+    def _preselect(
+        self, columns: dict[str, _Text | _Position], count: int
+    ) -> Iterator[tuple[int, int]]:
         """Yield positions ``(i, j)``, ``i < j``, whose score may reach the cut."""
-        present = {
-            name: np.array([bool(value) for value in values], dtype=bool)
-            for name, values in columns.items()
-        }
         # A block is a band of rows against everything after its first row. Thin bands
         # waste little on the half of the matrix that is not needed.
         max_rows = max(1, count // 16)
@@ -161,18 +209,12 @@ class BulkPairSource(Source[Any]):
             total = np.zeros(shape)
             features = np.zeros(shape, dtype=np.int32)
             for name, weight in self._weights.items():
-                values, has_value = columns[name], present[name]
-                both = np.logical_and.outer(has_value[start:stop], has_value[start + 1 :])
+                column = columns[name]
+                both = np.logical_and.outer(column.present[start:stop], column.present[start + 1 :])
                 features += both
                 if weight == 0.0:
                     continue
-                similarity = cdist(
-                    values[start:stop],
-                    values[start + 1 :],
-                    scorer=self._scorer,
-                    dtype=np.float64,
-                )
-                weighted += similarity * both * (weight / 100.0)
+                weighted += column.similarity(start, stop) * both * weight
                 total += both * weight
             # Mirrors langres.core.feature.combine_present.
             scored = (total > 0.0) & (
