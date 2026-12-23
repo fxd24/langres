@@ -56,6 +56,7 @@ langres/
 │   │   ├── review.py       # select_for_review + ReviewQueue (pick the uncertain margin)
 │   │   ├── harvest.py      # Correction/CorrectionLog, harvest_labeled_pairs, derive_threshold_from_pairs, align_pairs
 │   │   ├── anchor_store.py         # AnchorStore / ClusterDelta (hold the anchors; assign incoming records)
+│   │   ├── entity_log.py           # EntityLog / EntityEvent / replay: append-only JSONL history of which record is in which entity + record content. Checks and stores decisions, makes none; AnchorStore/Canonicalizer do not use it yet
 │   │   ├── canonicalizer.py        # Canonicalizer (survivorship: fold a cluster into one golden record)
 │   │   └── base.py, miners.py, models.py, labelers.py, bootstrapper.py, report.py, _pairs.py  # gold-set cold-start: Miner/Labeler, HardNegativeMiner, GoldPair/GoldSet, Bootstrapper, BootstrapReport
 │   ├── methods.py      # method registry / _make_module_builder (benchmark path)

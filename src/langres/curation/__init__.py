@@ -9,6 +9,8 @@ produces are kept:
   (``Correction`` / ``CorrectionLog``, ``harvest_labeled_pairs``,
   ``derive_threshold_from_pairs``).
 - **Hold the anchors** -- :mod:`langres.curation.anchor_store`.
+- **Keep the history** -- :mod:`langres.curation.entity_log` (``EntityLog``: every
+  new / link / merge / split / reject / review event, replayed to the current entities).
 - **Canonicalise** -- :mod:`langres.curation.canonicalizer`.
 - **Cold-start a gold set** (the former ``langres.bootstrap``, dissolved into
   this package): the data contract (:class:`GoldPair`, :class:`GoldSet`), the

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A history log for entities:** `langres.curation.entity_log.EntityLog`. It records
+  every time a record starts, joins or leaves an entity, with the evidence, and
+  computes the current entities by replaying that history. It keeps each record's full
+  content and can delete it on request. Nothing in langres writes to it yet:
+  `assign` and `Canonicalizer.enrich` behave as before.
+
 ## [0.4.0] - release candidate (0.4.0rc1)
 
 To try the candidate, name its exact version:
