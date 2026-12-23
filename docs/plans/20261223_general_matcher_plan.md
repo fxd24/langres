@@ -248,3 +248,40 @@ the ones written by hand, on new pairs.
 3. Inferred against handwritten rules.
 4. One adapter per rule, then compare their weights.
 5. Weight writing on a tiny matcher.
+
+## Research direction: model size and quantization
+
+Added on 2026-12-23 at David's request, as part of the research. Quantization stores the
+weights of a model with fewer bits, so it needs less memory.
+
+**What we know**
+
+- Inside one family, bigger was better. Glide on 1,056 Abt-Buy pairs, cutoff 0.5: 0.4B
+  F1 74.7 (0.9 GB of GPU memory), 0.8B 76.7 (2.0 GB), 2B 88.8 (4.6 GB).
+- Across families, size alone does not decide. GPT-4o-mini scored 92.9 and GPT-4o 90.9 on the
+  same pairs, no difference shown. AnyMatch has 0.124B parameters and reports a mean F1 of 82.0
+  against 86.4 for GPT-4, because it was trained for matching.
+- We have no usable number for quantization. lg-decision 4B in 8 bits scored 69.5, but
+  changing one software library also moved its answers.
+- A first search found no study of entity matching that compares the same model with and
+  without quantization. That is not proof that none exists.
+
+**Questions**
+
+1. **What do we lose?** The same model in full precision, 8 bits and 4 bits: F1 with its own
+   cutoff, how many decisions change at a fixed cutoff, calibration, memory, speed.
+2. **What do we gain?** In the same 8 GB: a larger model in 4 bits against a 2B model in full
+   precision. This is the question that matters for users.
+3. **Do hard details suffer first?** Use the swapped-rule pairs: does a quantized model still
+   notice a changed colour or capacity?
+4. **Our own matcher.** Train in full precision, quantize afterwards, and measure on a laptop.
+
+Score the original twice with other batches first. Answers that already change between two
+such runs are noise and not an effect of quantization.
+
+**In langres.** Fine-tuning already uses 4 bits through transformers and bitsandbytes
+(`QLoRA.load_in_4bit`), but no matcher can be loaded that way. Direction: one plain option,
+such as `quantization="4bit"`, handled by transformers, saved with the model and recorded in the
+measurements. Build it after question 1, so that the default rests on numbers. Not every method
+runs on every device, so an unsupported combination has to fail with a clear message instead
+of silently using full precision.
