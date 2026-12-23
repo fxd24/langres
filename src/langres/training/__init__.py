@@ -6,7 +6,7 @@ distinction is the same one that moved :mod:`langres.report` out of
 against*; how you *arrive at* a fitted matcher is a separate concern with a
 separate dependency stack.
 
-The five modules here are that concern:
+The modules here are that concern:
 
 ===========================  ==========================================
 module                       what it owns
@@ -15,6 +15,7 @@ module                       what it owns
                              ``QLoRA``, ``LabeledCandidate``)
 ``calibration``              ``derive_threshold`` + the Platt/isotonic
                              ``Calibrator``
+``anymatch``                 ``anymatch_pairs``, the AnyMatch training set
 ``fit_report``               the ``FitReport`` fit digest
 ``methods_prompt``           ``Bootstrap`` / ``MIPRO`` / ``GEPA``
 ``methods_calibrate``        ``Platt`` / ``Isotonic``

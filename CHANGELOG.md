@@ -27,6 +27,15 @@
   merge from happening again unless you pass `keep_apart=False`. See
   `examples/golden_records.py`. It also works on the `log` of a store with an
   `AssignPolicy`.
+- **Train a small matcher on your own labelled pairs:**
+  `langres.core.matchers.sequence_classifier.SequenceClassifierMatcher` trains GPT-2 (or
+  another Hugging Face model) to say whether two records are the same. It reads values and
+  not column names, so one matcher can learn from several datasets and be used on records
+  with other columns. `langres.training.anymatch.anymatch_pairs` builds the training pairs
+  of the [AnyMatch paper](https://arxiv.org/abs/2409.04073) from your records and labels.
+  Needs `langres[semantic,trained]`.
+- `langres.data.pairs_from_labels` turns records and labels into training pairs without a
+  candidate search. `langres.data.value_pairs` makes pairs of single values from them.
 - **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
 - **A benchmark for matching places:** `langres.data.geoer` reads the GeoER pairs from
   OpenStreetMap, Foursquare and Yelp. The data has no licence, so it is not shipped;

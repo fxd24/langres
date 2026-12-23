@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import random
 from collections import Counter
 from typing import Any
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, create_model
 
 import langres.training.anymatch as module
 from langres.core.matchers.sequence_classifier import record_text
 from langres.curation.harvest import Correction, align_pairs
+from langres.data import _benchmark_utils as _bu
 from langres.data.mining import pairs_from_labels
 from langres.training.anymatch import anymatch_pairs
 from langres.training.finetune import LabeledCandidate
@@ -156,3 +160,45 @@ def test_a_dataset_with_one_match_is_fine_next_to_others() -> None:
     train, valid = anymatch_pairs({"p": dataset(20, 40), "q": dataset(1, 20)})
     assert sum(y for c, y in record_pairs(train) if c.left.id.startswith("q:")) == 2  # and its flip
     assert not any(y for c, y in valid if c.left.id.startswith("q:"))
+
+
+def _shipped(folder: str) -> tuple[list[Any], list[Correction]]:
+    """The original tables, shuffled, and the train labels of a dataset that ships with langres."""
+    package = f"langres.data.datasets.{folder}"
+    rows = [
+        (side + r.pop("id"), r)
+        for side, file in (("a", "tableA.csv"), ("b", "tableB.csv"))
+        for r in _bu.read_csv_rows(package, file)
+    ]
+    fields: dict[str, Any] = {name: (str | None, None) for name in rows[0][1]}
+    schema = create_model("Row", id=(str, ...), **fields)
+    records = [schema(id=i, **r) for i, r in rows]
+    random.Random(7).shuffle(records)
+    labels = [
+        Correction(
+            left_id="a" + r["ltable_id"], right_id="b" + r["rtable_id"], label=r["label"] == "1"
+        )
+        for r in _bu.read_csv_rows(package, "train.csv")
+    ]
+    return records, labels
+
+
+def test_same_texts_as_the_separate_research_implementation() -> None:
+    """The hashes were made by the script that replicated the paper, not by this code.
+
+    Matches are left out: which ones are hard depends on the version of scikit-learn.
+    """
+    sources = {"ABT": _shipped("abt_buy"), "AMGO": _shipped("amazon_google")}
+    train, _ = anymatch_pairs(sources, valid={"any": dataset(2, 2)}, seed=1)
+
+    def text_hash(pairs: list[LabeledCandidate]) -> str:
+        rows = [[record_text(c.left), record_text(c.right), int(y)] for c, y in pairs]
+        return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+    records = [(c, y) for c, y in train if type(c.left).__name__ == "Row"]
+    values = [(c, y) for c, y in train if type(c.left).__name__ != "Row"]
+    assert (len(records), len(values)) == (4800, 2622)
+    assert text_hash([(c, y) for c, y in records if not y]) == (
+        "651663c561dec0fc6f768d8844c17c89630d18b86e8036e0a6bd02b76805e03a"
+    )
+    assert text_hash(values) == "19e5d4a9f1f3288aab9d71ecc45495f1dfd4d91e649bc73114bb02ffa63619c4"

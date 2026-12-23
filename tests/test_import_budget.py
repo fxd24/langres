@@ -610,6 +610,18 @@ def test_finetune_surface_stays_import_light() -> None:
     )
 
 
+def test_anymatch_parts_stay_import_light() -> None:
+    """The trainable classifier and its training pairs load no model library until ``fit``."""
+    script = (
+        "import sys; import langres.core.matchers.sequence_classifier; "
+        "import langres.training.anymatch; "
+        "leaked = [m for m in ['torch', 'transformers', 'sklearn', 'litellm'] if m in sys.modules]; "
+        "assert not leaked, leaked"
+    )
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_import_langres_is_fast() -> None:
     """Soft timing budget: a warm ``import langres`` should be well under a second.
 
