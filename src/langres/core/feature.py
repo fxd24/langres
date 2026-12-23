@@ -96,6 +96,9 @@ class ComparisonVector(BaseModel):
 def combine_present(similarities: dict[str, float], weights: dict[str, float]) -> float:
     """Combine present-feature similarities into one score, with an evidence floor.
 
+    :mod:`langres.core._bulk_pairs` repeats this calculation in numpy to skip hopeless
+    pairs. Change both together.
+
     This is the over-merge guard. A pair built on too little evidence (a single
     low-weight feature) must not be allowed to score highly just because that
     one feature happened to match. The rule:

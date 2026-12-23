@@ -38,6 +38,7 @@ langres/
 │   │   ├── resolver.py     # ERModel (aliased Resolver): the class + from_schema / fit / the anchor surface; no matcher="auto"
 │   │   ├── _model_state.py     # ERModel layer: what a model IS — slots, identity, the 3 construction doors, schema binding
 │   │   ├── _model_run.py       # ERModel layer: how it RUNS — block → (compare) → score → cluster; dedupe / compare
+│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
 │   │   ├── _model_persist.py   # ERModel layer: how it PERSISTS — the resolver.json manifest + per-slot sidecars (no pickle)
 │   │   ├── _artifacts.py       # component ⇄ ComponentSpec adapters (the leaf _model_persist serializes each slot with)
 │   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare()

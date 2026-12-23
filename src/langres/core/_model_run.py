@@ -48,6 +48,11 @@ stream by anchor -- the legacy spine returned that anchor-group emission order;
 the new spine returns the blocker's carrier order. That intentional, more
 deterministic contract is pinned by ``tests/parity/test_groupwise_spine_w3a.py``.
 
+**One shortcut.** :meth:`ModelRun.resolve` / :meth:`ModelRun.dedupe` get their rows
+from :meth:`ModelRun._pairs_to_cluster`. For the exact shipped all-pairs string
+pipeline it swaps the source stage for one that leaves out pairs that cannot reach the
+cut (:mod:`langres.core._bulk_pairs`); the stages after it are the same.
+
 Everything that scores goes through :meth:`ModelRun._scorer`, so the spend cap
 cannot be bypassed; ``tests/core/test_resolver_spend_cap.py`` AST-bans
 ``<any>.module.forward(...)`` in ``src/`` to keep it that way. The
@@ -65,6 +70,7 @@ from time import perf_counter
 from typing import TYPE_CHECKING, Any, cast
 
 from langres.core._artifacts import op_spec
+from langres.core._bulk_pairs import bulk_source
 from langres.core._model_state import ModelState
 from langres.core.blockers.composite import CompositeBlocker
 from langres.core.clusterer import Clusterer
@@ -104,6 +110,7 @@ from langres.core.op_adapters import (
 from langres.core.pairs import PairRow, Pairs
 from langres.core.registry import UnknownOpType, op_serializer_for_type
 from langres.core.results import DedupeResult, LinkVerdict
+from langres.core.score_type import ScoreType
 from langres.core.serialization import OpSpec
 from langres.core.spend_cap import SpendCappedMatcher
 from langres.tracking.judgement_log import JudgementLog, LoggingMatcher
@@ -507,6 +514,56 @@ class ModelRun(ModelState):
         if self._ops is not None:
             return _run_stages(records, [self._chain_source(), *self._explicit_body(log=log)])
         return _run_stages(records, self._stages(log=log))
+
+    def _pairs_to_cluster(
+        self, records: list[Any], *, log: JudgementLog | None = None
+    ) -> tuple[Pairs[Any], ScoreType | None]:
+        """The scored pairs :meth:`_cluster` needs, and the family of their scores.
+
+        :meth:`_cluster` drops every row below the cut, so for the exact shipped
+        all-pairs string pipeline those rows are skipped before they are built (see
+        :mod:`langres.core._bulk_pairs`). Everything else, and any run that logs its
+        judgements, gets all rows from :meth:`_scored_pairs`. Either way the clusters
+        are the same, but only :meth:`_scored_pairs` returns *every* pair.
+
+        The score type is the scored rows' OWN, not a per-name lookup table: the
+        matcher that ran is the only honest authority on what its scores mean. The
+        first scored row is the first candidate's judgement (one per candidate, in
+        blocker order). ``None`` only when the blocker yielded no pair at all.
+        """
+        source = None
+        if self._ops is None and self.calibrator is None and log is None and self._runs_as_shipped:
+            source = bulk_source(
+                self.blocker,
+                self.comparator,
+                self.module,
+                threshold=getattr(self._clusterer, "threshold", None),
+                monitor=self._spend_monitor,
+            )
+        if source is not None:
+            pairs = _run_stages(records, [source, *self._stages()[1:]])
+            # Constant for this matcher, and there may be no surviving row to ask.
+            return pairs, "heuristic"
+        pairs = self._scored_pairs(records, log=log)
+        return pairs, next(
+            (row.score_type for row in pairs.rows if row.score_type is not None), None
+        )
+
+    @property
+    def _runs_as_shipped(self) -> bool:
+        """Whether no subclass or instance replaces a step the bulk source skips or feeds."""
+        steps = (
+            "_scored_pairs",
+            "_stages",
+            "_block_compare_stages",
+            "_matcher_score",
+            "_scorer",
+            "_cluster",
+        )
+        return all(
+            getattr(getattr(self, step), "__func__", None) is getattr(ModelRun, step)
+            for step in steps
+        )
 
     def _prethreshold_pairs(self, records: list[Any]) -> Pairs[Any]:
         """Scored rows as this model's match cut *sees* them -- that cut not applied.
@@ -1093,7 +1150,7 @@ class ModelRun(ModelState):
         """Resolve records into entity clusters (sets of IDs).
 
         Orchestrates blocking -> (compare) -> score -> cluster through the Op
-        adapters (:meth:`_scored_pairs`, then :meth:`_cluster` -- the explicit
+        adapters (:meth:`_pairs_to_cluster`, then :meth:`_cluster` -- the explicit
         match cut, a :class:`~langres.core.op.ThresholdSelect` at the clusterer's
         threshold, followed by pure-equivalence
         :class:`~langres.core.op_adapters.ClustererStage` clustering over the
@@ -1137,7 +1194,8 @@ class ModelRun(ModelState):
         Returns:
             A list of clusters, each a set of entity IDs.
         """
-        return self._cluster(self._scored_pairs(records))
+        pairs, _score_type = self._pairs_to_cluster(records)
+        return self._cluster(pairs)
 
     # ------------------------------------------------------------------
     # The front door: dedupe a batch / compare one pair
@@ -1207,21 +1265,12 @@ class ModelRun(ModelState):
             return self._dedupe_explicit(records, log=_coerce_log(log))
         normalized = self._prepare(records)
         check_no_duplicate_ids([record["id"] for record in normalized])
-        pairs = self._scored_pairs(normalized, log=_coerce_log(log))
+        pairs, score_type = self._pairs_to_cluster(normalized, log=_coerce_log(log))
         # The pipeline exit: an explicit match cut (ThresholdSelect at the
         # clusterer's threshold) THEN pure-equivalence clustering over the
         # survivors (THEORY.md's Select π vs equivalence π); byte-identical to the
         # legacy clusterer-owned cut -- see _cluster.
         clusters = self._cluster(pairs)
-        # The scored rows' OWN score_type, not a per-name lookup table: the
-        # matcher that ran is the only honest authority on what its scores mean.
-        # The first scored row is the first candidate's judgement (one judgement
-        # per candidate, in blocker order -- so this equals the legacy
-        # ``judgements[0].score_type``). None only when the blocker yielded no
-        # pair at all, which reports "unknown".
-        score_type = next(
-            (row.score_type for row in pairs.rows if row.score_type is not None), None
-        )
         return DedupeResult(
             clusters,
             architecture=type(self).__name__,

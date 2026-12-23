@@ -5,7 +5,8 @@ schema-agnostic, accepting a schema_factory callable to transform raw dicts
 into any Pydantic schema type.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from itertools import combinations
 from typing import Any, ClassVar
 
 from pydantic import BaseModel
@@ -215,9 +216,15 @@ class AllPairsBlocker(Blocker[SchemaT]):
         entities = [self.schema_factory(record) for record in data]
 
         # 2. Generate all pairs with i < j (no duplicates)
-        for i, left in enumerate(entities):
-            for right in entities[i + 1 :]:
-                yield ERCandidate(left=left, right=right, blocker_name="all_pairs_blocker")
+        yield from self.pair_entities(entities, combinations(range(len(entities)), 2))
+
+    @staticmethod
+    def pair_entities(
+        entities: list[SchemaT], indices: Iterable[tuple[int, int]]
+    ) -> Iterator[ERCandidate[SchemaT]]:
+        """Yield this blocker's candidate for each ``(left, right)`` position in ``indices``."""
+        for i, j in indices:
+            yield ERCandidate(left=entities[i], right=entities[j], blocker_name="all_pairs_blocker")
 
     def inspect_candidates(
         self,

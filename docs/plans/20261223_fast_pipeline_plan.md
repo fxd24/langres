@@ -1,6 +1,6 @@
 # Plan: a fast free pipeline, then a search over all of it
 
-Status: reviewed once by Codex and revised, 2026-12-23. Nothing here is built.
+Status: reviewed once by Codex and revised, 2026-12-23. Part 1 is built; parts 2 and 3 are not.
 
 ## Why
 
