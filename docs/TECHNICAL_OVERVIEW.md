@@ -798,6 +798,32 @@ The result of one incremental `Resolver.assign(record)` / `AnchorStore.assign(re
 - `score: Optional[float]`: Best matching score across judged candidates (observability); `None` when there were no candidates or on the idempotent path.
 - `reasoning: Optional[str]`: Human-readable note about the decision.
 
+### EntityLog (`langres.curation.entity_log`)
+
+The append-only history of which record belongs to which entity. `assign` and
+`Canonicalizer` do not use it yet.
+
+- `EntityEvent`: `seq`, `type` (`new`, `link`, `merge`, `split`, `reject`, `review`),
+  `moves` (each record with its entity `before` and `after`), `evidence`, `keep_apart`,
+  `undoes`. There is no undo type: undoing a merge is a `split` and undoing a split is
+  a `merge`, with `undoes` naming the event.
+- `Evidence`: the matched **source record** ids, every candidate entity, score,
+  threshold and runner-up. An event that sends a record to review must list candidates.
+- `keep_apart`: groups of record ids that must not share an entity. Later events that
+  would join them are refused. Leave it out of an undo to allow the same merge again;
+  undoing the event that set it lifts it.
+- `EntityLog(path)`: `append(...)`, `events`, `state`, `content(record_id)`,
+  `delete_content(record_id)`, `save(path)`. Without a path it stays in memory.
+- `EntityState`, from `log.state` or `replay(events)`: `entity_of`, `members`,
+  `resolve` (a merged-away id gives the surviving entity), `in_review`, `are_apart`,
+  `next_entity_id`.
+
+**Guarantees.** Events that contradict the current state are refused, and entity ids are
+never reused. Repeating the append of a stored event returns that event. A last line cut
+off by a crash is ignored; any other damaged line, or an unknown format version, is an
+error. If another process has written to the file, writing raises until the log is opened
+again. Deleting content keeps ids and history, so replay and undo still work.
+
 ## 8. Group + Fit Contracts (W1.0) + SelectMatcher (W1.1)
 
 W1.0 froze two interfaces that later branches build against: this section
