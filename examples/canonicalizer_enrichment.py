@@ -10,7 +10,8 @@ embeddings, no network, $0). It shows the two M5 seams composing:
 3. **`Canonicalizer`** (W2.3): fold that mention into the entity's golden record
    via survivorship. The mention fills a field the golden record *lacked* (its
    ``website``), so the golden record ends up MORE complete than either input —
-   the point of progressive enrichment.
+   the point of progressive enrichment. To keep the records and undo a wrong link or
+   merge, see ``golden_records.py``.
 
 Run it::
 
@@ -98,7 +99,7 @@ def run_demo() -> dict[str, Any]:
     acme_anchor_ids = [rid for rid, eid in store.assignments.items() if eid == acme_entity_id]
     acme_records = [r for r in ANCHOR_RECORDS if r["id"] in acme_anchor_ids]
     golden_before = canon.canonicalize(acme_records, entity_id=acme_entity_id)
-    golden_after = canon.enrich(golden_before, SPARSE_MENTION)
+    golden_after = canon.enrich(golden_before, SPARSE_MENTION, members=acme_records)
 
     # 4. The survivorship policy round-trips through its config artifact (no
     #    pickle): a reloaded Canonicalizer produces the identical golden record.
@@ -106,7 +107,7 @@ def run_demo() -> dict[str, Any]:
         canon_dir = Path(tmp) / "canon"
         canon.save(canon_dir)
         reloaded = Canonicalizer.load(canon_dir)
-        reloaded_after = reloaded.enrich(golden_before, SPARSE_MENTION)
+        reloaded_after = reloaded.enrich(golden_before, SPARSE_MENTION, members=acme_records)
     identical = reloaded_after == golden_after
 
     return {

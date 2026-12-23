@@ -6,9 +6,12 @@ config save/load round-trip (in-process + a fresh subprocess — the M2 lesson).
 """
 
 import json
+import random
 import subprocess
 import sys
+import warnings
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -324,3 +327,141 @@ def test_fresh_process_config_round_trip(tmp_path: Path) -> None:
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
     assert json.loads(proc.stdout) == reference
+
+
+# ----------------------------------------------------------------------------
+# merge(): the same values, and where each came from
+# ----------------------------------------------------------------------------
+
+RULES = ["most_complete", "longest", "most_frequent", "most_recent", "first", "source_priority"]
+
+
+def random_records(rng: random.Random, n: int) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": f"r{i}",
+            "ts": rng.choice([None, 1, 2, 3]),
+            "name": rng.choice([None, "", "X", "YY", "ZZ"]),
+            "phones": rng.choice([None, [], ["1"], ["2"]]),
+            "city": rng.choice([None, "Bern"]),
+        }
+        for i in range(n)
+    ]
+
+
+def test_merge_names_the_source_record_and_the_rule() -> None:
+    canon = Canonicalizer(field_strategies={"phone": "most_recent"}, timestamp_field="seen")
+    merged = canon.merge(
+        {
+            "crm-1": {"id": "1", "name": "Ann Lee", "phone": "111", "seen": 1},
+            "web-7": {"id": "7", "name": "Ann", "phone": "222", "seen": 2, "fax": None},
+        },
+        entity_id="e0",
+    )
+    assert merged.entity_id == "e0"
+    assert merged.member_ids == ("crm-1", "web-7")
+    assert merged.record == {"id": "e0", "name": "Ann Lee", "phone": "222", "seen": 1, "fax": None}
+    phone = merged.provenance["phone"]
+    assert (phone.record_id, phone.rule) == ("web-7", "most_recent")
+    assert [(c.record_id, c.value) for c in phone.candidates] == [
+        ("crm-1", "111"),
+        ("web-7", "222"),
+    ]
+    assert merged.provenance["name"].rule == "most_complete"
+    fax = merged.provenance["fax"]
+    assert (fax.record_id, fax.candidates) == (None, ())
+    assert "id" not in merged.provenance
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_merge_gives_the_values_of_canonicalize(rule: str) -> None:
+    rng = random.Random(0)
+    canon = Canonicalizer(default_strategy=rule, timestamp_field="ts")
+    for _ in range(300):
+        rows = random_records(rng, rng.randint(1, 5))
+        by_id = {r["id"]: r for r in rows}
+        merged = canon.merge(by_id, entity_id="e0")
+        assert merged.record == canon.canonicalize(rows, entity_id="e0")
+        assert merged.provenance.keys() == merged.record.keys() - {"id"}
+        for field, source in merged.provenance.items():
+            if source.record_id is None:
+                assert merged.record[field] is None
+            else:
+                assert by_id[source.record_id][field] == merged.record[field]
+
+
+def test_a_lone_record_is_copied_and_says_so() -> None:
+    merged = Canonicalizer().merge({"r1": {"id": "1", "name": "", "tags": []}}, entity_id="e0")
+    assert merged.record == {"id": "e0", "name": "", "tags": []}
+    assert {(s.record_id, s.rule) for s in merged.provenance.values()} == {("r1", "only_record")}
+    assert merged.provenance["name"].candidates == ()
+
+
+def test_a_record_without_content_stays_a_member_but_supplies_nothing() -> None:
+    canon = Canonicalizer()
+    merged = canon.merge({"r1": None, "r2": {"name": "B"}, "r3": None}, entity_id="e0")
+    assert merged.member_ids == ("r1", "r2", "r3")
+    assert merged.record == {"id": "e0", "name": "B"}
+    assert merged.provenance["name"].record_id == "r2"
+
+    empty = canon.merge({"r1": None}, entity_id="e0")
+    assert (empty.record, empty.provenance) == ({"id": "e0"}, {})
+
+
+def test_merge_needs_a_member() -> None:
+    with pytest.raises(ValueError, match="at least one"):
+        Canonicalizer().merge({}, entity_id="e0")
+
+
+# ----------------------------------------------------------------------------
+# enrich(): adding records one at a time must equal merging them together
+# ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_enrich_with_members_equals_one_batch_merge(rule: str) -> None:
+    rng = random.Random(1)
+    canon = Canonicalizer(default_strategy=rule, timestamp_field="ts")
+    for _ in range(200):
+        rows = random_records(rng, rng.randint(2, 6))
+        golden = canon.canonicalize(rows[:1], entity_id="e0")
+        for i, row in enumerate(rows[1:], start=1):
+            golden = canon.enrich(golden, row, members=rows[:i])
+        assert golden == canon.canonicalize(rows, entity_id="e0")
+
+
+@pytest.mark.parametrize("rule", RULES)
+def test_enrich_without_members_is_right_or_warns(rule: str) -> None:
+    """The known limit of folding: it never gives a different answer silently."""
+    rng = random.Random(2)
+    canon = Canonicalizer(default_strategy=rule, timestamp_field="ts")
+    wrong = 0
+    for _ in range(500):
+        rows = random_records(rng, rng.randint(3, 5))
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            golden = canon.enrich(canon.canonicalize(rows[:-1]), rows[-1])
+        if golden != canon.canonicalize(rows):
+            wrong += 1
+            assert caught
+    assert (wrong > 0) == (rule in ("most_complete", "most_frequent", "most_recent"))
+
+
+def test_enrich_warning_names_fields_but_no_values() -> None:
+    golden = {"id": "e0", "name": "Ann Lee", "city": "Bern", "zip": "3000"}
+    mention = {"id": "9", "name": "Bob", "city": "Bern", "zip": None, "phone": "1"}
+    with pytest.warns(UserWarning, match=r"\['name'\].*members=") as caught:
+        Canonicalizer().enrich(golden, mention)
+    assert "Bob" not in str(caught[0].message)
+    assert caught[0].filename == __file__
+
+
+def test_enrich_keeps_the_golden_id_and_refuses_empty_members() -> None:
+    canon = Canonicalizer()
+    golden = {"id": "e0", "name": "Ann"}
+    mention = {"id": "2", "name": "Ann", "city": "Bern"}
+    member = {"id": "1", "name": "Ann"}
+    assert canon.enrich(golden, mention, members=[member])["id"] == "e0"
+    assert canon.enrich(golden, mention, members=[member], entity_id="e7")["id"] == "e7"
+    with pytest.raises(ValueError, match="members"):
+        canon.enrich(golden, mention, members=[])
