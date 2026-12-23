@@ -235,6 +235,14 @@ def test_fit_stops_after_the_last_epoch(base: str, monkeypatch: pytest.MonkeyPat
     assert next(calls) == 3
 
 
+def test_warns_if_training_finds_no_match(
+    base: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(module, "_f1", lambda *_: 0.0)
+    SequenceClassifierMatcher[Item](base).fit(*zip(*labelled(), strict=True))
+    assert "found none of the matches" in caplog.text
+
+
 def test_f1_counts_a_probability_of_one_half_as_a_match() -> None:
     assert module._f1([0.5, 0.9, 0.1, 0.7], [True, True, True, False]) == pytest.approx(200 / 3)
     assert module._f1([0.1], [True]) == 0.0

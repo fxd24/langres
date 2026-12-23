@@ -217,6 +217,11 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
                 best_weights = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             if epoch - best_epoch >= PATIENCE:
                 break
+        if best_f1 == 0:
+            logger.warning(
+                "%s found none of the matches in valid; it needs more labelled pairs.",
+                type(self).__name__,
+            )
         model.load_state_dict(best_weights)
         self._model, self._tokenizer = model, tokenizer
 
