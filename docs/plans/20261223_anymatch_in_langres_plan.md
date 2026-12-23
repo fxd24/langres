@@ -97,10 +97,11 @@ matcher = AnyMatch().fit_matcher({"products": shop, "customers": (customers, cus
 ```python
 train, valid = anymatch_pairs(sources, seed=0)                         # new: the recipe
 matcher = SequenceClassifierMatcher("openai-community/gpt2")           # new: the model
-matcher.fit(train.candidates, train.labels, valid=valid, seed=0)
+matcher.fit(*zip(*train), valid=valid, seed=0)
 ```
 
-`valid` decides when training stops. `anymatch_pairs` sets it aside **first**, from the original
+All parts take and return lists of `(candidate, label)`, the pair type that langres already has, so
+they can be combined freely. `valid` decides when training stops. `anymatch_pairs` sets it aside **first**, from the original
 labelled pairs, and builds the training set from the rest: a tenth of the matches and a tenth of
 the non-matches of each dataset. So these pairs influence neither the search for hard matches nor
 the balance, and the model is judged on real record pairs. With `valid=` the caller supplies them.
@@ -192,6 +193,11 @@ One difference is a failure. Both sides call the same `mine_misclassified_pairs`
 `sample_negative_pairs` and `flip_pairs`, so step 1 cannot find an error in those three. The
 research script needs 12 s to build one target ✔.
 
+**Result, 2026-12-23: passed.** All 27 training sets, all validation and test texts, and for seed 1
+the token ids, batches, starting weights and training constants are equal ✔
+(`reproduction_step1.json`, `reproduce.py`). As a control, one renamed dataset, another seed or one
+changed label each make the check fail.
+
 ### Step 2: the same result. GPU.
 
 Both sides use seed 1. The GPU does not promise identical sums, so results may differ slightly.
@@ -264,7 +270,7 @@ def only_hard(pairs, seed):
 rest, valid = set_aside(pairs_from_labels(products, product_labels), seed=0)
 chosen = only_hard(rest, seed=0)
 matcher = SequenceClassifierMatcher("openai-community/gpt2")
-matcher.fit([c for c, _ in chosen], [y for _, y in chosen], valid=valid, seed=0)
+matcher.fit(*zip(*chosen), valid=valid, seed=0)
 ```
 
 `set_aside` is the function that `anymatch_pairs` uses. Without `valid=`, `fit` calls it on what it
@@ -292,7 +298,7 @@ train, valid = anymatch_pairs(
     {"strict": (strict_records, strict_labels), "loose": (loose_records, loose_labels)}, seed=0
 )
 matcher = RuleMatcher("openai-community/gpt2")
-matcher.fit(train.candidates, train.labels, valid=valid, seed=0)
+matcher.fit(*zip(*train), valid=valid, seed=0)
 ```
 
 - One matcher learns from several rules, because each pair brings its own. That is the point:
@@ -319,8 +325,10 @@ disagreements between teachers would be another method with `fit_matcher`.
    fixed**, because the first example uses `split=0.2`.
 2. **A column can contain the answer.** In Fodors-Zagats the column `class` is the label. Such a
    column must be left out of the schema; the guide says so.
-3. **Saved size.** About 500 MB (*estimate*: 124 million weights of 4 bytes). The weights are
-   copied into the saved folder.
+3. **Saved size.** 503 MB with GPT-2 ✔. The weights are copied into the saved folder.
+   `save_pretrained` for the Hugging Face Hub refuses such a model ✔, because langres publishes no
+   trained state there. Sharing a trained matcher means sharing the folder. Changing that is a
+   separate decision.
 4. **Installation.** `[semantic]` for the model and the candidate search, `[trained]` for finding
    hard matches. No new dependency.
 5. **Licences.** Written from the paper; the authors' code has no licence and was not opened. We
@@ -340,11 +348,9 @@ the same function and starts after that branch is merged.
 | `src/langres/core/registry.py`, `src/langres/_pretrained_artifact.py` | entries so that `load` finds the class and the Hub export names the base model and the extra |
 | `src/langres/data/mining.py`, `src/langres/data/__init__.py` | `pairs_from_labels`, `value_pairs`; correct the docstring of `augment_by_attribute`, which wrongly calls itself the AnyMatch step |
 | `src/langres/training/anymatch.py` | new: `anymatch_pairs` |
-| `tools/refactor_target_packages.json` | an entry for the new core module, if its check asks for one |
-| `tests/core/matchers/test_sequence_classifier.py`, `tests/training/test_anymatch.py`, `tests/data/test_mining.py` | new and extended; a tiny random GPT-2, no download |
-| `tests/examples/test_anymatch_reproduction.py` | new: small version of step 1 |
+| `tests/core/matchers/test_sequence_classifier.py`, `tests/training/test_anymatch.py`, `tests/data/test_mining.py` | new and extended; a tiny random GPT-2, no download; `test_anymatch.py` holds the small version of step 1 |
 | `tests/test_import_budget.py` | `import langres` must not load torch through the new names |
-| `.claude/rules/source-map.md`, `CHANGELOG.md` | describe the new files |
+| `src/langres/training/__init__.py`, `.claude/rules/source-map.md`, `CHANGELOG.md` | describe the new files |
 
 **PR 2: `fit(method=AnyMatch())`.** After PR 1, `fix/finetune-save-and-empty-split` and a fix for
 `split=` (section 7, trap 1).
@@ -363,12 +369,12 @@ the same function and starts after that branch is merged.
 
 | File | Change |
 |---|---|
-| `examples/research/anymatch/reproduce.py` | new: steps 1 and 2 through the langres classes |
+| `examples/research/anymatch/reproduce.py` | step 1 exists; step 2 through the langres classes |
 | `examples/research/anymatch/results/` | results and the generated comparison table |
 | `examples/research/anymatch/PROTOCOL.md` | dated note |
 
-Step 1 is run in full while PR 1 is open, and ABT and AMGO while PR 2 is open, so a difference is
-found before anything is merged. No release announces AnyMatch before PR 3 has passed.
+Step 1 has been run for PR 1. ABT and AMGO are run while PR 2 is open, so a difference is
+found before that is merged. No release announces AnyMatch before PR 3 has passed.
 
 ## 9. Not included
 
