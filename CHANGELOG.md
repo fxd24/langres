@@ -7,8 +7,25 @@
 - **A history log for entities:** `langres.curation.entity_log.EntityLog`. It records
   every time a record starts, joins or leaves an entity, with the evidence, and
   computes the current entities by replaying that history. It keeps each record's full
-  content and can delete it on request. Nothing in langres writes to it yet:
-  `assign` and `Canonicalizer.enrich` behave as before.
+  content and can delete it on request. `GoldenRecords` (below) writes to it; `assign`
+  does not yet.
+- **Merged records with undo:** `langres.curation.golden_records.GoldenRecords`. It
+  computes one merged record per entity from an `EntityLog` and says which source record
+  and rule gave each value. `merge`, `split` and `undo` change who belongs together.
+  Undo brings back the old ids, members and values, places records that arrived later
+  with the records they matched (or in review if that is unclear), and blocks the same
+  merge from happening again unless you pass `keep_apart=False`. See
+  `examples/golden_records.py`.
+- **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
+
+### Fixed
+
+- **`Canonicalizer.enrich` could pick the wrong value** when a golden record was built up
+  one record at a time, because it no longer knows the values that lost. This affects
+  `most_complete` (the default), `most_frequent` and `most_recent`. Pass the source
+  records as `members=` to get the same result as merging them all together. Calls
+  without `members` return what they did before, and now give a `UserWarning` when the
+  two records disagree on a field that uses one of these rules.
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

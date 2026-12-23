@@ -361,7 +361,7 @@ custom pipelines. See [docs/DX_RESOLVER.md](docs/DX_RESOLVER.md) and
 | Classical/probabilistic baseline judges (`RandomForestMatcher`, `FellegiSunterMatcher`), `CascadeMatcher`, set-wise `SelectMatcher` | ✅ shipped |
 | Blocking algebra (`KeyBlocker`, `CompositeBlocker` union/intersection/difference) | ✅ shipped |
 | **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. Later calls do not search records added by `assign`; no measured false-merge rate, no undo |
-| **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`) | ✅ shipped |
+| **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`; `GoldenRecords`: source of each value, merge, split, undo) | ✅ shipped |
 | Evaluation instrument: benchmark registry, `evaluate()`, `EvalReport` tearsheet | ✅ shipped |
 | **Self-tuning blocking search** (`langres.optimize` — `propose→run→eval→keep` over a `SearchSpace`, gated by a loss-like `Objective`) | ✅ shipped (blocking vertical; matching + fine-tuning roadmap) |
 | **Fine-tuning a small LM** on harvested labels — the next cost rung (`QLoRA`, `run_finetune`, `finetune`; `[finetune]` extra) | ✅ shipped (see the caveat below) |

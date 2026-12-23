@@ -12,6 +12,8 @@ produces are kept:
 - **Keep the history** -- :mod:`langres.curation.entity_log` (``EntityLog``: every
   new / link / merge / split / reject / review event, replayed to the current entities).
 - **Canonicalise** -- :mod:`langres.curation.canonicalizer`.
+- **Merge, split and undo** -- :mod:`langres.curation.golden_records` (``GoldenRecords``:
+  each entity's merged record with provenance, computed from the entity log).
 - **Cold-start a gold set** (the former ``langres.bootstrap``, dissolved into
   this package): the data contract (:class:`GoldPair`, :class:`GoldSet`), the
   :class:`Miner` / :class:`Labeler` interfaces, :class:`HardNegativeMiner`

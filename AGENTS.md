@@ -90,8 +90,9 @@ langres/
 │   │   ├── review.py       # select_for_review + ReviewQueue (pick the uncertain margin)
 │   │   ├── harvest.py      # Correction/CorrectionLog, harvest_labeled_pairs, derive_threshold_from_pairs, align_pairs
 │   │   ├── anchor_store.py         # AnchorStore / ClusterDelta (hold the anchors; assign incoming records)
-│   │   ├── entity_log.py           # EntityLog / EntityEvent / replay: append-only JSONL history of which record is in which entity + record content. Checks and stores decisions, makes none; AnchorStore/Canonicalizer do not use it yet
-│   │   ├── canonicalizer.py        # Canonicalizer (survivorship: fold a cluster into one golden record)
+│   │   ├── entity_log.py           # EntityLog / EntityEvent / replay: append-only JSONL history of which record is in which entity + record content. Checks and stores decisions, makes none; golden_records.py writes to it, AnchorStore does not yet
+│   │   ├── canonicalizer.py        # Canonicalizer (survivorship: fold a cluster into one golden record); .merge() -> MergedRecord with per-field provenance
+│   │   ├── golden_records.py       # GoldenRecords: merged record per entity COMPUTED from an EntityLog (never stored), + merge/split/undo events
 │   │   └── base.py, miners.py, models.py, labelers.py, bootstrapper.py, report.py, _pairs.py  # gold-set cold-start: Miner/Labeler, HardNegativeMiner, GoldPair/GoldSet, Bootstrapper, BootstrapReport
 │   ├── training/       # fitting/calibrating a matcher (what PRODUCES a tuned model, NOT ER modelling — beside core, like report/): finetune (QLoRA, [finetune] lazy), calibration (derive_threshold/Calibrator, [trained]), fit_report (FitReport), methods_prompt (Bootstrap/MIPRO/GEPA), methods_calibrate (Platt/Isotonic). core → training is non-zero by design (resolver.fit + _exports/_training) — see tests/test_import_tangle.py
 │   ├── methods.py      # method registry / _make_module_builder (benchmark path)

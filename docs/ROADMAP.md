@@ -131,8 +131,9 @@ Two properties make this work and must be designed in:
 
 This is **UC2 (Entity Linking) ⊕ UC4 (Master Data Creation), run incrementally** —
 see §2.5. langres provides the *brain* (the linker + the canonicalization rules,
-as a versioned artifact); the consumer provides the *body* (the persistent golden
-store, the event log, reversibility).
+as a versioned artifact) and a file-based history with undo
+(`curation.entity_log`, `curation.golden_records`); the consumer provides the rest
+of the *body* (the database, the service, who may merge what).
 
 ### 2.5 Use-case coverage — the compass
 
@@ -145,7 +146,7 @@ the consumer** (the consumer owns the stateful "body"; langres owns the "brain")
 | **UC1 Deduplication** (batch → clusters) | M2 | **shipped** (M2 + `dedupe()`, now `ERModel.dedupe` / a named architecture's `.dedupe()`) |
 | **UC2 Entity Linking** (link to a target store) | M5 (incremental `assign`) | **partial** — `assign` links to the entities it was built with; records it adds are not searched by later calls. Cross-source `stream_against` reserved |
 | **UC10 Fuzzy FK** (special case of UC2) | via M5 | **partial** via `assign` (same limit as UC2) |
-| **UC4 Master Data Creation** (golden records / survivorship) | M5 — **promoted** (the consumer needs golden labels *now*, not V1.1) | **shipped** (`Canonicalizer` + enrichment) |
+| **UC4 Master Data Creation** (golden records / survivorship) | M5 — **promoted** (the consumer needs golden labels *now*, not V1.1) | **shipped** (`Canonicalizer` + enrichment; `GoldenRecords` with provenance and undo) |
 | ⭐ **Flagship: incremental linking + progressive golden-record enrichment** (§2.4) | M5 (= UC2 ⊕ UC4 + Enricher loop) | **partial** — `assign` and `Canonicalizer.enrich` both work, but new entities are not searchable, so the store does not grow; no measured false-merge rate, no undo |
 | **UC9 Negative constraints** (cannot-link) | M6 (constrained clustering) | on path |
 | **Human-in-the-loop** labeling | M1 (bootstrapper labeler — human option) | on path |
