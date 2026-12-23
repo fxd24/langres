@@ -8,7 +8,8 @@ produces are kept:
 - **Harvest the corrections** -- :mod:`langres.curation.harvest`
   (``Correction`` / ``CorrectionLog``, ``harvest_labeled_pairs``,
   ``derive_threshold_from_pairs``).
-- **Hold the anchors** -- :mod:`langres.curation.anchor_store`.
+- **Hold the anchors** -- :mod:`langres.curation.anchor_store`; the rule that places a new
+  record is in :mod:`langres.curation.assign_policy` (``AssignPolicy``, opt-in).
 - **Keep the history** -- :mod:`langres.curation.entity_log` (``EntityLog``: every
   new / link / merge / split / reject / review event, replayed to the current entities).
 - **Canonicalise** -- :mod:`langres.curation.canonicalizer`.

@@ -463,6 +463,10 @@ class EntityLog:
             raise KeyError(f"unknown record {record_id!r}")
         return copy.deepcopy(self._contents[record_id])
 
+    def has_content(self, record_id: str) -> bool:
+        """Whether :meth:`content` would return something, without copying it."""
+        return self._contents.get(record_id) is not None
+
     def append(
         self,
         type: EntityEventType,

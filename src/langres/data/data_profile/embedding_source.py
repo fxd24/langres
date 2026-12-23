@@ -376,12 +376,12 @@ class NpySource(_RowGatherSource):
         """
         # Deferred import keeps this module core-only at import time; the manifest
         # schema itself is import-light (pydantic + core.models, no faiss).
-        from langres.curation.anchor_store import AnchorStoreManifest
+        from langres.curation.anchor_store import read_manifest
 
         root = Path(state_dir)
         vectors_path = _locate(root, _CORPUS_VECTORS)
         manifest_path = _locate(root, _ANCHOR_MANIFEST)
-        manifest = AnchorStoreManifest.model_validate_json(manifest_path.read_text())
+        manifest = read_manifest(manifest_path)
         anchor_ids: list[Hashable] = list(manifest.anchor_ids)
 
         metric: str | None = None

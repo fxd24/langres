@@ -436,6 +436,24 @@ class FAISSIndex:
             self.metric,
         )
 
+    def add(self, texts: list[str]) -> None:
+        """Add texts to a built index, embedding only the new ones.
+
+        They get the next positions, so earlier positions keep their meaning. The result
+        is the same as :meth:`create_index` on all texts at once.
+
+        Raises:
+            RuntimeError: If the index was not built with :meth:`create_index`.
+        """
+        if self._index is None or self._corpus_embeddings is None or self._corpus_texts is None:
+            raise RuntimeError("Index not built. Must call create_index() first.")
+        embeddings = self.embedder.encode(texts).astype(np.float32)
+        if self.metric == "cosine":
+            faiss.normalize_L2(embeddings)
+        self._index.add(embeddings)
+        self._corpus_embeddings = np.concatenate([self._corpus_embeddings, embeddings])
+        self._corpus_texts = [*self._corpus_texts, *texts]
+
     def search(
         self,
         query_texts: str | list[str] | np.ndarray,

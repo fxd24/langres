@@ -42,6 +42,7 @@ flywheel harvest → closed-loop flywheel → person:
   deduplication with `save`/`load`.
 - **`incremental_assign.py`** — `AnchorStore` for incremental single-record
   assignment: "does this new record belong to an existing entity, or is it new?"
+  Includes the opt-in `AssignPolicy`: records that arrive later are searched too.
 - **`canonicalizer_enrichment.py`** — the enrichment loop: a sparse mention
   links to an entity and enriches its golden record ($0, deterministic).
 - **`judgement_log_demo.py`** — the flywheel inlet: log every judge call

@@ -7,8 +7,23 @@
 - **A history log for entities:** `langres.curation.entity_log.EntityLog`. It records
   every time a record starts, joins or leaves an entity, with the evidence, and
   computes the current entities by replaying that history. It keeps each record's full
-  content and can delete it on request. Nothing in langres writes to it yet:
-  `assign` and `Canonicalizer.enrich` behave as before.
+  content and can delete it on request. `assign` writes to it if you opt in (next
+  entry); `Canonicalizer.enrich` behaves as before.
+- **`assign` can learn from new records (opt-in).** Pass
+  `policy=AssignPolicy(review_from=...)` to `build_anchor_store` or
+  `AnchorStore.load`. Records added by `assign` are then searched too, the best match
+  wins instead of the oldest, and unclear records come back as `review` for
+  `AnchorStore.place`. After the first `save`, every decision is on disk when the call
+  returns. Without a policy, decisions and saved files are unchanged; the policy is
+  planned to become the default in a later release. See
+  [AssignPolicy](https://github.com/fxd24/langres/blob/main/docs/TECHNICAL_OVERVIEW.md).
+- `FAISSIndex.add(texts)` adds to a built index and embeds only the new texts.
+
+### Changed
+
+- `ClusterDelta.entity_id` is now typed `str | None`, because a record in review has no
+  entity. Without a policy it is still always a string, but a type checker may ask for a
+  check. `ClusterDelta` also has a new field, `evidence`, which is `None` without a policy.
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

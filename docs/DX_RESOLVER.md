@@ -161,7 +161,8 @@ clusters identical to the in-process run.
 - **Incremental single-record assignment** (shipped):
   `resolver.build_anchor_store(records)` once, then `resolver.assign(new_record)`
   → `ClusterDelta` (`link` to a stable entity id, or `new`); the serializable
-  `AnchorStore` persists alongside the artifact. Runnable:
+  `AnchorStore` persists alongside the artifact. Pass `policy=AssignPolicy()` to
+  search records added by `assign` as well and to get `review` for unclear ones. Runnable:
   [`examples/incremental_assign.py`](https://github.com/fxd24/langres/blob/main/examples/incremental_assign.py).
 - **Cross-source linking** (not yet available): `.link()` / `.stream_against()`
   raise `NotImplementedError` today — reserved stubs on the roadmap.

@@ -360,7 +360,7 @@ custom pipelines. See [docs/DX_RESOLVER.md](docs/DX_RESOLVER.md) and
 | DSPy prompt-tuned judges (`DSPyMatcher`) — tune a smaller, cheaper LLM on harvested labels | ✅ shipped |
 | Classical/probabilistic baseline judges (`RandomForestMatcher`, `FellegiSunterMatcher`), `CascadeMatcher`, set-wise `SelectMatcher` | ✅ shipped |
 | Blocking algebra (`KeyBlocker`, `CompositeBlocker` union/intersection/difference) | ✅ shipped |
-| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. Later calls do not search records added by `assign`; no measured false-merge rate, no undo |
+| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. With `policy=AssignPolicy()` (opt-in) added records are searched too and unclear ones go to review. False merges are measured on one development set only; undo works by appending events to `store.log`, without a helper yet |
 | **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`) | ✅ shipped |
 | Evaluation instrument: benchmark registry, `evaluate()`, `EvalReport` tearsheet | ✅ shipped |
 | **Self-tuning blocking search** (`langres.optimize` — `propose→run→eval→keep` over a `SearchSpace`, gated by a loss-like `Objective`) | ✅ shipped (blocking vertical; matching + fine-tuning roadmap) |
@@ -478,10 +478,11 @@ invented that loop. The delta:
   architecture, or `Resolver.from_schema`) for durable artifacts.
 - **`FuzzyString` is for small files and can merge unrelated records.** See the
   [measured limits](#first-run-one-command-offline-0) beside the first example.
-- **`assign` does not learn from new records.** It searches only the records given
-  to `build_anchor_store`. Two new records for the same unseen entity become two
-  entities. To include them, rebuild the store with all records; the rebuilt
-  store numbers its entities again.
+- **By default, `assign` does not learn from new records.** It searches only the
+  records given to `build_anchor_store`, so two new records for the same unseen
+  entity become two entities. `build_anchor_store(records, policy=AssignPolicy())`
+  searches them too; import it from `langres.curation.assign_policy`. This is
+  planned to become the default in a later release.
 - **Singletons are dropped.** `.dedupe()` / `Resolver.resolve` return only
   multi-record clusters (connected components with an edge); a record that
   matches nothing does not appear in the output.

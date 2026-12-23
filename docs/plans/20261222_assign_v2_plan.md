@@ -1,6 +1,12 @@
 # Better one-at-a-time linking: `assign` v2
 
-> **Status:** proposal, 2026-12-22. No change to `src/` yet. Numbers are from **development
+> **Status:** option B built 2026-12-23, opt-in through `AssignPolicy`; see
+> `docs/TECHNICAL_OVERVIEW.md` for what it does. Sections 1 to 10 are the proposal as
+> written, and differ from the result in four places: there is no `grow` setting (having
+> a policy is the switch); a missing verdict sends a record to review only if nothing
+> matched; the vector index gained an `add` method instead of a side list; and langres
+> versions without policies refuse the new file with a validation error, not a version
+> message. `ERModel.save` still does not save the store. Numbers are from **development
 > blocks only** (45 blocks, 1,437 records) in
 > `examples/research/results/assign_linking/dev.md`, unless marked held-out.
 
