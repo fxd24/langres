@@ -103,6 +103,11 @@ def main():
     first = score(engine, prompts, index, yes, 32)
     torch.cuda.synchronize()
     result["score_s"] = round(time.perf_counter() - start, 2)
+    # The first pass also compiles kernels for each new batch shape, so time it again.
+    start = time.perf_counter()
+    score(engine, prompts, index, yes, 32)
+    torch.cuda.synchronize()
+    result["score_again_s"] = round(time.perf_counter() - start, 2)
     second = score(engine, prompts, index, yes, 5)
     result["peak_gb"] = round(torch.cuda.max_memory_reserved() / 1e9, 2)
     result["noise_max"] = max(abs(first[k] - second[k]) for k in first)
