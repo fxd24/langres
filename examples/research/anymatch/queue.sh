@@ -6,19 +6,17 @@ cd "$(dirname "$0")" || exit 1
 export PYTORCH_ALLOC_CONF=expandable_segments:True
 mkdir -p out logs
 while read -r run; do
-  failures=0
   while [ ! -f "out/$run.json" ]; do
     [ -f STOP ] && { echo "STOPPED before $run"; exit 0; }
     flock ../gpu.lock ../.venv-more/bin/python train.py "$run" >> "logs/$run.log" 2>&1
     code=$?
-    if [ $code -ne 0 ] && [ $code -ne 75 ]; then
-      failures=$((failures + 1))
-      echo "$(date +%T) $run failed with $code ($failures)"
-      [ $failures -ge 3 ] && break
-      sleep 60
+    if [ $code -ne 0 ] && [ $code -ne 75 ]; then # 75: chunk is over, go on
+      grep -q OutOfMemoryError "logs/$run.log" && why="out of GPU memory" || why="exit code $code"
+      echo "$(date +%T) QUEUE STOPPED: $run failed, $why"
+      exit 1
     fi
     sleep 5 # let the other user of the lock in
   done
-  [ -f "out/$run.json" ] && echo "$(date +%T) $run done"
+  echo "$(date +%T) $run done"
 done < "$1"
 echo DONE

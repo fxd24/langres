@@ -32,7 +32,9 @@ EPOCHS = 50
 PATIENCE = 6
 BATCH = 32
 RECORD_TOKENS = 256
-MEMORY_TOKENS = 4096  # a batch with more tokens is computed in parts; the step is the same
+# A batch with more padded tokens than this is computed in parts; the result is the same.
+TRAIN_TOKENS = 4096
+PREDICT_TOKENS = 16384
 
 
 def read(path: Path) -> Any:
@@ -74,9 +76,9 @@ def batches(lengths: list[int], size: int, generator: random.Random | None) -> l
     return out
 
 
-def parts(batch: list[int], lengths: list[int]) -> list[list[int]]:
+def parts(batch: list[int], lengths: list[int], limit: int) -> list[list[int]]:
     """Cut a batch so that each part fits in memory once padded."""
-    size = max(1, MEMORY_TOKENS // max(lengths[i] for i in batch))
+    size = max(1, limit // max(lengths[i] for i in batch))
     return [batch[i : i + size] for i in range(0, len(batch), size)]
 
 
@@ -93,12 +95,33 @@ def collate(ids: list[list[int]], pad: int) -> dict[str, torch.Tensor]:
 def predict(model: Any, ids: list[list[int]], pad: int) -> list[float]:
     model.eval()
     out = [0.0] * len(ids)
+    lengths = [len(i) for i in ids]
+    small = [p for b in batches(lengths, 128, None) for p in parts(b, lengths, PREDICT_TOKENS)]
     with torch.inference_mode(), torch.autocast("cuda", torch.bfloat16):
-        for batch in batches([len(i) for i in ids], 128, None):
+        for batch in small:
             logits = model(**collate([ids[i] for i in batch], pad)).logits.float()
             for i, p in zip(batch, logits.softmax(-1)[:, 1].tolist(), strict=True):
                 out[i] = round(p, 6)
     return out
+
+
+def train_step(
+    model: Any, optimizer: Any, ids: list[list[int]], labels: list[int], pad: int
+) -> float:
+    """One optimiser step on one batch. Returns the summed loss of its pairs."""
+    total = 0.0
+    lengths = [len(i) for i in ids]
+    for part in parts(list(range(len(ids))), lengths, TRAIN_TOKENS):
+        with torch.autocast("cuda", torch.bfloat16):
+            loss = model(
+                **collate([ids[i] for i in part], pad),
+                labels=torch.tensor([labels[i] for i in part]).cuda(),
+            ).loss
+        (loss * len(part) / len(ids)).backward()
+        total += loss.item() * len(part)
+    optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
+    return total
 
 
 def main() -> int:
@@ -172,16 +195,9 @@ def main() -> int:
         model.train()
         total = 0.0
         for batch in batches(lengths, BATCH, random.Random(f"{seed}-{epoch}")):
-            for part in parts(batch, lengths):
-                with torch.autocast("cuda", torch.bfloat16):
-                    loss = model(
-                        **collate([ids[i] for i in part], pad),
-                        labels=torch.tensor([labels[i] for i in part]).cuda(),
-                    ).loss
-                (loss * len(part) / len(batch)).backward()
-                total += loss.item() * len(part)
-            optimizer.step()
-            optimizer.zero_grad(set_to_none=True)
+            total += train_step(
+                model, optimizer, [ids[i] for i in batch], [labels[i] for i in batch], pad
+            )
         score = f1(predict(model, valid_ids, pad), valid_labels)
         slowest = max(slowest, time.time() - begin)
         history.append(

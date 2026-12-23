@@ -144,3 +144,11 @@ takes part in this work, other than the matcher itself.
   batch is computed in parts whose gradients are added up. The optimiser step still sees 32
   pairs. The runs are listed in `runs.txt`, in the order in which they are started; the
   `no_overlap` runs come before the ablations because there are only two of them.
+- 2026-12-23, after `full__ABT__s1` had finished, its test score not looked at: AMGO and BEER
+  (seed 1) ran out of GPU memory three times each, always in the validation pass after the
+  first epoch, where 128 long pairs were computed at once. Evaluation batches are now also cut
+  by padded tokens. Training steps are computed exactly as before, so ABT is kept; its
+  probabilities can differ from the new code by rounding only. The peak on the longest batches
+  of all nine datasets (`memory_check.py`) is 5,227 MiB. The queue now stops at the first
+  failure and says why; before, it skipped a run after three failures. AMGO, BEER and the
+  interrupted DBAC run had saved no checkpoint and start from the beginning.
