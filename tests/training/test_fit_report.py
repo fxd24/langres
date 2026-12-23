@@ -183,6 +183,7 @@ def test_pairs_path_sets_coverage_and_heldout_metrics() -> None:
     # A split was given and a valid component exists, so held-out pair metrics exist.
     assert report.metrics is not None
     assert "Held-out pair metrics" in report.to_markdown()
+    assert "F1 can look better here than on real data" in report.to_markdown()
     # The matcher was actually trained on the train split (label count == n_train).
     assert module.fit_calls
     assert len(module.fit_calls[0][1]) == report.n_train

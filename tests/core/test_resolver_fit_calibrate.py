@@ -154,6 +154,7 @@ def test_fit_calibrate_reports_brier_ece_before_after_on_valid() -> None:
     assert delta.brier_after <= delta.brier_before
     assert delta.ece_after <= delta.ece_before
     assert "Calibration (platt" in resolver.fit_report_.to_markdown()
+    assert "Brier and ECE can differ on real data" in resolver.fit_report_.to_markdown()
 
 
 def test_no_split_leaves_calibration_delta_none() -> None:
