@@ -1,17 +1,25 @@
-"""The AnyMatch training set: which labelled pairs a small model learns matching from.
+"""Train a small model to match records, after the AnyMatch paper (arXiv 2409.04073).
 
-:func:`anymatch_pairs` builds it from one or more labelled datasets, after the AnyMatch paper
-(arXiv 2409.04073). Train :class:`~langres.core.matchers.sequence_classifier.SequenceClassifierMatcher`
-on the result::
+:class:`AnyMatch` trains on your labelled pairs::
 
-    train, valid = anymatch_pairs(
+    labels = [Correction(left_id="a1", right_id="b7", label=True), ...]
+    model = Resolver.from_schema(Product, blocker="embedding", threshold=0.5)
+    model.fit(records, pairs=labels, split=0.2, method=AnyMatch())
+
+or on several datasets, for records with yet other columns. That works because the model reads
+values and not column names::
+
+    matcher = AnyMatch().fit_matcher(
         {"products": (products, product_labels), "customers": (customers, customer_labels)}
     )
-    matcher = SequenceClassifierMatcher("openai-community/gpt2")
-    matcher.fit(*zip(*train), valid=valid)
+    places = Resolver.from_schema(Place, blocker="embedding", matcher=matcher, threshold=0.5)
 
-Because the matcher reads values and not column names, the datasets can have different columns,
-and the matcher can be used on records with yet other columns.
+Write labels by hand as :class:`~langres.curation.harvest.Correction`. ``LabeledPair`` is for
+labels read from a judgement log and also needs a score and a source.
+
+:func:`anymatch_pairs` is the recipe alone: which pairs the model learns from. The same names,
+labels and seed give the same pairs on one machine with fixed package versions. On another
+machine, or with another rapidfuzz version, a few of the hard matches can differ.
 
 A dataset with more than 1,200 labelled pairs needs scikit-learn (the ``[trained]`` extra) to
 find its hard matches.
@@ -24,9 +32,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, TypeAlias
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from langres.core.matchers.sequence_classifier import require_matches_and_non_matches, set_aside
+from langres.core.matchers.sequence_classifier import (
+    SequenceClassifierMatcher,
+    require_matches_and_non_matches,
+    set_aside,
+)
+from langres.core.methods_api import Method
 from langres.curation.harvest import AlignedSplit, Correction, LabeledPair
 from langres.data.mining import (
     flip_pairs,
@@ -36,9 +49,10 @@ from langres.data.mining import (
     sample_negative_pairs,
     value_pairs,
 )
+from langres.tracking.trackers import TrackerSpec
 from langres.training.finetune import LabeledCandidate
 
-__all__ = ["LabeledSource", "anymatch_pairs"]
+__all__ = ["AnyMatch", "LabeledSource", "anymatch_pairs"]
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +69,48 @@ LabeledSource: TypeAlias = (
 MATCHES = 400
 NON_MATCHES_PER_MATCH = 2
 VALUE_PAIRS = 600
+
+
+class AnyMatch(Method):
+    """Train a small classifier on labelled pairs: the ``method=`` object.
+
+    ``Resolver.fit(records, pairs=labels, method=AnyMatch())`` trains on one dataset and
+    replaces the matcher of that pipeline. :meth:`fit_matcher` trains on several.
+
+    Attributes:
+        base: Hugging Face id or folder of the model to start from. Tried with GPT-2 only.
+        tracker: Shows the loss after every epoch in an experiment tracker, for example
+            ``"trackio"``. Its ``early_stopping_f1`` only chooses the epoch; it looks better
+            than the matcher is on new records.
+    """
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    kind = "finetune"
+
+    base: str = "openai-community/gpt2"
+    tracker: TrackerSpec = None
+
+    def describe(self) -> str:
+        """What is trained."""
+        return f"AnyMatch: train {self.base} on labelled pairs"
+
+    def fit_matcher(
+        self,
+        sources: Mapping[str, LabeledSource],
+        *,
+        valid: Mapping[str, LabeledSource] | None = None,
+        seed: int = 0,
+    ) -> SequenceClassifierMatcher[Any]:
+        """Choose the pairs with :func:`anymatch_pairs`, train on them, return the matcher.
+
+        The arguments and errors are those of :func:`anymatch_pairs`.
+        """
+        train, held = anymatch_pairs(sources, valid=valid, seed=seed)
+        matcher: SequenceClassifierMatcher[Any] = SequenceClassifierMatcher(self.base)
+        candidates, labels = zip(*train, strict=True)
+        matcher.fit(candidates, labels, valid=held, seed=seed, tracker=self.tracker)
+        return matcher
 
 
 def anymatch_pairs(
@@ -77,7 +133,7 @@ def anymatch_pairs(
             matches and non-matches of each dataset, taken out before anything else
             (:func:`~langres.core.matchers.sequence_classifier.set_aside`). Records can be on
             both sides, so do not report a score on these pairs as quality.
-        seed: Fixes every random choice.
+        seed: Fixes every random choice, on one machine with fixed package versions.
 
     Returns:
         ``(train, valid)``.

@@ -34,6 +34,12 @@
   with other columns. `langres.training.anymatch.anymatch_pairs` builds the training pairs
   of the [AnyMatch paper](https://arxiv.org/abs/2409.04073) from your records and labels.
   Needs `langres[semantic,trained]`.
+- **`fit(method=AnyMatch())`** trains such a matcher inside a pipeline, and
+  `AnyMatch().fit_matcher({"name": (records, labels)})` trains one on several datasets.
+  `AnyMatch(tracker="trackio")` shows the loss after every epoch. See
+  [Getting started](https://github.com/fxd24/langres/blob/main/docs/GETTING_STARTED.md#or-train-a-small-language-model-yourself).
+- `Resolver.from_schema(blocker="embedding")` compares each record only with its nearest ones,
+  with any matcher.
 - `langres.data.pairs_from_labels` turns records and labels into training pairs without a
   candidate search. `langres.data.value_pairs` makes pairs of single values from them.
 - **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.

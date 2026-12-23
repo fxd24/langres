@@ -45,6 +45,7 @@ __all__ = [
 #: -- an ImportError from importing them is a genuine bug, and the actionable
 #: "pip install langres[finetune]" hint is raised at train time.
 LAZY_SYMBOLS: dict[str, str] = {
+    "AnyMatch": "langres.training.anymatch",
     "derive_threshold": "langres.training.calibration",
     "QLoRA": "langres.training.finetune",
     "finetune": "langres.training.finetune",

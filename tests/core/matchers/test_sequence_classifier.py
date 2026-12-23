@@ -1,7 +1,6 @@
 """Tests for :class:`~langres.core.matchers.sequence_classifier.SequenceClassifierMatcher`.
 
-The base model is a random two-layer GPT-2 with a word tokenizer, built on disk by a fixture:
-no download, and a fit takes well under a second.
+The base model is the ``tiny_gpt2`` fixture: no download, and a fit takes well under a second.
 """
 
 from __future__ import annotations
@@ -24,9 +23,23 @@ from langres.core.matchers.sequence_classifier import (
 from langres.core.models import ERCandidate
 from langres.core.resolver import Resolver
 from langres.core.serialization import SerializableState
+from langres.tracking.trackers import NoOpTracker
 
 torch = pytest.importorskip("torch")
 pytest.importorskip("transformers")
+
+
+class RecordingTracker(NoOpTracker):
+    def __init__(self) -> None:
+        self.logged: list[tuple[int | None, dict[str, float]]] = []
+        self.finished: list[str] = []
+
+    def log_metrics(self, metrics: Any, *, step: int | None = None) -> None:
+        self.logged.append((step, dict(metrics)))
+
+    def finish(self, *, status: str) -> None:
+        self.finished.append(status)
+
 
 COLOURS = ["red", "blue", "green", "black", "white", "pink", "grey", "brown"]
 
@@ -51,27 +64,9 @@ def labelled(n: int = 40) -> list[tuple[ERCandidate[Item], bool]]:
     return out
 
 
-@pytest.fixture(scope="module")
-def base(tmp_path_factory: pytest.TempPathFactory) -> str:
-    """A folder with an untrained, tiny GPT-2 and its tokenizer."""
-    from tokenizers import Tokenizer, models, pre_tokenizers
-    from transformers import GPT2Config, GPT2Model, PreTrainedTokenizerFast
-
-    words = ["[UNK]", "<end>", "N", "/", "A", "B", "COL", ",", ".", "<", ">", "p", "?", *COLOURS]
-    words += "Record is Given the attributes of two records are they same".split()
-    raw = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="[UNK]"))
-    raw.pre_tokenizer = pre_tokenizers.Whitespace()
-    folder = tmp_path_factory.mktemp("tiny")
-    PreTrainedTokenizerFast(
-        tokenizer_object=raw, unk_token="[UNK]", eos_token="<end>", model_max_length=128
-    ).save_pretrained(folder)
-    torch.manual_seed(0)
-    config = GPT2Config(
-        vocab_size=len(words), n_positions=128, n_embd=32, n_layer=2, n_head=2,
-        bos_token_id=1, eos_token_id=1,
-    )  # fmt: skip
-    GPT2Model(config).save_pretrained(folder)
-    return str(folder)
+@pytest.fixture
+def base(tiny_gpt2: str) -> str:
+    return tiny_gpt2
 
 
 @pytest.fixture(autouse=True)
@@ -455,3 +450,41 @@ def test_resolver_fit_trains_it_like_any_other_matcher(base: str) -> None:
     assert model.fit_report_ is not None and model.fit_report_.trained
     assert model.fit_report_.n_train == 120
     model.dedupe(records)
+
+
+# --- a live view ----------------------------------------------------------------------------
+
+
+def test_every_epoch_is_reported_to_the_tracker(base: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    f1 = iter([10.0, 50.0, 20.0])
+    monkeypatch.setattr(module, "PATIENCE", 1)
+    monkeypatch.setattr(module, "_f1", lambda *_: next(f1))
+    tracker = RecordingTracker()
+    SequenceClassifierMatcher[Item](base).fit(*zip(*labelled(), strict=True), tracker=tracker)
+    assert [(step, m["early_stopping_f1"]) for step, m in tracker.logged] == [
+        (0, 10.0),
+        (1, 50.0),
+        (2, 20.0),
+    ]
+    assert all(m["loss"] > 0 for _, m in tracker.logged)
+    assert tracker.finished == ["completed"]
+
+
+def test_a_failed_training_closes_the_tracker_s_run(
+    base: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> float:
+        raise RuntimeError("no memory")
+
+    monkeypatch.setattr(module, "_train_step", broken)
+    tracker = RecordingTracker()
+    with pytest.raises(RuntimeError, match="no memory"):
+        SequenceClassifierMatcher[Item](base).fit(*zip(*labelled(), strict=True), tracker=tracker)
+    assert tracker.finished == ["failed"]
+
+
+def test_an_unknown_tracker_is_an_error_before_anything_is_loaded() -> None:
+    with pytest.raises(ValueError, match="unknown tracker backend"):
+        SequenceClassifierMatcher[Item]("no/such-model").fit(
+            *zip(*labelled(), strict=True), tracker="nope"
+        )

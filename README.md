@@ -369,6 +369,7 @@ custom pipelines. See [docs/DX_RESOLVER.md](docs/DX_RESOLVER.md) and
 | Evaluation instrument: benchmark registry, `evaluate()`, `EvalReport` tearsheet | ✅ shipped |
 | **Self-tuning blocking search** (`langres.optimize` — `propose→run→eval→keep` over a `SearchSpace`, gated by a loss-like `Objective`) | ✅ shipped (blocking vertical; matching + fine-tuning roadmap) |
 | **Fine-tuning a small LM** on harvested labels — the next cost rung (`QLoRA`, `run_finetune`, `finetune`; `[finetune]` extra) | ✅ shipped (see the caveat below) |
+| **Training a small matcher on your labels** (`fit(method=AnyMatch())`, GPT-2, no API; `[semantic]` extra) | ✅ shipped |
 | Cross-source linking (`Resolver.link`, `stream_against`) | 🚧 reserved stubs (raise `NotImplementedError`) — roadmap |
 | Negative constraints (cannot-link clustering) | 🚧 roadmap |
 | Streaming / temporal resolution | ⚪ out of scope (see [docs/USE_CASES.md](docs/USE_CASES.md)) |
