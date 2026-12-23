@@ -295,6 +295,7 @@ class _Undo:
                 # An older change of this entity came back: it belongs on this side.
                 self.home[move.record_id] = move.after
             elif move.record_id not in self.sides and (joins or leaves):
+                # Leaving counts too: others may have been linked on this record's word.
                 self.blocker = event.seq
         if back_to in {m.before for m in event.moves}:
             # The entity to return to is gone, or a record that comes back out of review

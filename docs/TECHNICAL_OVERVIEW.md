@@ -846,7 +846,7 @@ stored, plus the changes that can be undone.
 |---|---|
 | A record joined after the merge and matched records of one side | It goes to that side |
 | It matched both sides, or named no match while both were there | Review: in no entity until a `link` places it |
-| A later merge or split still in effect moved the same records, or merged more into the entity | Refused; the error names the event to undo first |
+| A later merge or split still in effect moved the same records, merged more into the entity, or took out a record that joined after the merge | Refused; the error names the event to undo first |
 | A later split of a record that was there before the merge | Not affected |
 | The event is itself an undo | It is reversed too, and its block is lifted |
 

@@ -465,3 +465,17 @@ def test_enrich_keeps_the_golden_id_and_refuses_empty_members() -> None:
     assert canon.enrich(golden, mention, members=[member], entity_id="e7")["id"] == "e7"
     with pytest.raises(ValueError, match="members"):
         canon.enrich(golden, mention, members=[])
+
+
+def test_no_record_is_named_as_the_source_of_none() -> None:
+    merged = Canonicalizer().merge({"r1": {"id": "r1", "name": "A", "phone": None}}, entity_id="e0")
+    assert merged.provenance["name"].record_id == "r1"
+    assert merged.record["phone"] is None
+    assert merged.provenance["phone"].record_id is None
+
+
+def test_enrich_accepts_values_whose_keys_cannot_be_sorted() -> None:
+    golden = {"id": "e0", "meta": {1: "one", "two": 2}}
+    with pytest.warns(UserWarning, match="meta"):
+        result = Canonicalizer().enrich(golden, {"id": "r2", "meta": {"three": 3}})
+    assert result == golden

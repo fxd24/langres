@@ -291,6 +291,17 @@ def test_unrelated_later_changes_do_not_stop_an_undo(golden: GoldenRecords) -> N
     assert entities(golden) == {"a": "e0", "b": "e1", "c": "e2", "d": "e2", "a2": "e4"}
 
 
+def test_a_later_arrival_that_was_split_off_has_to_come_back_first(golden: GoldenRecords) -> None:
+    merged = golden.merge("e0", "e1")
+    link(golden, "x", "e0", matched=("b",))
+    out = golden.split(["x"], keep_apart=False)
+    with pytest.raises(ValueError, match=f"Undo event {out.seq} first"):
+        golden.undo(merged.seq)
+    golden.undo(out.seq)
+    golden.undo(merged.seq)
+    assert entities(golden) == {"a": "e0", "b": "e1", "c": "e2", "d": "e3", "x": "e1"}
+
+
 def test_an_undo_keeps_apart_only_what_it_separates(golden: GoldenRecords) -> None:
     link(golden, "a2", "e0", ("a",))
     merged = golden.merge("e0", "e1")

@@ -108,7 +108,9 @@ class FieldProvenance(_Frozen):
         record_id: The source record that supplied the value; ``None`` if none did.
         rule: The survivorship strategy that chose it, or ``"only_record"`` if there was
             nothing to choose from because one record alone had content.
-        candidates: Every non-missing value with its record, the winner included.
+        candidates: Every non-missing value with its record. The value of an
+            ``only_record`` is kept even if it is an empty text or list, which is not
+            listed here.
     """
 
     record_id: str | None
@@ -170,7 +172,10 @@ def _mode_key(value: Any) -> str:
     Serialize it deterministically instead (order-insensitive for dicts); the
     original value is still what ends up in the golden record.
     """
-    return json.dumps(value, sort_keys=True, default=str)
+    try:
+        return json.dumps(value, sort_keys=True, default=str)
+    except TypeError:  # keys of different types have no order
+        return repr(value)
 
 
 def _most_frequent(ctx: FieldContext) -> int | None:
@@ -408,7 +413,10 @@ class Canonicalizer:
         rows = [content for content in records.values() if content is not None]
         provenance = {}
         for field in self._fields(rows):
-            winner = 0 if len(rows) == 1 else self._winner(field, rows)
+            if len(rows) == 1:  # copied as it is, even an empty text
+                winner = None if rows[0][field] is None else 0
+            else:
+                winner = self._winner(field, rows)
             provenance[field] = FieldProvenance(
                 record_id=None if winner is None else ids[winner],
                 rule="only_record" if len(rows) == 1 else self._strategy(field),
