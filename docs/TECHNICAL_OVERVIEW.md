@@ -822,7 +822,7 @@ The append-only history of which record belongs to which entity. `assign` and
 never reused. Repeating the append of a stored event returns that event. A last line cut
 off by a crash is ignored; any other damaged line, or an unknown format version, is an
 error. If another process has written to the file, writing raises until the log is opened
-again. Deleting content keeps ids and history, so replay and undo still work.
+again; on Windows there is no file lock, so let one process write at a time. Deleting content keeps ids and history, so replay and undo still work.
 
 ## 8. Group + Fit Contracts (W1.0) + SelectMatcher (W1.1)
 

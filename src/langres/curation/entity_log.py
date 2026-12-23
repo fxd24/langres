@@ -32,6 +32,7 @@ import json
 import logging
 import os
 import shutil
+import uuid
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -164,6 +165,7 @@ class EntityState:
         self._events: list[EntityEvent] = []
         self._entity_of: dict[str, str | None] = {}  # None = in review
         self._arrival: dict[str, int] = {}
+        self._joined: dict[str, int] = {}  # record -> the event that last moved it
         self._members: dict[str, set[str]] = {}  # every id ever used, in creation order
         self._absorbed_by: dict[str, str] = {}  # only for entities without members
         self._undone: set[int] = set()
@@ -286,11 +288,18 @@ class EntityState:
                     f"undoing event {seq} cannot move {move.record_id!r} between entities "
                     "that event did not touch"
                 )
+            if self._joined[move.record_id] < seq:
+                raise ValueError(
+                    f"undoing event {seq} cannot move {move.record_id!r}, which was in "
+                    f"{move.before!r} before that event"
+                )
 
     def _check_moves(self, event: EntityEvent) -> None:
         """The rules of each type, for an event that is not an undo."""
         befores = {m.before for m in event.moves}
         afters = {m.after for m in event.moves}
+        sources = {e for e in befores if e is not None}
+        targets = {e for e in afters if e is not None}
         if event.type in _PLACING and befores != {None}:
             raise ValueError(f"a {event.type} can only place records that are in no entity")
         if event.type in ("merge", "split") and None in befores:
@@ -305,7 +314,7 @@ class EntityState:
             raise ValueError(f"a {event.type} needs an entity for every record")
         if event.type != "split" and len(afters) > 1:
             raise ValueError(f"a {event.type} must end in one entity")
-        for entity_id in filter(None, afters):
+        for entity_id in targets:
             if event.type in ("new", "split"):
                 if entity_id in self._members:
                     raise ValueError(
@@ -322,13 +331,13 @@ class EntityState:
         if event.type == "merge":
             if befores & afters:
                 raise ValueError("an entity cannot be merged into itself")
-            for entity_id in filter(None, befores):
+            for entity_id in sources:
                 if not self._members[entity_id] <= moved:
                     raise ValueError(f"a merge must move every member of {entity_id!r}")
         elif event.type == "split":
             if len(befores) > 1:
                 raise ValueError("a split must start from one entity")
-            if all(self._members[e] <= moved for e in filter(None, befores)):
+            if all(self._members[e] <= moved for e in sources):
                 raise ValueError("at least one member must stay in the entity being split")
 
     def _check_apart(self, event: EntityEvent) -> None:
@@ -360,6 +369,7 @@ class EntityState:
         for move in event.moves:
             self._arrival.setdefault(move.record_id, len(self._arrival))
             self._entity_of[move.record_id] = move.after
+            self._joined[move.record_id] = event.seq
             if move.before is not None:
                 self._members[move.before].discard(move.record_id)
             if move.after is not None:
@@ -409,8 +419,9 @@ class EntityLog:
     the fast way to load many records, because a file is synced on every append.
 
     Several processes can read the file. If another one has written since this log was
-    opened, writing raises instead of deciding on old state. One instance is not safe
-    to share between threads.
+    opened, writing raises instead of deciding on old state. That check is only safe
+    against writes at the same moment on Unix: Windows has no file lock here, so let one
+    process write at a time. One instance is not safe to share between threads.
     """
 
     def __init__(self, path: str | Path | None = None) -> None:
@@ -465,8 +476,8 @@ class EntityLog:
         """Check an event against the current state, store it and return it.
 
         Repeating a call whose event is already stored, as a retry does, returns the
-        stored event and writes nothing. This holds until a later event names the same
-        record; after that the repeat contradicts the state and raises.
+        stored event and writes nothing. This holds until a later event names one of its
+        records; after that the repeat contradicts the state and raises.
 
         Args:
             type: What happened; see :class:`EntityEvent`.
@@ -517,7 +528,8 @@ class EntityLog:
 
         Replay, merge, split and undo work as before, because they use ids only. The
         file is rewritten without the content; copies and backups are not touched, and
-        a record id that is itself personal data stays.
+        a record id that is itself personal data stays. A crash during the rewrite can
+        leave a ``.tmp`` file with content next to the log; remove it by hand.
 
         Returns:
             ``False`` if there was no content to delete.
@@ -542,12 +554,14 @@ class EntityLog:
 
         Raises:
             FileExistsError: If ``path`` exists; a history is never replaced.
+            OSError: If the file could not be written, or the file system has no hard
+                links, which make sure of that.
         """
         target = Path(path).resolve()
         if target.exists():
             raise FileExistsError(f"{target} already exists")
         target.parent.mkdir(parents=True, exist_ok=True)
-        _write_file(target, self._lines(_header(0), self._contents))
+        _write_file(target, self._lines(_header(0), self._contents), replace=False)
 
     # -- internals ---------------------------------------------------------
 
@@ -562,8 +576,9 @@ class EntityLog:
     ) -> EntityEvent | None:
         """The stored event that ``event`` repeats. A repeat can never be a new fact:
         its moves are already done."""
-        seq = self._last_event.get(next(iter(_named(event))))
-        if seq is None:
+        last = {self._last_event.get(r) for r in _named(event)}
+        seq = last.pop()
+        if seq is None or last:
             return None
         stored = self.state._events[seq]
         same = stored == event.model_copy(update={"seq": seq}) and all(
@@ -700,18 +715,21 @@ def _read_header(path: Path, raw: bytes) -> int:
     return int(header["rewrites"])
 
 
-def _write_file(path: Path, lines: Iterable[bytes]) -> int:
+def _write_file(path: Path, lines: Iterable[bytes], *, replace: bool = True) -> int:
     """Write a whole file so that a crash leaves the old one or the new one."""
-    temporary = path.with_name(path.name + ".tmp")
+    temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        with temporary.open("wb") as file:
+        with temporary.open("xb") as file:
             if path.exists():
                 shutil.copymode(path, temporary)
             file.writelines(lines)
             size = file.tell()
             file.flush()
             os.fsync(file.fileno())
-        os.replace(temporary, path)
+        if replace:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)  # unlike a rename, fails if path exists by now
     finally:
         temporary.unlink(missing_ok=True)
     _sync_directory(path.parent)

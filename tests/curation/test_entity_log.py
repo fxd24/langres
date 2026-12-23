@@ -805,3 +805,60 @@ def test_save_never_replaces_a_file(log: EntityLog, path: Path) -> None:
     with pytest.raises(FileExistsError):
         EntityLog().save(path)
     assert path.read_bytes() == whole
+
+
+# ---------------------------------------------------------------------------
+# Found in review
+# ---------------------------------------------------------------------------
+
+
+def test_an_undo_cannot_move_a_record_that_was_there_before_the_merge(log: EntityLog) -> None:
+    merged = merge(log, "e1", "e0")
+    with pytest.raises(ValueError, match="before"):
+        log.append("split", [move("c", "e0", "e1"), move("a", "e0", "e1")], undoes=merged.seq)
+
+
+def test_an_empty_entity_id_follows_the_same_rules() -> None:
+    log = EntityLog()
+    add(log, "a", None)
+    log.append("new", [move("b", None, "")], records={"b": content("b")})
+    log.append("link", [move("c", None, "")], records={"c": content("c")})
+    with pytest.raises(ValueError, match="never reused"):
+        log.append("new", [move("d", None, "")], records={"d": content("d")})
+    with pytest.raises(ValueError, match="every member"):
+        log.append("merge", [move("b", "", "e0")])
+
+
+def test_a_repeat_is_refused_once_any_of_its_records_moved_on(log: EntityLog) -> None:
+    merged = merge(log, "e0", "e1")
+    assert log.append("merge", merged.moves) == merged
+    log.append("split", [move("b", "e1", "e9")])
+    with pytest.raises(ValueError, match="'b' is in 'e9'|'a' is in 'e1'"):
+        log.append("merge", merged.moves)
+
+
+def test_writing_leaves_other_files_alone(log: EntityLog, path: Path) -> None:
+    neighbour = path.with_name(path.name + ".tmp")
+    neighbour.parent.mkdir(parents=True, exist_ok=True)
+    neighbour.write_text("mine")
+    log.save(path)
+    EntityLog(path).delete_content("a")
+    assert neighbour.read_text() == "mine"
+    assert sorted(path.parent.iterdir()) == sorted([path, neighbour])
+
+
+def test_save_does_not_replace_a_file_created_meanwhile(
+    log: EntityLog, path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_fsync = os.fsync
+
+    def other_process_saves_first(fd: int) -> None:
+        real_fsync(fd)
+        if not path.exists():
+            path.write_text("theirs")
+
+    monkeypatch.setattr(entity_log_module.os, "fsync", other_process_saves_first)
+    with pytest.raises(FileExistsError):
+        log.save(path)
+    assert path.read_text() == "theirs"
+    assert list(path.parent.iterdir()) == [path]
