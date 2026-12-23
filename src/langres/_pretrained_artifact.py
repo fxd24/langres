@@ -68,6 +68,7 @@ _RESOURCE_COMPONENTS: dict[str, tuple[str, str]] = {
     "llm_judge": ("model", "llm"),
     "dspy_judge": ("model", "llm"),
     "select_judge": ("model", "llm"),
+    "sequence_classifier": ("base", "semantic"),
 }
 _COMPONENT_EXTRAS: dict[str, str] = {
     "calibrator": "trained",
@@ -80,6 +81,7 @@ _HF_MODEL_NAME_COMPONENTS = frozenset(
     {
         "fastembed_sparse_embedder",
         "fastembed_late_interaction_embedder",
+        "sequence_classifier",
     }
 )
 _INPROCESS_LLM_COMPONENTS = frozenset({"llm_judge", "resource_transformers_llm"})
