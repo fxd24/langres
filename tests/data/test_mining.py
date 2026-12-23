@@ -13,14 +13,18 @@ from __future__ import annotations
 import random
 import subprocess
 import sys
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
+from pydantic import BaseModel
 
 from langres.core.comparators import StringComparator
 from langres.core.feature import FeatureSpec
 from langres.training.finetune import LabeledCandidate
 from langres.core.models import CompanySchema, ERCandidate
+from langres.curation.harvest import Correction, CorrectionLog
 from langres.data.mining import (
     _feature_matrix,
     _oof_predictions,
@@ -29,7 +33,9 @@ from langres.data.mining import (
     denoise_pairs,
     flip_pairs,
     mine_misclassified_pairs,
+    pairs_from_labels,
     sample_negative_pairs,
+    value_pairs,
 )
 
 _COMPARATOR: StringComparator[CompanySchema] = StringComparator.from_schema(CompanySchema)
@@ -428,6 +434,143 @@ class TestConfidentJoint:
             ]
         )
         assert _confident_label_errors(proba, [1, 1, 0, 0]) == {0}
+
+
+# ---------------------------------------------------------------------------
+# pairs_from_labels
+# ---------------------------------------------------------------------------
+
+
+class _Shop(BaseModel):
+    id: str
+    title: str | None = None
+    brand: str | None = None
+
+
+def _label(left: str, right: str, label: bool) -> Correction:
+    return Correction(left_id=left, right_id=right, label=label)
+
+
+class TestPairsFromLabels:
+    records: list[dict[str, Any]] = [
+        {"id": "c", "title": "red shoe", "brand": "X", "class": "7"},
+        {"id": "a", "title": "blue shoe", "brand": None, "class": "8"},
+        {"id": "b", "title": "red shoes", "brand": "X", "class": "7"},
+    ]
+    labels = [_label("b", "c", True), _label("a", "c", False)]
+
+    def test_one_pair_per_label_in_label_order_and_orientation(self) -> None:
+        pairs = pairs_from_labels(self.records, self.labels, schema=_Shop)
+        assert [(c.left.id, c.right.id, y) for c, y in pairs] == [
+            ("b", "c", True),
+            ("a", "c", False),
+        ]
+
+    def test_records_go_through_the_given_schema(self) -> None:
+        [(candidate, _), _] = pairs_from_labels(self.records, self.labels, schema=_Shop)
+        assert candidate.left == _Shop(id="b", title="red shoes", brand="X")
+
+    def test_without_a_schema_every_key_is_a_field(self) -> None:
+        [(candidate, _), _] = pairs_from_labels(self.records, self.labels)
+        assert list(type(candidate.left).model_fields) == ["id", "brand", "class", "title"]
+
+    def test_instances_bring_their_schema(self) -> None:
+        records = [_Shop(id="1", title="a"), _Shop(id="2", title="a")]
+        [(candidate, _)] = pairs_from_labels(records, [_label("1", "2", True)])
+        assert candidate.left is records[0]
+
+    def test_comparisons_are_attached(self) -> None:
+        [(candidate, _), _] = pairs_from_labels(self.records, self.labels, schema=_Shop)
+        expected = StringComparator.from_schema(_Shop).compare(candidate.left, candidate.right)
+        assert candidate.comparison == expected
+
+    def test_the_last_label_of_a_pair_counts(self) -> None:
+        labels = [_label("b", "c", True), _label("a", "c", False), _label("c", "b", False)]
+        pairs = pairs_from_labels(self.records, labels, schema=_Shop)
+        assert [y for _, y in pairs] == [False, False]
+
+    def test_reads_a_corrections_file(self, tmp_path: Path) -> None:
+        log = CorrectionLog(tmp_path / "corrections.jsonl")
+        for label in self.labels:
+            log.append(label)
+        assert pairs_from_labels(self.records, tmp_path / "corrections.jsonl") == pairs_from_labels(
+            self.records, self.labels
+        )
+
+    def test_unknown_ids_are_an_error(self) -> None:
+        with pytest.raises(ValueError, match=r"2 label.* 'x1', 'x2'"):
+            pairs_from_labels(self.records, [_label("a", "x2", True), _label("x1", "b", True)])
+
+    def test_repeated_record_ids_are_an_error(self) -> None:
+        with pytest.raises(ValueError, match="duplicate ids"):
+            pairs_from_labels(self.records + self.records[:1], self.labels)
+
+
+# ---------------------------------------------------------------------------
+# value_pairs
+# ---------------------------------------------------------------------------
+
+
+class TestValuePairs:
+    @staticmethod
+    def pairs(n_match: int, n_other: int) -> list[LabeledCandidate]:
+        def shop(i: int, side: str, brand: str | None) -> _Shop:
+            return _Shop(id=f"{side}{i}", title=f"thing {i}", brand=brand)
+
+        return [
+            (
+                ERCandidate(
+                    left=shop(i, "l", "X"),
+                    right=shop(i, "r", "X" if i % 2 else None),
+                    blocker_name="t",
+                ),
+                i < n_match,
+            )
+            for i in range(n_match + n_other)
+        ]
+
+    def test_balanced_single_values_that_keep_the_record_ids(self) -> None:
+        out = value_pairs(self.pairs(3, 9))
+        titles = [(c, y) for c, y in out if "title" in type(c.left).model_fields]
+        assert [y for _, y in titles] == [False] * 3 + [True] * 3
+        candidate, _ = titles[-1]
+        assert set(type(candidate.left).model_fields) == {"id", "title"}
+        assert candidate.left.id[1:] == candidate.right.id[1:]
+        assert candidate.left.title == f"thing {candidate.left.id[1:]}"
+
+    def test_a_missing_value_gives_no_pair(self) -> None:
+        brands = [
+            c for c, _ in value_pairs(self.pairs(3, 9)) if "brand" in type(c.left).model_fields
+        ]
+        assert len(brands) == 2  # one match has a brand on both sides, so one non-match
+        assert all(c.left.brand and c.right.brand for c in brands)
+
+    def test_cap_per_field_and_seed(self) -> None:
+        pairs = self.pairs(20, 20)
+        out = value_pairs(pairs, cap=10, seed=1)
+        assert len([c for c, _ in out if "title" in type(c.left).model_fields]) == 10
+        assert value_pairs(pairs, cap=10, seed=1) == out != value_pairs(pairs, cap=10, seed=2)
+
+    def test_fields_with_the_same_name_are_pooled_over_schemas(self) -> None:
+        company = (_bare(_company("1", "Acme"), _company("2", "Acme")), True)
+        shop = ERCandidate(left=_named("3", "Shoe"), right=_named("4", "Hat"), blocker_name="t")
+        out = value_pairs([company, (shop, False)])
+        assert [(c.left.name, c.right.name, y) for c, y in out] == [
+            ("Shoe", "Hat", False),
+            ("Acme", "Acme", True),
+        ]
+
+    def test_one_kind_of_label_gives_nothing(self) -> None:
+        assert value_pairs(self.pairs(5, 0)) == []
+
+
+class _Named(BaseModel):
+    id: str
+    name: str | None = None
+
+
+def _named(id: str, name: str) -> _Named:
+    return _Named(id=id, name=name)
 
 
 # ---------------------------------------------------------------------------
