@@ -1,8 +1,8 @@
 # From a failure map to a general matcher
 
-**Status: draft for discussion.** Order set by the maintainer: understand the failures,
-build a dataset that covers them, then train and release a model. Nothing here is built
-unless it says so.
+**Status: agreed on 2026-12-23.** Order: understand the failures, tune prompts, build a
+dataset that covers what is left, then train and release a model. The AnyMatch
+reimplementation starts alongside step 1. Nothing here is built unless it says so.
 
 ## What we know so far
 
@@ -25,7 +25,8 @@ by 4 to 22 points.
 
 ## Step 1: the failure map
 
-- Run the free models on products, software, publications, people and places.
+- Run the free models on products, software, publications, people and places. Read
+  **validation pairs only**, so that the test sets stay unread.
 - Give every mistake a reason. `profile_failure_mode` slices by score, empty fields and
   source only, so it cannot see "the colour differs". It needs reasons as a slice.
 - **Show it:** a page with each wrong pair side by side, the differing words marked, and
@@ -90,6 +91,23 @@ The same recipe with two changes: start from a small decision model (Saif 2B is
 Apache-2.0) instead of GPT-2, and put the matching rule in the input. The model returns a
 probability and may answer "cannot tell". Compare it with AnyMatch itself, so that the
 effect of the starting model and of the rule can be separated.
+
+### To build: the MERGED recipe
+
+What langres takes from [MERGED](https://arxiv.org/abs/2609.01913), in the order in which it
+is useful here:
+
+1. **The rule is an input.** A matcher receives the two records and a definition of "same".
+2. **Several teachers.** Two or more models label each pair and give a reason. Where they
+   agree, the pair is used for training.
+3. **Disagreements are used too.** A judge model picks the better answer, and the pair
+   trains the student by preference (DPO). In the paper this step raised PR-AUC from 86.81
+   to 90.96 on the exact-match data.
+4. **A new rule needs few examples:** continue from the trained model with about 10,000.
+
+Teachers must have a licence that allows training on their answers. The paper's data is
+private, so its numbers cannot be reproduced; we can only test the recipe on our data. Its
+prompts are printed in its Appendix A.
 
 ## Later: images
 
