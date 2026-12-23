@@ -19,9 +19,12 @@ from examples.research.geoer_baselines import (
     PUBLISHED_SIZES,
     audit,
     best_cutoff,
+    langres_scores,
     prepare,
     score_with_intervals,
 )
+from langres.architectures import FuzzyString
+from langres.core.feature import FeatureSpec
 from langres.data.geoer import CITIES, SOURCES, GeoERDataset, PlacePair, PlaceRecord
 
 
@@ -62,6 +65,25 @@ def test_prepare_computes_the_columns() -> None:
     assert columns["left_address_missing"].tolist() == [0, 1]
     assert table.metres.tolist() == [0, 10_000]
     assert table.match.tolist() == [True, False]
+
+
+def test_the_langres_method_scores_like_fuzzy_string() -> None:
+    left = _record("l", "Moon Cafe!")
+    right = _record("r", "MOON CAFÉ", latitude=1.001)
+    row = langres_scores(
+        prepare([PlacePair(left=left, right=right, match=True)]), "token_sort_ratio", 50, [0.5, 2]
+    )[:, 0]
+    distance = {"name": "distance", "kind": "geo", "scale_metres": 50}
+    distance |= {"latitude_field": "latitude", "longitude_field": "longitude"}
+    for weight, score in zip((0.5, 2), row, strict=True):
+        model = FuzzyString(
+            exclude={"id", "address", "postal_code"},
+            schema=PlaceRecord,
+            extra_features=[FeatureSpec.model_validate({**distance, "weight": weight})],
+        )
+        # The method cleans names first, so give the model cleaned names.
+        a, b = left.model_dump(), right.model_dump()
+        assert score == model.compare({**a, "name": "moon cafe"}, {**b, "name": "moon café"}).score
 
 
 def test_audit_counts_leakage_duplicates_and_inconsistent_clusters() -> None:
@@ -156,7 +178,7 @@ def test_the_whole_run_writes_results_and_a_report(
     assert len(urls) == 24  # the second run used the cache
     results = json.loads((results_dir / "results.json").read_text())
     f1 = {row["method"]: row["f1"][0] for row in results["datasets"]["osm_fsq/edi"]["methods"]}
-    assert f1["name+distance"] == f1["logistic"] == f1["trees"] == 1
+    assert f1["name+distance"] == f1["langres"] == f1["logistic"] == f1["trees"] == 1
     assert f1["name"] < 0.8
     assert "Place 1" not in json.dumps(results)
 

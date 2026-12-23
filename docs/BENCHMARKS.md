@@ -458,7 +458,7 @@ uv sync --extra trained
 uv run python examples/research/geoer_baselines.py     # downloads ~40 MB once, no model calls
 ```
 
-The script audits the data and scores five free methods, from name similarity alone to
+The script audits the data and scores six free methods, from name similarity alone to
 gradient-boosted trees. Results, next to published ones:
 [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/geoer/report.md).
 Once downloaded, read the pairs with `langres.data.geoer.load_geoer(data_dir, "osm_yelp", "edi")`,
