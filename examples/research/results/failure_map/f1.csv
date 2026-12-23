@@ -1,0 +1,33 @@
+dataset,type,matcher,cutoff,pairs,matches,false_matches,missed,f1,f1_weighted
+abt_buy,product,string,0.4094,1500,206,391,126,23.6,19.9
+abt_buy,product,forest,0.5,1500,206,44,151,36.1,34.5
+abt_buy,product,glide-2b,0.5,1500,206,26,22,88.5,86.7
+abt_buy,product,saif-2b,0.5,1500,206,51,18,84.5,81.5
+walmart_amazon,product,string,0.7126,1500,193,160,114,36.6,31.7
+walmart_amazon,product,forest,0.5,1500,193,17,75,72.0,70.4
+walmart_amazon,product,glide-2b,0.5,1500,193,75,20,78.5,73.2
+walmart_amazon,product,saif-2b,0.5,1500,193,226,13,60.1,51.9
+wdc_computers,product,string,0.4574,536,149,142,37,55.6,55.6
+wdc_computers,product,forest,0.5,536,149,74,93,40.1,40.1
+wdc_computers,product,glide-2b,0.5,536,149,13,8,93.1,93.1
+wdc_computers,product,saif-2b,0.5,536,149,23,6,90.8,90.8
+amazon_google,software product,string,0.6897,1500,234,119,109,52.3,45.2
+amazon_google,software product,forest,0.5,1500,234,71,150,43.2,38.8
+amazon_google,software product,glide-2b,0.5,1500,234,310,12,58.0,46.2
+amazon_google,software product,saif-2b,0.5,1500,234,387,9,53.2,41.3
+dblp_acm,publication,string,0.7187,1500,444,40,14,94.1,90.4
+dblp_acm,publication,forest,0.5,1500,444,4,7,98.8,98.3
+dblp_acm,publication,glide-2b,0.5,1500,444,51,21,92.2,87.7
+dblp_acm,publication,saif-2b,0.5,1500,444,67,1,92.9,87.2
+dblp_scholar,publication,string,0.6716,1500,1070,12,177,90.4,85.3
+dblp_scholar,publication,forest,0.5,1500,1070,5,135,93.0,90.8
+dblp_scholar,publication,glide-2b,0.5,1500,1070,42,39,96.2,80.6
+dblp_scholar,publication,saif-2b,0.5,1500,1070,22,20,98.0,89.0
+fodors_zagat,restaurant,string,0.697,1065,39,6,2,90.2,90.2
+fodors_zagat,restaurant,forest,0.5,1065,39,0,2,97.4,97.4
+fodors_zagat,restaurant,glide-2b,0.5,1065,39,0,3,96.0,96.0
+fodors_zagat,restaurant,saif-2b,0.5,1065,39,0,2,97.4,97.4
+febrl_person,person,string,0.7519,915,183,0,4,98.9,98.9
+febrl_person,person,forest,0.5,915,183,0,0,100.0,100.0
+febrl_person,person,glide-2b,0.5,915,183,0,41,87.4,87.4
+febrl_person,person,saif-2b,0.5,915,183,0,75,74.2,74.2

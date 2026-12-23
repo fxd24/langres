@@ -1,0 +1,9 @@
+dataset,type,matcher,cutoff,pairs,matches,false_matches,missed,f1
+geoer/osm_fsq/sin,place,string,0.8667,3848,425,186,144,63.0
+geoer/osm_fsq/sin,place,forest,0.5,3848,425,38,77,85.8
+geoer/osm_fsq/sin,place,glide-2b,0.5,3848,425,284,159,54.6
+geoer/osm_fsq/sin,place,saif-2b,0.5,3848,425,502,40,58.7
+geoer/osm_yelp/sin,place,string,0.8333,4317,588,386,167,60.4
+geoer/osm_yelp/sin,place,forest,0.5,4317,588,58,73,88.7
+geoer/osm_yelp/sin,place,glide-2b,0.5,4317,588,133,229,66.5
+geoer/osm_yelp/sin,place,saif-2b,0.5,4317,588,326,37,75.2

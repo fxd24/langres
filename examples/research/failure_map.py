@@ -26,6 +26,9 @@ Usage::
     # copy tmp/failure_map/*.jsonl to the GPU machine, run failure_map_gpu.py there and
     # copy its output back into tmp/failure_map/gpu/
     uv run --extra trained python examples/research/failure_map.py score
+    # GeoER places: counts only, from answers saved by an earlier run
+    uv run --extra trained python examples/research/failure_map.py places \\
+        --geoer-pairs DIR --geoer-answers DIR
 """
 
 from __future__ import annotations
@@ -341,12 +344,72 @@ def score() -> None:
         writer.writeheader()
         writer.writerows(table)
     print((OUT / "f1.csv").read_text())
+    models = {}
+    for path in sorted((WORK / "gpu").glob("*.json")):
+        models[path.stem] = {k: v for k, v in json.loads(path.read_text()).items() if k != "p"}
+    (OUT / "models.json").write_text(json.dumps(models, indent=1) + "\n")
+
+
+def places(pairs_dir: Path, answers_dir: Path) -> None:
+    """Counts only for GeoER's Singapore validation pairs: its records have no licence."""
+    import numpy as np
+    from sklearn.ensemble import RandomForestClassifier
+
+    import geoer_baselines as geo
+    from langres.data.geoer import load_pairs
+
+    table = []
+    for source in geo.SOURCES:
+        train, dev = (
+            geo.prepare(load_pairs(pairs_dir / f"{source}_sin_{split}.txt"))
+            for split in ("train", "valid")
+        )
+        forest = RandomForestClassifier(random_state=SEED).fit(train.features, train.match)
+        cutoff, _ = geo.best_cutoff(train.names["token_sort"], train.match)
+        said = {
+            "string": (cutoff / 100, dev.names["token_sort"] >= cutoff),
+            "forest": (0.5, forest.predict_proba(dev.features)[:, 1] >= 0.5),
+        }
+        for model in ("glide", "saif"):
+            answers = json.loads(
+                (answers_dir / f"{model}__plain__{source}__valid.json").read_text()
+            )
+            said[f"{model}-2b"] = (0.5, np.array(answers["p"]) >= 0.5)
+        for name, (cut, yes) in said.items():
+            if len(yes) != len(dev.match):
+                raise RuntimeError(f"{source}/{name}: answers and pairs differ in number")
+            tp, fp = int((yes & dev.match).sum()), int((yes & ~dev.match).sum())
+            fn = int((~yes & dev.match).sum())
+            table.append(
+                {
+                    "dataset": f"geoer/{source}/sin",
+                    "type": "place",
+                    "matcher": name,
+                    "cutoff": round(cut, 4),
+                    "pairs": len(yes),
+                    "matches": tp + fn,
+                    "false_matches": fp,
+                    "missed": fn,
+                    "f1": round(100 * f1(tp, fp, fn), 1),
+                }
+            )
+    with (OUT / "f1_places.csv").open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, list(table[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(table)
+    print((OUT / "f1_places.csv").read_text())
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("step", choices=("splits", "prepare", "score"))
-    {"splits": splits, "prepare": prepare, "score": score}[parser.parse_args().step]()
+    parser.add_argument("step", choices=("splits", "prepare", "score", "places"))
+    parser.add_argument("--geoer-pairs", type=Path, help="places: folder of GeoER pair files")
+    parser.add_argument("--geoer-answers", type=Path, help="places: folder of saved answers")
+    args = parser.parse_args()
+    if args.step == "places":
+        places(args.geoer_pairs, args.geoer_answers)
+    else:
+        {"splits": splits, "prepare": prepare, "score": score}[args.step]()
 
 
 if __name__ == "__main__":

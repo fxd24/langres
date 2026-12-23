@@ -1,0 +1,210 @@
+{
+ "glide__abt_buy": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 49.7
+ },
+ "glide__amazon_google": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world software product?",
+   "criteria": {
+    "true": "The two records describe the same real-world software product.",
+    "false": "The two records describe different real-world software products."
+   }
+  },
+  "seconds": 19.3
+ },
+ "glide__dblp_acm": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world publication?",
+   "criteria": {
+    "true": "The two records describe the same real-world publication.",
+    "false": "The two records describe different real-world publications."
+   }
+  },
+  "seconds": 24.4
+ },
+ "glide__dblp_scholar": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world publication?",
+   "criteria": {
+    "true": "The two records describe the same real-world publication.",
+    "false": "The two records describe different real-world publications."
+   }
+  },
+  "seconds": 22.5
+ },
+ "glide__febrl_person": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world person?",
+   "criteria": {
+    "true": "The two records describe the same real-world person.",
+    "false": "The two records describe different real-world people."
+   }
+  },
+  "seconds": 18.4
+ },
+ "glide__fodors_zagat": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world restaurant?",
+   "criteria": {
+    "true": "The two records describe the same real-world restaurant.",
+    "false": "The two records describe different real-world restaurants."
+   }
+  },
+  "seconds": 16.4
+ },
+ "glide__walmart_amazon": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 25.4
+ },
+ "glide__wdc_computers": {
+  "model": "fastino/GLiDE-2B",
+  "revision": "742ba093a930f229c0e01622aa1c421dc9e2b70b",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 9.5
+ },
+ "saif__abt_buy": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 39.2
+ },
+ "saif__amazon_google": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world software product?",
+   "criteria": {
+    "true": "The two records describe the same real-world software product.",
+    "false": "The two records describe different real-world software products."
+   }
+  },
+  "seconds": 20.8
+ },
+ "saif__dblp_acm": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world publication?",
+   "criteria": {
+    "true": "The two records describe the same real-world publication.",
+    "false": "The two records describe different real-world publications."
+   }
+  },
+  "seconds": 25.8
+ },
+ "saif__dblp_scholar": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world publication?",
+   "criteria": {
+    "true": "The two records describe the same real-world publication.",
+    "false": "The two records describe different real-world publications."
+   }
+  },
+  "seconds": 24.4
+ },
+ "saif__febrl_person": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world person?",
+   "criteria": {
+    "true": "The two records describe the same real-world person.",
+    "false": "The two records describe different real-world people."
+   }
+  },
+  "seconds": 41.3
+ },
+ "saif__fodors_zagat": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world restaurant?",
+   "criteria": {
+    "true": "The two records describe the same real-world restaurant.",
+    "false": "The two records describe different real-world restaurants."
+   }
+  },
+  "seconds": 17.5
+ },
+ "saif__walmart_amazon": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 26.2
+ },
+ "saif__wdc_computers": {
+  "model": "GyrTech/saif-2b-r3",
+  "revision": "7ba150ddefb31046a7449d64793497e28cfede99",
+  "question": {
+   "type": "noul",
+   "instructions": "Do the two records describe the same real-world product?",
+   "criteria": {
+    "true": "The two records describe the same real-world product.",
+    "false": "The two records describe different real-world products."
+   }
+  },
+  "seconds": 9.8
+ }
+}
