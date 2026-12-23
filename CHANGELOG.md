@@ -56,6 +56,11 @@
 
 ### Fixed
 
+- **A second `dedupe` or `compare` no longer fails on records with numbers.** Without
+  `schema=`, the first call turns every value into text, but later calls on the same model
+  did not and raised a `ValidationError`. All later calls now convert the same way,
+  including `resolve`, `predict`, `fit` and `assign`. A schema you pass keeps its own
+  rules.
 - **`Canonicalizer.enrich` could pick the wrong value** when a golden record was built up
   one record at a time, because it no longer knows the values that lost. This affects
   `most_complete` (the default), `most_frequent` and `most_recent`. Pass the source
