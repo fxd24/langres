@@ -1,0 +1,50 @@
+{
+ "abt_buy": {
+  "analyst_half": 766,
+  "wrong": 35,
+  "wrong_by_both": 18,
+  "exported": 70
+ },
+ "walmart_amazon": {
+  "analyst_half": 746,
+  "wrong": 117,
+  "wrong_by_both": 44,
+  "exported": 200
+ },
+ "wdc_computers": {
+  "analyst_half": 266,
+  "wrong": 14,
+  "wrong_by_both": 7,
+  "exported": 28
+ },
+ "amazon_google": {
+  "analyst_half": 735,
+  "wrong": 220,
+  "wrong_by_both": 157,
+  "exported": 200
+ },
+ "dblp_acm": {
+  "analyst_half": 734,
+  "wrong": 56,
+  "wrong_by_both": 24,
+  "exported": 112
+ },
+ "dblp_scholar": {
+  "analyst_half": 751,
+  "wrong": 51,
+  "wrong_by_both": 19,
+  "exported": 102
+ },
+ "fodors_zagat": {
+  "analyst_half": 552,
+  "wrong": 3,
+  "wrong_by_both": 2,
+  "exported": 6
+ },
+ "febrl_person": {
+  "analyst_half": 399,
+  "wrong": 47,
+  "wrong_by_both": 16,
+  "exported": 94
+ }
+}

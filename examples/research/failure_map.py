@@ -26,6 +26,8 @@ Usage::
     # copy tmp/failure_map/*.jsonl to the GPU machine, run failure_map_gpu.py there and
     # copy its output back into tmp/failure_map/gpu/
     uv run --extra trained python examples/research/failure_map.py score
+    uv run --extra trained python examples/research/failure_map.py halves
+    uv run --extra trained python examples/research/failure_map.py export
     # GeoER places: counts only, from answers saved by an earlier run
     uv run --extra trained python examples/research/failure_map.py places \\
         --geoer-pairs DIR --geoer-answers DIR
@@ -251,6 +253,118 @@ def prepare() -> None:
     print(json.dumps(summary, indent=1))
 
 
+def halves() -> None:
+    """Split each dataset's sampled pairs into an analyst half and a check half.
+
+    No record is in both halves. All matches are kept. Records linked by matches stay
+    together; so do whole connected groups of pairs, unless a group holds more than a fifth
+    of the pairs. Such a group is cut in two where few pairs cross the cut, and the pairs
+    that cross are in neither half (``unused``). Scores play no part in this.
+    """
+    import networkx as nx
+
+    summary = {}
+    for dataset in NOUNS:
+        with (OUT / f"{dataset}.pairs.csv").open(newline="") as fh:
+            rows = [Pair(r["left"], r["right"], int(r["label"])) for r in csv.DictReader(fh)]
+        matched = nx.Graph()
+        matched.add_nodes_from(i for p in rows for i in (p.left, p.right))
+        matched.add_edges_from((p.left, p.right) for p in rows if p.label)
+        groups = sorted(nx.connected_components(matched), key=min)
+        group_of = {i: g for g, ids in enumerate(groups) for i in ids}
+        graph = nx.Graph()
+        graph.add_nodes_from(range(len(groups)))
+        for p in rows:
+            a, b = group_of[p.left], group_of[p.right]
+            graph.add_edge(a, b, weight=graph.get_edge_data(a, b, {"weight": 0})["weight"] + 1)
+        units: list[set[int]] = []
+        for part in nx.connected_components(graph):
+            if graph.subgraph(part).size("weight") > len(rows) / 5:
+                units += nx.community.kernighan_lin_bisection(graph.subgraph(part), seed=SEED)
+            else:
+                units.append(part)
+
+        def content(unit: set[int]) -> tuple[int, int]:
+            inside = [p for p in rows if group_of[p.left] in unit and group_of[p.right] in unit]
+            return len(inside), sum(p.label for p in inside)
+
+        sized = sorted(((content(u), sorted(u)) for u in units), reverse=True)
+        n, m = (sum(size[i] for size, _ in sized) for i in (0, 1))
+        load_of = {"analyst": 0.0, "check": 0.0}
+        half_of: dict[int, str] = {}
+        for (pairs, matches), unit in sized:
+            half = min(load_of, key=lambda h: load_of[h])
+            load_of[half] += pairs / n + matches / m
+            half_of |= dict.fromkeys(unit, half)
+        out = []
+        for p in rows:
+            a, b = half_of[group_of[p.left]], half_of[group_of[p.right]]
+            out.append((*p, a if a == b else "unused"))
+        seen = {h: {i for *ids, _, x in out if x == h for i in ids} for h in load_of}
+        if seen["analyst"] & seen["check"]:
+            raise RuntimeError(f"{dataset}: a record is in both halves")
+        with (OUT / f"{dataset}.halves.csv").open("w", newline="") as fh:
+            csv.writer(fh, lineterminator="\n").writerows([(*Pair._fields, "half"), *out])
+        summary[dataset] = {
+            h: {
+                "pairs": sum(o[3] == h for o in out),
+                "matches": sum(o[2] for o in out if o[3] == h),
+            }
+            for h in ("analyst", "check", "unused")
+        }
+    (OUT / "halves.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print(json.dumps(summary))
+
+
+def export() -> None:
+    """Write the analyst file of each dataset, and the page for Abt-Buy.
+
+    Both use the analyst half only, so that nobody reads the check half, and only the two
+    decision models: the free matchers are wrong too often to be worth reading.
+    """
+    from langres.data.data_profile import failure_pairs
+
+    (OUT / "analyst").mkdir(exist_ok=True)
+    summary = {}
+    for dataset in NOUNS:
+        with (OUT / f"{dataset}.halves.csv").open(newline="") as fh:
+            half = {(r["left"], r["right"]): r["half"] for r in csv.DictReader(fh)}
+        with (OUT / f"{dataset}.scores.csv").open(newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        judgements = [
+            {
+                "left_id": r["left"],
+                "right_id": r["right"],
+                "score": float(r[m]),
+                "verdict": float(r[m]) >= 0.5,
+                "model": m,
+            }
+            for r in rows
+            if half[r["left"], r["right"]] == "analyst"
+            for m in ("glide-2b", "saif-2b")
+        ]
+        used = {i for j in judgements for i in (j["left_id"], j["right_id"])}
+        records = load(dataset).records
+        found = failure_pairs(
+            judgements,
+            gold_pairs=[(r["left"], r["right"]) for r in rows if r["label"] == "1"],
+            records={i: records[i].model_dump(exclude={"source", "embed_text"}) for i in used},
+        )
+        prompt = found.to_analyst_prompt(seed=SEED)
+        (OUT / "analyst" / f"{dataset}.txt").write_text(prompt, encoding="utf-8")
+        summary[dataset] = {
+            "analyst_half": len(found.pairs),
+            "wrong": len(found.wrong),
+            "wrong_by_both": sum(len(p.wrong_matchers) == 2 for p in found.wrong),
+            "exported": sum(line.startswith('{"pair"') for line in prompt.splitlines()),
+        }
+        if dataset == "abt_buy":
+            page = found.to_html(title="Abt-Buy: wrong pairs of Glide 2B and Saif 2B")
+            (OUT / "abt_buy.html").write_text(page, encoding="utf-8")
+    (OUT / "analyst" / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print(json.dumps(summary, indent=1))
+
+
 def f1(tp: float, fp: float, fn: float) -> float:
     return 2 * tp / (2 * tp + fp + fn) if tp else 0.0
 
@@ -400,16 +514,25 @@ def places(pairs_dir: Path, answers_dir: Path) -> None:
     print((OUT / "f1_places.csv").read_text())
 
 
+STEPS = {
+    "splits": splits,
+    "prepare": prepare,
+    "score": score,
+    "halves": halves,
+    "export": export,
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("step", choices=("splits", "prepare", "score", "places"))
+    parser.add_argument("step", choices=(*STEPS, "places"))
     parser.add_argument("--geoer-pairs", type=Path, help="places: folder of GeoER pair files")
     parser.add_argument("--geoer-answers", type=Path, help="places: folder of saved answers")
     args = parser.parse_args()
     if args.step == "places":
         places(args.geoer_pairs, args.geoer_answers)
     else:
-        {"splits": splits, "prepare": prepare, "score": score}[args.step]()
+        STEPS[args.step]()
 
 
 if __name__ == "__main__":

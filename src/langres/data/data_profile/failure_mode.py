@@ -54,6 +54,10 @@ _DEFAULT_SCORE_BANDS = 5
 #: Default cap on how many slices the table shows (the most concentrated first).
 _DEFAULT_MAX_SLICES = 12
 
+#: How the reason table names errors without a reason, and the note below it.
+_NO_REASON = "(no reason given)"
+_REASON_NOTE = "An error with several reasons counts for each, so shares can exceed 100%."
+
 
 class FailureSlice(BaseModel):
     """Error concentration in one data slice -- one row of the failure table.
@@ -85,6 +89,27 @@ class FailureSlice(BaseModel):
     lift: float | None
 
 
+class FailureReason(BaseModel):
+    """How many errors have one reason -- one row of the reason table.
+
+    Attributes:
+        reason: The caller's reason, or ``None`` for errors without one.
+        n_errors: Errors with this reason.
+        n_false_positive: Those that were wrongly matched.
+        n_false_negative: Those that were missed.
+        share: ``n_errors`` relative to all errors. An error with several reasons counts
+            for each of them, so the shares can add up to more than ``1``.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    reason: str | None
+    n_errors: int
+    n_false_positive: int
+    n_false_negative: int
+    share: float
+
+
 class FailureModeSection(ProfileSection):
     """Where a matcher's errors concentrate: FP/FN split + sliced error rates.
 
@@ -107,6 +132,8 @@ class FailureModeSection(ProfileSection):
         success_counts: Correct scores per band (``B`` values).
         slices: Failure slices, most concentrated (highest lift) first.
         n_slices_hidden: Slices dropped by the display cap (0 when none).
+        reasons: Errors per reason, most frequent first and errors without a reason last.
+            Empty when the caller gave no reasons.
     """
 
     kind: Literal["failure_mode"] = "failure_mode"
@@ -122,6 +149,7 @@ class FailureModeSection(ProfileSection):
     success_counts: list[float]
     slices: list[FailureSlice]
     n_slices_hidden: int
+    reasons: list[FailureReason] = []
 
     # ------------------------------------------------------------- derived stats
     @property
@@ -180,6 +208,20 @@ class FailureModeSection(ProfileSection):
             lines.append("| _(no slices)_ | | 0 | 0 | n/a | n/a |")
         if self.n_slices_hidden:
             lines += ["", f"_+{self.n_slices_hidden} more slice(s) below the display cap._"]
+        if self.reasons:
+            lines += [
+                "",
+                "### Errors by reason",
+                "",
+                "| reason | errors | false positives | false negatives | share of errors |",
+                "|---|---|---|---|---|",
+            ]
+            lines += [
+                f"| {_report_html._md_cell(r.reason or _NO_REASON)} | {r.n_errors:,} "
+                f"| {r.n_false_positive:,} | {r.n_false_negative:,} | {_fmt_pct(r.share)} |"
+                for r in self.reasons
+            ]
+            lines += ["", f"_{_REASON_NOTE}_"]
         return "\n".join(lines)
 
     @property
@@ -228,6 +270,8 @@ class FailureModeSection(ProfileSection):
                 normalize="density",
             )
         body += self._slices_table_html()
+        if self.reasons:
+            body += self._reasons_table_html()
         return [_report_html.section(self.title, body)]
 
     def _slices_table_html(self) -> str:
@@ -246,6 +290,20 @@ class FailureModeSection(ProfileSection):
             for s in self.slices
         )
         return f'<table class="errors">{head}{body_rows}</table>'
+
+    def _reasons_table_html(self) -> str:
+        """The errors per reason as an HTML ``<table>``."""
+        head = (
+            "<tr><th>reason</th><th>errors</th><th>false positives</th>"
+            "<th>false negatives</th><th>share of errors</th></tr>"
+        )
+        body_rows = "".join(
+            f"<tr><td>{html.escape(r.reason or _NO_REASON)}</td><td>{r.n_errors:,}</td>"
+            f"<td>{r.n_false_positive:,}</td><td>{r.n_false_negative:,}</td>"
+            f"<td>{_fmt_pct(r.share)}</td></tr>"
+            for r in self.reasons
+        )
+        return f'<table class="errors">{head}{body_rows}</table><p>{_REASON_NOTE}</p>'
 
 
 # ---------------------------------------------------------------------------
@@ -290,6 +348,7 @@ def profile_failure_mode(
     *,
     gold_pairs: Collection[Collection[Hashable]] | None,
     records: Mapping[Hashable, Mapping[str, Any]] | None = None,
+    reasons: Mapping[Collection[Hashable], str | Sequence[str]] | None = None,
     id_key: str = "id",
     source_key: str | None = "source",
     n_score_bands: int = _DEFAULT_SCORE_BANDS,
@@ -321,6 +380,11 @@ def profile_failure_mode(
         records: Optional ``id -> field mapping`` for the two records of each
             pair. Enables the field-emptiness and source slices; omit it and only
             the score-band slices are produced.
+        reasons: Optional pair (2 ids in either order) to one reason or several, for example
+            ``{("a1", "b7"): "other colour"}``. Adds a table of the errors per reason;
+            reasons of pairs without an error are ignored. Reasons get their own table and
+            not a slice, because they are usually given to wrong pairs only, where every
+            error rate would be 100%.
         id_key: Record field holding the id (default ``"id"``); excluded from the
             field-emptiness slices.
         source_key: Record field naming the linkage side for the cross/same-source
@@ -388,6 +452,7 @@ def profile_failure_mode(
         success_counts=success_counts,
         slices=shown,
         n_slices_hidden=len(ranked) - len(shown),
+        reasons=_count_reasons([j for j in confident if j.error], _normalize_reasons(reasons)),
     )
 
 
@@ -437,6 +502,48 @@ def _normalize_records(
         str(key): value for key, value in records.items()
     }
     return normalized
+
+
+def _normalize_reasons(
+    reasons: Mapping[Collection[Hashable], str | Sequence[str]] | None,
+) -> dict[frozenset[str], tuple[str, ...]]:
+    """Key reasons by unordered ``str`` id pair, each reason once, blank ones dropped.
+
+    Raises:
+        ValueError: If a key is not exactly two distinct ids, such as the string ``"a1"``.
+    """
+    normalized: dict[frozenset[str], tuple[str, ...]] = {}
+    for pair, given in (reasons or {}).items():
+        key = frozenset() if isinstance(pair, str) else frozenset(str(i) for i in pair)
+        if len(key) != 2:
+            raise ValueError(f"reasons: each key must be two distinct ids, got {pair!r}")
+        texts = [given] if isinstance(given, str) else given
+        found = [*normalized.get(key, ()), *(t for t in texts if t.strip())]
+        normalized[key] = tuple(dict.fromkeys(found))
+    return normalized
+
+
+def _count_reasons(
+    errors: Sequence[_Judged], reasons: Mapping[frozenset[str], tuple[str, ...]]
+) -> list[FailureReason]:
+    """Errors per reason, most frequent first, errors without a reason last."""
+    if not reasons:
+        return []
+    buckets: dict[str | None, list[_Judged]] = {}
+    for error in errors:
+        for reason in reasons.get(error.key) or (None,):
+            buckets.setdefault(reason, []).append(error)
+    ordered = sorted(buckets, key=lambda r: (r is None, -len(buckets[r]), r or ""))
+    return [
+        FailureReason(
+            reason=reason,
+            n_errors=len(buckets[reason]),
+            n_false_positive=sum(1 for j in buckets[reason] if not j.gold),
+            n_false_negative=sum(1 for j in buckets[reason] if j.gold),
+            share=len(buckets[reason]) / len(errors),
+        )
+        for reason in ordered
+    ]
 
 
 def _join_gold(judgements: Sequence[Mapping[str, Any]], gold: set[frozenset[str]]) -> list[_Judged]:

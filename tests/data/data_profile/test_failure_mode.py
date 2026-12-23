@@ -532,3 +532,44 @@ class TestReportWiring:
         records, gold = self._records_and_gold()
         report = from_records(records, gold=gold, failure_mode=self._section())
         assert isinstance(report, DataProfileReport)
+
+
+class TestReasons:
+    """Errors per reason get their own table, apart from the slices."""
+
+    def _section(self, **kwargs: Any) -> FailureModeSection:
+        rows = [
+            _row("a1", "b1", 0.9, True),  # false positive
+            _row("a2", "b2", 0.8, True),  # false positive
+            _row("a3", "b3", 0.2, False),  # false negative
+            _row("a4", "b4", 0.1, False),  # correct
+        ]
+        section = profile_failure_mode(rows, gold_pairs=[("a3", "b3")], **kwargs)
+        assert section is not None
+        return section
+
+    def test_counts_per_reason(self) -> None:
+        reasons = {
+            ("b1", "a1"): ["colour", "colour", " "],
+            ("a1", "b1"): "vague",  # the same pair in the other order adds to it
+            ("a3", "b3"): "vague",
+            ("a4", "b4"): "not an error",
+        }
+        section = self._section(reasons=reasons)
+        assert [
+            (r.reason, r.n_errors, r.n_false_positive, r.n_false_negative) for r in section.reasons
+        ] == [("vague", 2, 1, 1), ("colour", 1, 1, 0), (None, 1, 1, 0)]
+        assert section.reasons[0].share == pytest.approx(2 / 3)
+        assert all(s.dimension == "score_band" for s in section.slices)
+
+    def test_rendered_and_escaped(self) -> None:
+        section = self._section(reasons={("a1", "b1"): "<b>|x"})
+        page, text = section.panels()[0], section.to_markdown()
+        assert "&lt;b&gt;|x" in page and "<b>" not in page
+        assert "| <b>\\|x | 1 | 1 | 0 | 33.3% |" in text
+        assert "(no reason given)" in page and "(no reason given)" in text
+
+    def test_no_reasons_no_table(self) -> None:
+        section = self._section()
+        assert section.reasons == []
+        assert "reason" not in section.panels()[0] + section.to_markdown()
