@@ -1,6 +1,6 @@
 # Plan: a fast free pipeline, then a search over all of it
 
-Status: reviewed once by Codex and revised, 2026-12-23. Part 1 is built; parts 2 and 3 are not.
+Status: reviewed once by Codex and revised, 2026-12-23. Parts 1 and 2 are built; parts 3 and 4 are not.
 
 ## Why
 
@@ -66,10 +66,30 @@ pairs.
 
 ## Part 2: distance as a field
 
-`FeatureSpec.kind` allows only `"string"` today, and a spec names one field. Distance
-needs two coordinate fields, so this extends the saved format: `kind="geo"` with the names
-of both fields and a scale. Similarity is `exp(-metres / scale)`; missing if either side
-has no position. Old saved models must load unchanged. First used on GeoER.
+Built. `FeatureSpec(kind="geo")` holds the names of both coordinate fields and a scale, and
+`extra_features=` on `FuzzyString` and `from_schema` takes it. Similarity is
+`exp(-metres / scale)`; missing if either side has no position. Text-only models are saved
+exactly as before, and the bulk path covers distance with the same guarantee as text.
+
+**Why `exp`.** Compared on GeoER, choosing on train and scoring on valid, never on test.
+Mean F1 over the eight sets, each with its own weight, scale and cutoff:
+
+| Formula | F1 |
+|---|---:|
+| `exp(-d / s)` | 90.4 |
+| `1 / (1 + d / s)` | 90.5 |
+| Gaussian | 90.5 |
+| linear | 89.5 |
+| name points minus metres | 89.6 |
+| name alone | 68.2 |
+
+There is no clear winner, so `exp` stayed as planned. With fixed equal weights, a scale of
+50 m gave 90.1, 100 m 89.9 and 500 m 89.6, so the default is 100 m.
+
+**On the test pairs** the shipped comparator and matcher averaged 89.6 F1, against 90.4 for
+the earlier rule "name points minus metres" and 92.6 for boosted trees
+(`examples/research/results/geoer/report.md`). The gain over the name alone (70.0) is what
+this part is for; the rest is for part 3.
 
 ## Part 3: learned matchers
 

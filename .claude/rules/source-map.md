@@ -38,7 +38,7 @@ langres/
 │   │   ├── resolver.py     # ERModel (aliased Resolver): the class + from_schema / fit / the anchor surface; no matcher="auto"
 │   │   ├── _model_state.py     # ERModel layer: what a model IS — slots, identity, the 3 construction doors, schema binding
 │   │   ├── _model_run.py       # ERModel layer: how it RUNS — block → (compare) → score → cluster; dedupe / compare
-│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
+│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator (text and kind="geo" features) + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
 │   │   ├── _model_persist.py   # ERModel layer: how it PERSISTS — the resolver.json manifest + per-slot sidecars (no pickle)
 │   │   ├── _artifacts.py       # component ⇄ ComponentSpec adapters (the leaf _model_persist serializes each slot with)
 │   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare()
@@ -47,8 +47,8 @@ langres/
 │   │   ├── method_registry.py  # ONE MethodSpec registry: judge/method name -> builder + identity (all three dispatch paths resolve here)
 │   │   ├── registry.py     # component config-registry (type_name -> class) for save/load
 │   │   ├── blocker.py, blockers/   # AllPairsBlocker, VectorBlocker
-│   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl)
-│   │   ├── geo.py                  # haversine_metres: distance between coordinates, numpy only; not re-exported from langres.core
+│   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl; despite the name it also handles kind="geo" features, which read two fields, so FeatureSpec.name is then a label and not an entity attribute)
+│   │   ├── geo.py                  # haversine_metres (arrays, numpy) + point_distance_metres (one pair, math, much faster): distance between coordinates; change them together; not re-exported from langres.core
 │   │   ├── module.py, modules/, judges/  # Module (judge) ABC + LLMJudge, CascadeJudge, etc.
 │   │   ├── clusterer.py            # Clusterer (transitive closure)
 │   │   ├── runs.py, judgement_log.py, trackers/  # → back-compat SHIMS; observability moved to langres.tracking (below). `# TEMPORARY: deleted by the W2 sweep`

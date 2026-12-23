@@ -103,6 +103,43 @@ What changed:
   model bytes); `load` rebuilds every slot from the component registry — **no
   pickle, no code execution**. FAISS index state round-trips via sidecar files.
 
+### Distance as a field
+
+`weights=` covers the text fields, one feature per field. A feature that needs more than
+one field goes into `extra_features` and carries its own weight. Distance is the first:
+
+```python
+from langres.architectures import FuzzyString
+from langres.core import FeatureSpec
+
+places = [
+    {"id": "1", "name": "Moon Cafe", "lat": 47.3700, "lon": 8.5400},
+    {"id": "2", "name": "Moon Café", "lat": 47.3701, "lon": 8.5400},  # 11 m away
+    {"id": "3", "name": "Moon Cafe", "lat": 47.4700, "lon": 8.5400},  # 11 km away
+]
+distance = FeatureSpec(
+    name="distance",  # a free label
+    kind="geo",
+    latitude_field="lat",
+    longitude_field="lon",
+    scale_metres=100,
+    weight=1.0,
+)
+model = FuzzyString(threshold=0.7, weights={"name": 1.0}, extra_features=[distance])
+clusters = model.dedupe(places)
+assert clusters == [{"1", "2"}]
+```
+
+- The similarity is `exp(-metres / scale_metres)`: 1 at the same spot, 0.37 at the scale.
+- **Raise the threshold.** The same name far away scores 0.5 here, and the default
+  threshold of 0.5 still accepts that.
+- A place without coordinates is compared on its other fields only, so it can match, and
+  link, places that are far apart.
+- Coordinates may be numbers or numeric text. Anything else raises an error that names the
+  field and the record.
+- Without `extra_features`, `lat` and `lon` are compared as text like any other field.
+- `Resolver.from_schema` and `StringComparator.from_schema` take `extra_features` too.
+
 ### Ceremony removed (company dedup)
 
 | | Before | After |

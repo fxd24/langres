@@ -33,7 +33,14 @@
   `examples/research/geoer_baselines.py` downloads it and scores free baselines. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#6-match-places).
 - **`langres.core.geo.haversine_metres`** gives the distance in metres between
-  coordinates, for numbers or arrays.
+  coordinates, for numbers or arrays. `point_distance_metres` does the same for one pair,
+  much faster.
+- **Distance as a field:** `FuzzyString(extra_features=[FeatureSpec(name="distance",
+  kind="geo", latitude_field="lat", longitude_field="lon")])` compares places by distance
+  as well as text. `Resolver.from_schema` and `StringComparator.from_schema` take
+  `extra_features` too. Nothing changes without it, and models that compare only text are
+  saved exactly as before. See
+  [Distance as a field](https://github.com/fxd24/langres/blob/main/docs/DX_RESOLVER.md#distance-as-a-field).
 
 ### Changed
 
