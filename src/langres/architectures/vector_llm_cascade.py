@@ -80,9 +80,7 @@ class VectorLLMCascade(ERModel):
     extractor (``core.blockers.vector.concat_comparable_fields``) rather than a
     closure, so it serializes as a name and reloads intact -- mirroring the
     named-callable seam :class:`~langres.core.matchers.llm_judge.LLMMatcher` uses
-    for ``response_parser``. Pass ``schema=`` (not an inferred one) for anything
-    you intend to ``save`` -- an inferred schema is an ephemeral class a fresh
-    process cannot import back.
+    for ``response_parser``. An inferred schema is saved as its field names.
 
     **Where the money goes.** The student scores every blocked pair for free; only
     pairs in ``escalation_band`` reach the LLM. Cost therefore tracks the *band

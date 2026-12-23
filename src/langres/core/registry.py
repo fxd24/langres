@@ -36,6 +36,8 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from langres.core.inputs import inferred_field_names, rebuild_inferred_schema
+
 T = TypeVar("T")
 
 _COMPONENT_REGISTRY: dict[str, type] = {}
@@ -453,7 +455,41 @@ def get_schema(name: str) -> type[BaseModel]:
     if name not in _SCHEMA_REGISTRY:
         available = sorted(_SCHEMA_REGISTRY)
         raise SchemaNotRegistered(
-            f"Schema '{name}' is not registered. "
+            f"Schema '{name}' is not registered. Before loading, import the module that "
+            f"defines it and registers it with @register_schema('{name}'). "
             f"Available schemas: {', '.join(available) or '(none registered)'}"
         )
     return _SCHEMA_REGISTRY[name]
+
+
+def schema_to_config(name: str, *, key: str = "schema_type_name") -> dict[str, object]:
+    """The config entries that save a component's schema: its name under ``key``.
+
+    A schema that langres inferred also gets its field names, under ``schema_fields``,
+    because no module defines it. The entry of any other schema is only the name.
+    """
+    fields = inferred_field_names(_SCHEMA_REGISTRY.get(name))
+    return {key: name} if fields is None else {key: name, "schema_fields": fields}
+
+
+def schema_from_config(
+    config: dict[str, object], *, key: str = "schema_type_name"
+) -> type[BaseModel]:
+    """The schema that :func:`schema_to_config` saved, rebuilt if it was inferred.
+
+    Raises:
+        SchemaNotRegistered: If the schema is not registered and has no saved fields.
+        ValueError: If the saved fields do not belong to the saved name.
+    """
+    name = str(config[key])
+    fields = config.get("schema_fields")
+    if fields is not None:
+        return rebuild_inferred_schema(name, fields)
+    if name.startswith("Inferred_") and name not in _SCHEMA_REGISTRY:
+        raise SchemaNotRegistered(
+            f"Schema '{name}' was inferred from records, and this model was saved by a "
+            "langres version that did not save the field names. Load it with this version "
+            "in a process that has already run a model without schema= on records with the "
+            "same fields, and save it again; or build the model again."
+        )
+    return get_schema(name)
