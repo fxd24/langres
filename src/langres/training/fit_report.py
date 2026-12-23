@@ -37,6 +37,13 @@ from langres.curation.harvest import GoldCoverage
 from langres.core.metrics import PairMetrics
 
 
+#: Opens the caveat under every held-out result; each section names its own scores.
+_HELD_OUT_NOTE = (
+    "- Note: held-out pairs come from the smaller groups of connected records, "
+    "which often have a higher share of matches."
+)
+
+
 class ThresholdCandidate(BaseModel):
     """One cut that was considered, with pair-F1 wherever it was measured.
 
@@ -397,6 +404,7 @@ class FitReport(BaseModel):
                 f"- Recall: {m.recall:.4f}",
                 f"- F1: {m.f1:.4f}",
                 f"- TP/FP/FN: {m.tp}/{m.fp}/{m.fn} @ threshold {m.threshold:.4f}",
+                f"{_HELD_OUT_NOTE} F1 can look better here than on real data.",
             ]
         lines.append("")
 
@@ -406,6 +414,7 @@ class FitReport(BaseModel):
                 f"## Calibration ({cal.method}, valid split — lower is better)",
                 f"- Brier: {cal.brier_before:.4f} → {cal.brier_after:.4f}",
                 f"- ECE:   {cal.ece_before:.4f} → {cal.ece_after:.4f}",
+                f"{_HELD_OUT_NOTE} Brier and ECE can differ on real data.",
                 "",
             ]
 
