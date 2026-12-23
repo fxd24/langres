@@ -33,7 +33,7 @@ _LOADABLE_NAMES = {
     "wdc_computers",
 }
 #: External-only entries (loadable=False; fetched manually, never vendored).
-_EXTERNAL_NAMES = {"opensanctions"}
+_EXTERNAL_NAMES = {"geoer", "opensanctions"}
 #: The full manifest = loadable + external-only.
 _EXPECTED_NAMES = _LOADABLE_NAMES | _EXTERNAL_NAMES
 
@@ -129,6 +129,12 @@ def test_get_benchmark_opensanctions_is_external_only() -> None:
     message = str(exc.value)
     assert "external-only" in message
     assert "opensanctions.org" in message  # the fetch hint is surfaced
+
+
+def test_get_benchmark_geoer_is_external_only() -> None:
+    """GeoER has pairs but no entity clusters, so it is listed but never loaded."""
+    with pytest.raises(ExternalBenchmarkError, match="load_geoer"):
+        get_benchmark("geoer")
 
 
 def test_unknown_name_raises_with_did_you_mean() -> None:

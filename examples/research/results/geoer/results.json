@@ -1,0 +1,1303 @@
+{
+ "source_commit": "83063f7095539acca6317c04251307461c93752a",
+ "published_f1": {
+  "osm_fsq/edi": {
+   "GeoER": 94.9,
+   "Omni": 95.46
+  },
+  "osm_fsq/pit": {
+   "GeoER": 92.65,
+   "Omni": 93.19
+  },
+  "osm_fsq/sin": {
+   "GeoER": 88.9,
+   "Omni": 89.4
+  },
+  "osm_fsq/tor": {
+   "GeoER": 93.35,
+   "Omni": 94.92
+  },
+  "osm_yelp/edi": {
+   "GeoER": 96.64,
+   "Omni": 97.58
+  },
+  "osm_yelp/pit": {
+   "GeoER": 97.11,
+   "Omni": 96.68
+  },
+  "osm_yelp/sin": {
+   "GeoER": 92.45,
+   "Omni": 92.36
+  },
+  "osm_yelp/tor": {
+   "GeoER": 95.87,
+   "Omni": 96.77
+  }
+ },
+ "published_sizes": {
+  "osm_fsq/edi": [
+   17386,
+   3350
+  ],
+  "osm_fsq/pit": [
+   5001,
+   1459
+  ],
+  "osm_fsq/sin": [
+   19243,
+   2116
+  ],
+  "osm_fsq/tor": [
+   17858,
+   3826
+  ],
+  "osm_yelp/edi": [
+   18733,
+   2310
+  ],
+  "osm_yelp/pit": [
+   5116,
+   1622
+  ],
+  "osm_yelp/sin": [
+   21588,
+   2914
+  ],
+  "osm_yelp/tor": [
+   27969,
+   5426
+  ]
+ },
+ "shared_osm_records": {
+  "edi": 4119,
+  "pit": 1290,
+  "sin": 3561,
+  "tor": 4986
+ },
+ "datasets": {
+  "osm_fsq/edi": {
+   "audit": {
+    "pairs": {
+     "train": [
+      8693,
+      1675
+     ],
+     "valid": [
+      3477,
+      670
+     ],
+     "test": [
+      5216,
+      1005
+     ]
+    },
+    "records": 11231,
+    "records_without_coordinates": 0,
+    "records_without_address": 4012,
+    "records_without_postal_code": 7211,
+    "pairs_with_both_addresses": 0.45536638674795815,
+    "largest_distance_metres": 1998.8584534990994,
+    "duplicate_pairs": 0,
+    "test_pairs_also_in_train_or_valid": 0,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.9162193251533742,
+    "test_pairs_with_both_records_seen": 0.7062883435582822,
+    "test_matches_with_a_record_matched_before": 0.18706467661691542,
+    "test_non_matches_with_a_record_matched_before": 0.575872714319639,
+    "clusters": 2891,
+    "clusters_of_three_or_more": 317,
+    "largest_cluster": 7,
+    "non_matches_inside_a_cluster": 17,
+    "largest_test_group": 0.4965490797546012
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 90.322581,
+     "chosen_f1": 0.778844,
+     "precision": [
+      0.779247,
+      0.748696,
+      0.808965
+     ],
+     "recall": [
+      0.762189,
+      0.734896,
+      0.790458
+     ],
+     "f1": [
+      0.770624,
+      0.748725,
+      0.792964
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 68.965517,
+     "chosen_f1": 0.576271,
+     "precision": [
+      0.792683,
+      0.75626,
+      0.827995
+     ],
+     "recall": [
+      0.452736,
+      0.422129,
+      0.485179
+     ],
+     "f1": [
+      0.576314,
+      0.54661,
+      0.606144
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "weighted",
+      "metres_per_point": 10.0
+     },
+     "cutoff": 74.613733,
+     "chosen_f1": 0.932707,
+     "precision": [
+      0.931795,
+      0.914956,
+      0.947991
+     ],
+     "recall": [
+      0.924378,
+      0.906727,
+      0.939735
+     ],
+     "f1": [
+      0.928072,
+      0.915082,
+      0.939439
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.380284,
+     "chosen_f1": 0.949153,
+     "precision": [
+      0.922115,
+      0.904224,
+      0.938064
+     ],
+     "recall": [
+      0.954229,
+      0.940298,
+      0.966538
+     ],
+     "f1": [
+      0.937897,
+      0.926313,
+      0.94854
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 15,
+      "learning_rate": 0.03
+     },
+     "cutoff": 0.559329,
+     "chosen_f1": 0.953593,
+     "precision": [
+      0.947686,
+      0.933614,
+      0.961379
+     ],
+     "recall": [
+      0.937313,
+      0.921471,
+      0.951895
+     ],
+     "f1": [
+      0.942471,
+      0.931397,
+      0.952672
+     ]
+    }
+   ]
+  },
+  "osm_fsq/pit": {
+   "audit": {
+    "pairs": {
+     "train": [
+      2500,
+      727
+     ],
+     "valid": [
+      999,
+      290
+     ],
+     "test": [
+      1502,
+      437
+     ]
+    },
+    "records": 5211,
+    "records_without_coordinates": 0,
+    "records_without_address": 2428,
+    "records_without_postal_code": 2333,
+    "pairs_with_both_addresses": 0.2551489702059588,
+    "largest_distance_metres": 1996.229626249738,
+    "duplicate_pairs": 0,
+    "test_pairs_also_in_train_or_valid": 0,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.758988015978695,
+    "test_pairs_with_both_records_seen": 0.43142476697736354,
+    "test_matches_with_a_record_matched_before": 0.18993135011441648,
+    "test_non_matches_with_a_record_matched_before": 0.41502347417840374,
+    "clusters": 1233,
+    "clusters_of_three_or_more": 135,
+    "largest_cluster": 12,
+    "non_matches_inside_a_cluster": 12,
+    "largest_test_group": 0.035286284953395475
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "ratio"
+     },
+     "cutoff": 79.61165,
+     "chosen_f1": 0.778701,
+     "precision": [
+      0.763043,
+      0.720523,
+      0.804933
+     ],
+     "recall": [
+      0.803204,
+      0.761574,
+      0.842862
+     ],
+     "f1": [
+      0.782609,
+      0.748307,
+      0.813046
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "ratio"
+     },
+     "cutoff": -1.0,
+     "chosen_f1": 0.450399,
+     "precision": [
+      0.290945,
+      0.266404,
+      0.316695
+     ],
+     "recall": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "f1": [
+      0.450748,
+      0.420726,
+      0.481045
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "token_sort",
+      "metres_per_point": 5.0
+     },
+     "cutoff": 52.419322,
+     "chosen_f1": 0.890855,
+     "precision": [
+      0.886105,
+      0.850443,
+      0.919243
+     ],
+     "recall": [
+      0.89016,
+      0.859369,
+      0.919622
+     ],
+     "f1": [
+      0.888128,
+      0.864017,
+      0.911661
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.519253,
+     "chosen_f1": 0.925217,
+     "precision": [
+      0.902494,
+      0.869279,
+      0.933509
+     ],
+     "recall": [
+      0.910755,
+      0.882086,
+      0.937788
+     ],
+     "f1": [
+      0.906606,
+      0.884527,
+      0.927606
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 7,
+      "learning_rate": 0.1
+     },
+     "cutoff": 0.478099,
+     "chosen_f1": 0.937716,
+     "precision": [
+      0.912556,
+      0.882857,
+      0.939675
+     ],
+     "recall": [
+      0.93135,
+      0.904515,
+      0.955056
+     ],
+     "f1": [
+      0.921857,
+      0.902001,
+      0.940092
+     ]
+    }
+   ]
+  },
+  "osm_fsq/sin": {
+   "audit": {
+    "pairs": {
+     "train": [
+      9621,
+      1048
+     ],
+     "valid": [
+      3848,
+      425
+     ],
+     "test": [
+      5774,
+      643
+     ]
+    },
+    "records": 15925,
+    "records_without_coordinates": 0,
+    "records_without_address": 7872,
+    "records_without_postal_code": 11574,
+    "pairs_with_both_addresses": 0.2556254222314608,
+    "largest_distance_metres": 1998.8073348610678,
+    "duplicate_pairs": 0,
+    "test_pairs_also_in_train_or_valid": 0,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.8834430204364392,
+    "test_pairs_with_both_records_seen": 0.5304814686525805,
+    "test_matches_with_a_record_matched_before": 0.27838258164852253,
+    "test_non_matches_with_a_record_matched_before": 0.24829467939972716,
+    "clusters": 1665,
+    "clusters_of_three_or_more": 297,
+    "largest_cluster": 9,
+    "non_matches_inside_a_cluster": 16,
+    "largest_test_group": 0.05230342916522342
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 90.322581,
+     "chosen_f1": 0.671751,
+     "precision": [
+      0.625,
+      0.580343,
+      0.670047
+     ],
+     "recall": [
+      0.738725,
+      0.705043,
+      0.775162
+     ],
+     "f1": [
+      0.67712,
+      0.644093,
+      0.709396
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 73.684211,
+     "chosen_f1": 0.386937,
+     "precision": [
+      0.502577,
+      0.450402,
+      0.556158
+     ],
+     "recall": [
+      0.303266,
+      0.26685,
+      0.340545
+     ],
+     "f1": [
+      0.378274,
+      0.338735,
+      0.416592
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "weighted",
+      "metres_per_point": 40.0
+     },
+     "cutoff": 88.193416,
+     "chosen_f1": 0.821183,
+     "precision": [
+      0.84065,
+      0.809826,
+      0.869791
+     ],
+     "recall": [
+      0.804044,
+      0.771704,
+      0.835583
+     ],
+     "f1": [
+      0.82194,
+      0.798612,
+      0.84566
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.502829,
+     "chosen_f1": 0.861728,
+     "precision": [
+      0.856176,
+      0.826568,
+      0.883333
+     ],
+     "recall": [
+      0.786936,
+      0.754276,
+      0.820429
+     ],
+     "f1": [
+      0.820097,
+      0.795944,
+      0.843284
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 7,
+      "learning_rate": 0.1
+     },
+     "cutoff": 0.427176,
+     "chosen_f1": 0.881235,
+     "precision": [
+      0.853312,
+      0.823703,
+      0.880953
+     ],
+     "recall": [
+      0.841369,
+      0.811104,
+      0.869771
+     ],
+     "f1": [
+      0.847298,
+      0.824688,
+      0.868013
+     ]
+    }
+   ]
+  },
+  "osm_fsq/tor": {
+   "audit": {
+    "pairs": {
+     "train": [
+      8928,
+      1925
+     ],
+     "valid": [
+      3571,
+      770
+     ],
+     "test": [
+      5359,
+      1167
+     ]
+    },
+    "records": 16610,
+    "records_without_coordinates": 0,
+    "records_without_address": 7322,
+    "records_without_postal_code": 11920,
+    "pairs_with_both_addresses": 0.31963265763243365,
+    "largest_distance_metres": 1998.8737404852463,
+    "duplicate_pairs": 11,
+    "test_pairs_also_in_train_or_valid": 4,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.8048143310319089,
+    "test_pairs_with_both_records_seen": 0.5053181563724576,
+    "test_matches_with_a_record_matched_before": 0.1293916023993145,
+    "test_non_matches_with_a_record_matched_before": 0.3895515267175573,
+    "clusters": 3482,
+    "clusters_of_three_or_more": 293,
+    "largest_cluster": 9,
+    "non_matches_inside_a_cluster": 15,
+    "largest_test_group": 0.057286807240156744
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 90.196078,
+     "chosen_f1": 0.622865,
+     "precision": [
+      0.500786,
+      0.466467,
+      0.536064
+     ],
+     "recall": [
+      0.819195,
+      0.795806,
+      0.841404
+     ],
+     "f1": [
+      0.621586,
+      0.592756,
+      0.649222
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 59.574468,
+     "chosen_f1": 0.430331,
+     "precision": [
+      0.646362,
+      0.608346,
+      0.686695
+     ],
+     "recall": [
+      0.327335,
+      0.3,
+      0.355134
+     ],
+     "f1": [
+      0.434585,
+      0.404897,
+      0.463524
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "token_sort",
+      "metres_per_point": 5.0
+     },
+     "cutoff": 57.361357,
+     "chosen_f1": 0.917541,
+     "precision": [
+      0.929856,
+      0.913841,
+      0.945522
+     ],
+     "recall": [
+      0.886033,
+      0.867006,
+      0.904208
+     ],
+     "f1": [
+      0.907416,
+      0.894616,
+      0.919816
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.344347,
+     "chosen_f1": 0.92711,
+     "precision": [
+      0.916244,
+      0.900166,
+      0.932437
+     ],
+     "recall": [
+      0.928021,
+      0.91226,
+      0.943033
+     ],
+     "f1": [
+      0.922095,
+      0.910433,
+      0.932928
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 31,
+      "learning_rate": 0.1
+     },
+     "cutoff": 0.497346,
+     "chosen_f1": 0.939335,
+     "precision": [
+      0.947043,
+      0.933868,
+      0.960588
+     ],
+     "recall": [
+      0.919452,
+      0.903308,
+      0.934621
+     ],
+     "f1": [
+      0.933043,
+      0.922191,
+      0.943604
+     ]
+    }
+   ]
+  },
+  "osm_yelp/edi": {
+   "audit": {
+    "pairs": {
+     "train": [
+      9366,
+      1155
+     ],
+     "valid": [
+      3746,
+      462
+     ],
+     "test": [
+      5621,
+      693
+     ]
+    },
+    "records": 8444,
+    "records_without_coordinates": 0,
+    "records_without_address": 1497,
+    "records_without_postal_code": 3900,
+    "pairs_with_both_addresses": 0.739764052741152,
+    "largest_distance_metres": 1998.8348731837436,
+    "duplicate_pairs": 2,
+    "test_pairs_also_in_train_or_valid": 1,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.9580145881515745,
+    "test_pairs_with_both_records_seen": 0.811599359544565,
+    "test_matches_with_a_record_matched_before": 0.09379509379509379,
+    "test_non_matches_with_a_record_matched_before": 0.6134334415584416,
+    "clusters": 2142,
+    "clusters_of_three_or_more": 115,
+    "largest_cluster": 9,
+    "non_matches_inside_a_cluster": 13,
+    "largest_test_group": 0.6959615726739015
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 90.909091,
+     "chosen_f1": 0.702837,
+     "precision": [
+      0.630233,
+      0.590731,
+      0.67482
+     ],
+     "recall": [
+      0.782107,
+      0.750695,
+      0.813208
+     ],
+     "f1": [
+      0.698004,
+      0.668,
+      0.729276
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 85.106383,
+     "chosen_f1": 0.795671,
+     "precision": [
+      0.859016,
+      0.827642,
+      0.890463
+     ],
+     "recall": [
+      0.756133,
+      0.72358,
+      0.788586
+     ],
+     "f1": [
+      0.804298,
+      0.778802,
+      0.828634
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "weighted",
+      "metres_per_point": 10.0
+     },
+     "cutoff": 78.070057,
+     "chosen_f1": 0.946335,
+     "precision": [
+      0.933908,
+      0.914161,
+      0.951684
+     ],
+     "recall": [
+      0.937951,
+      0.918455,
+      0.95509
+     ],
+     "f1": [
+      0.935925,
+      0.922248,
+      0.948737
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.398103,
+     "chosen_f1": 0.964856,
+     "precision": [
+      0.945637,
+      0.92846,
+      0.961538
+     ],
+     "recall": [
+      0.953824,
+      0.937238,
+      0.969388
+     ],
+     "f1": [
+      0.949713,
+      0.937455,
+      0.96104
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 7,
+      "learning_rate": 0.03
+     },
+     "cutoff": 0.648228,
+     "chosen_f1": 0.968784,
+     "precision": [
+      0.966077,
+      0.951637,
+      0.979323
+     ],
+     "recall": [
+      0.945166,
+      0.926724,
+      0.962449
+     ],
+     "f1": [
+      0.955507,
+      0.943804,
+      0.966423
+     ]
+    }
+   ]
+  },
+  "osm_yelp/pit": {
+   "audit": {
+    "pairs": {
+     "train": [
+      2558,
+      811
+     ],
+     "valid": [
+      1022,
+      324
+     ],
+     "test": [
+      1536,
+      487
+     ]
+    },
+    "records": 5063,
+    "records_without_coordinates": 0,
+    "records_without_address": 1599,
+    "records_without_postal_code": 1830,
+    "pairs_with_both_addresses": 0.3885848318999218,
+    "largest_distance_metres": 1998.737190428993,
+    "duplicate_pairs": 3,
+    "test_pairs_also_in_train_or_valid": 1,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.7701822916666666,
+    "test_pairs_with_both_records_seen": 0.4641927083333333,
+    "test_matches_with_a_record_matched_before": 0.06365503080082136,
+    "test_non_matches_with_a_record_matched_before": 0.45948522402287895,
+    "clusters": 1543,
+    "clusters_of_three_or_more": 65,
+    "largest_cluster": 6,
+    "non_matches_inside_a_cluster": 2,
+    "largest_test_group": 0.11067708333333333
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 86.792453,
+     "chosen_f1": 0.818287,
+     "precision": [
+      0.719807,
+      0.676331,
+      0.764518
+     ],
+     "recall": [
+      0.917864,
+      0.891888,
+      0.942508
+     ],
+     "f1": [
+      0.806859,
+      0.775698,
+      0.836368
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 73.333333,
+     "chosen_f1": 0.536206,
+     "precision": [
+      0.841629,
+      0.792271,
+      0.888424
+     ],
+     "recall": [
+      0.38193,
+      0.336797,
+      0.426731
+     ],
+     "f1": [
+      0.525424,
+      0.476921,
+      0.570637
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "weighted",
+      "metres_per_point": 10.0
+     },
+     "cutoff": 71.741772,
+     "chosen_f1": 0.951304,
+     "precision": [
+      0.932377,
+      0.907024,
+      0.954639
+     ],
+     "recall": [
+      0.934292,
+      0.910852,
+      0.955379
+     ],
+     "f1": [
+      0.933333,
+      0.91566,
+      0.949328
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.709357,
+     "chosen_f1": 0.962264,
+     "precision": [
+      0.973451,
+      0.957944,
+      0.987125
+     ],
+     "recall": [
+      0.903491,
+      0.875288,
+      0.928865
+     ],
+     "f1": [
+      0.937167,
+      0.919149,
+      0.952573
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 7,
+      "learning_rate": 0.1
+     },
+     "cutoff": 0.66252,
+     "chosen_f1": 0.958269,
+     "precision": [
+      0.960084,
+      0.938686,
+      0.978725
+     ],
+     "recall": [
+      0.938398,
+      0.915804,
+      0.959057
+     ],
+     "f1": [
+      0.949117,
+      0.931593,
+      0.964357
+     ]
+    }
+   ]
+  },
+  "osm_yelp/sin": {
+   "audit": {
+    "pairs": {
+     "train": [
+      10793,
+      1470
+     ],
+     "valid": [
+      4317,
+      588
+     ],
+     "test": [
+      6478,
+      883
+     ]
+    },
+    "records": 13050,
+    "records_without_coordinates": 0,
+    "records_without_address": 3313,
+    "records_without_postal_code": 5308,
+    "pairs_with_both_addresses": 0.5597554196775987,
+    "largest_distance_metres": 1998.8548129200187,
+    "duplicate_pairs": 0,
+    "test_pairs_also_in_train_or_valid": 0,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.9234331583822167,
+    "test_pairs_with_both_records_seen": 0.6980549552330967,
+    "test_matches_with_a_record_matched_before": 0.17327293318233294,
+    "test_non_matches_with_a_record_matched_before": 0.4872207327971403,
+    "clusters": 2517,
+    "clusters_of_three_or_more": 314,
+    "largest_cluster": 8,
+    "non_matches_inside_a_cluster": 40,
+    "largest_test_group": 0.49706699598641557
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "weighted"
+     },
+     "cutoff": 90.47619,
+     "chosen_f1": 0.649707,
+     "precision": [
+      0.535858,
+      0.49539,
+      0.576307
+     ],
+     "recall": [
+      0.753114,
+      0.723652,
+      0.782464
+     ],
+     "f1": [
+      0.626177,
+      0.593791,
+      0.657562
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 74.074074,
+     "chosen_f1": 0.523068,
+     "precision": [
+      0.597859,
+      0.556729,
+      0.639136
+     ],
+     "recall": [
+      0.442809,
+      0.408304,
+      0.476764
+     ],
+     "f1": [
+      0.508783,
+      0.475876,
+      0.540011
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "jaro_winkler",
+      "metres_per_point": 10.0
+     },
+     "cutoff": 79.190552,
+     "chosen_f1": 0.884326,
+     "precision": [
+      0.902844,
+      0.879999,
+      0.925059
+     ],
+     "recall": [
+      0.862967,
+      0.839223,
+      0.885782
+     ],
+     "f1": [
+      0.882455,
+      0.86533,
+      0.899034
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.602667,
+     "chosen_f1": 0.905893,
+     "precision": [
+      0.933009,
+      0.914322,
+      0.950483
+     ],
+     "recall": [
+      0.867497,
+      0.843994,
+      0.890747
+     ],
+     "f1": [
+      0.899061,
+      0.883142,
+      0.913793
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 15,
+      "learning_rate": 0.03
+     },
+     "cutoff": 0.464272,
+     "chosen_f1": 0.908781,
+     "precision": [
+      0.916476,
+      0.896279,
+      0.935082
+     ],
+     "recall": [
+      0.907135,
+      0.886206,
+      0.926015
+     ],
+     "f1": [
+      0.911781,
+      0.896659,
+      0.925343
+     ]
+    }
+   ]
+  },
+  "osm_yelp/tor": {
+   "audit": {
+    "pairs": {
+     "train": [
+      13984,
+      2713
+     ],
+     "valid": [
+      5594,
+      1085
+     ],
+     "test": [
+      8391,
+      1628
+     ]
+    },
+    "records": 17344,
+    "records_without_coordinates": 0,
+    "records_without_address": 5025,
+    "records_without_postal_code": 7424,
+    "pairs_with_both_addresses": 0.39869140834495337,
+    "largest_distance_metres": 1998.749934667905,
+    "duplicate_pairs": 37,
+    "test_pairs_also_in_train_or_valid": 17,
+    "pairs_with_conflicting_labels": 0,
+    "test_pairs_with_a_seen_record": 0.892384697890597,
+    "test_pairs_with_both_records_seen": 0.706352043856513,
+    "test_matches_with_a_record_matched_before": 0.1074938574938575,
+    "test_non_matches_with_a_record_matched_before": 0.6167381339642171,
+    "clusters": 4971,
+    "clusters_of_three_or_more": 343,
+    "largest_cluster": 9,
+    "non_matches_inside_a_cluster": 17,
+    "largest_test_group": 0.2108211178643785
+   },
+   "methods": [
+    {
+     "method": "name",
+     "settings": {
+      "similarity": "jaro_winkler"
+     },
+     "cutoff": 91.282051,
+     "chosen_f1": 0.617849,
+     "precision": [
+      0.496841,
+      0.467352,
+      0.527423
+     ],
+     "recall": [
+      0.821253,
+      0.801105,
+      0.840124
+     ],
+     "f1": [
+      0.619125,
+      0.594861,
+      0.642787
+     ]
+    },
+    {
+     "method": "address",
+     "settings": {
+      "similarity": "token_set"
+     },
+     "cutoff": 78.787879,
+     "chosen_f1": 0.557576,
+     "precision": [
+      0.741562,
+      0.712088,
+      0.768994
+     ],
+     "recall": [
+      0.472359,
+      0.447094,
+      0.497575
+     ],
+     "f1": [
+      0.577111,
+      0.554755,
+      0.600079
+     ]
+    },
+    {
+     "method": "name+distance",
+     "settings": {
+      "similarity": "weighted",
+      "metres_per_point": 10.0
+     },
+     "cutoff": 74.989161,
+     "chosen_f1": 0.949126,
+     "precision": [
+      0.91442,
+      0.900053,
+      0.927982
+     ],
+     "recall": [
+      0.958231,
+      0.947995,
+      0.967885
+     ],
+     "f1": [
+      0.935813,
+      0.926654,
+      0.94461
+     ]
+    },
+    {
+     "method": "logistic",
+     "settings": {},
+     "cutoff": 0.449901,
+     "chosen_f1": 0.955963,
+     "precision": [
+      0.931887,
+      0.919239,
+      0.944049
+     ],
+     "recall": [
+      0.949631,
+      0.938205,
+      0.960714
+     ],
+     "f1": [
+      0.940675,
+      0.93183,
+      0.949164
+     ]
+    },
+    {
+     "method": "trees",
+     "settings": {
+      "max_leaf_nodes": 15,
+      "learning_rate": 0.1
+     },
+     "cutoff": 0.426431,
+     "chosen_f1": 0.958867,
+     "precision": [
+      0.931737,
+      0.918071,
+      0.944086
+     ],
+     "recall": [
+      0.955774,
+      0.945745,
+      0.965669
+     ],
+     "f1": [
+      0.943602,
+      0.93466,
+      0.951671
+     ]
+    }
+   ]
+  }
+ }
+}

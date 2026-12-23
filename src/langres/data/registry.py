@@ -348,3 +348,23 @@ register(
         ),
     )
 )
+
+# GeoER has labelled pairs but no entity clusters, and joining its matches into
+# clusters contradicts some of its own labels. It can therefore not satisfy the
+# ``Benchmark`` protocol; the entry only says that it exists and how to get it.
+register(
+    BenchmarkEntry(
+        name="geoer",
+        task="linkage",
+        domain="place",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        fetch_hint=(
+            "GeoER (github.com/PasqualeTurin/Geo-ER) has no licence, so it is never "
+            "vendored, and it labels pairs, not entities. "
+            "examples/research/geoer_baselines.py downloads it; "
+            "langres.data.geoer.load_geoer reads the pairs."
+        ),
+    )
+)

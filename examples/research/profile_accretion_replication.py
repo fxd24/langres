@@ -51,7 +51,7 @@ import sys
 import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -152,22 +152,30 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def fetch(cache_dir: Path, name: str) -> Path:
+def fetch(
+    cache_dir: Path,
+    name: str,
+    *,
+    url: str = SOURCE_URL,
+    commit: str = SOURCE_COMMIT,
+    files: Mapping[str, str] = FILES,
+) -> Path:
     """Return the cached copy of one source file, downloading it if needed.
 
-    Files are fetched one by one to paths fixed in ``FILES``, so there is no archive
-    to unpack. The hash is checked on every use and before anything is written.
+    Files are fetched one by one to paths fixed in ``files`` (path -> SHA-256), so there
+    is no archive to unpack. The hash is checked on every use and before anything is
+    written. The defaults are this paper's; other scripts pass their own source.
     """
-    target = cache_dir / SOURCE_COMMIT / name
+    target = cache_dir / commit / name
     if target.exists():
         data = target.read_bytes()
         source = f"{target} (delete it to download it again)"
     else:
-        source = f"{SOURCE_URL}/{SOURCE_COMMIT}/{name}"
+        source = f"{url}/{commit}/{name}"
         data = _download(source)
-    if _sha256(data) != FILES[name]:
+    if _sha256(data) != files[name]:
         raise ReplicationError(
-            f"checksum mismatch for {source}: expected {FILES[name]}, got {_sha256(data)}"
+            f"checksum mismatch for {source}: expected {files[name]}, got {_sha256(data)}"
         )
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)

@@ -71,6 +71,7 @@ langres/
 │   │   ├── registry.py     # component config-registry (type_name -> class) for save/load
 │   │   ├── blocker.py, blockers/   # AllPairsBlocker, VectorBlocker
 │   │   ├── comparator.py           # StringComparator, ComparisonVector
+│   │   ├── geo.py                  # haversine_metres: distance between coordinates, numpy only; not re-exported from langres.core
 │   │   ├── matcher.py, matchers/   # Matcher ABC + LLMMatcher, CascadeChainMatcher, etc. Every judge CLASS is now *Matcher, but only 5 of the 12 module names carry the old `_judge` suffix (cascade_judge, dspy_judge, llm_judge, random_forest_judge, select_judge) — the rest are plain (cascade, embedding_score, fellegi_sunter, rapidfuzz, weighted_average, model_ref, transformers_backend). Grep the class, not the filename
 │   │   ├── clusterer.py            # Clusterer (transitive closure)
 │   │   ├── runs.py, judgement_log.py, trackers/  # → back-compat SHIMS; observability moved to langres.tracking (below). `# TEMPORARY: deleted by the W2 sweep`
@@ -101,7 +102,7 @@ langres/
 │   ├── clients/        # OpenRouter client, SpendMonitor, pricing
 │   ├── metrics/        # ER metrics + diagnostics (metrics/analysis/debugging/diagnostics) — they SCORE a resolution, not the modelling contract, so beside core; public via langres.eval, back-compat shims at core.metrics/.analysis/.debugging/.diagnostics
 │   ├── benchmarks/     # ER benchmark HARNESS (internal plumbing) — runner.py (run_method(s)→BenchmarkTable) + judge_eval.py (evaluate/evaluate_judge_on_candidates, BudgetedModuleRunner). __init__ exports NOTHING (import-light). Reached ONLY via langres.data.get_benchmark(...) + langres.eval.evaluate(...); depends ONE-WAY on the benchmark SPEC in data/benchmark.py. Old core.benchmark path = TEMPORARY W2-sweep shim
-│   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...); benchmark.py = the benchmark SPEC (Benchmark protocol + PairTrack/gold_pairs_from_clusters a dataset carries; import-light, the langres.benchmarks harness depends on it one-way)
+│   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...); benchmark.py = the benchmark SPEC (Benchmark protocol + PairTrack/gold_pairs_from_clusters a dataset carries; import-light, the langres.benchmarks harness depends on it one-way); geoer.py = GeoER place pairs (ships no data, external entry in registry.py)
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)
 └── docs/               # Documentation
