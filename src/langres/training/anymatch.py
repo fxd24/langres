@@ -75,7 +75,8 @@ def anymatch_pairs(
             put in front of the record ids, so equal ids in two datasets stay different.
         valid: Pairs that decide when to stop, in the same form. By default a tenth of the
             matches and non-matches of each dataset, taken out before anything else
-            (:func:`~langres.core.matchers.sequence_classifier.set_aside`).
+            (:func:`~langres.core.matchers.sequence_classifier.set_aside`). Records can be on
+            both sides, so do not report a score on these pairs as quality.
         seed: Fixes every random choice.
 
     Returns:

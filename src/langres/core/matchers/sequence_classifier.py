@@ -80,9 +80,13 @@ def set_aside(
     """Take a tenth of the matches and a tenth of the non-matches out, to decide when to stop.
 
     Call it on the original labelled pairs, **before** choosing, balancing or copying them.
-    A pair and its copies (same two ids, in either order) stay together. The same record can be
-    on both sides, in different pairs, so these pairs are good for early stopping but not for
-    reporting quality; use ``split=`` for that. A kind with a single pair is not split.
+    A pair and its copies (same two ids, in either order) stay together. A kind with a single
+    pair is not split.
+
+    The same record can be on both sides, in different pairs, because real labels often connect
+    most records. So the F1 on these pairs looks better than the matcher is on new records, and it
+    can favour training for too long. Use it only to choose the epoch, never as a measure of
+    quality; ``Resolver.fit(split=...)`` measures that on records that were not trained on.
 
     Returns:
         ``(rest, set_aside)``, both in input order.
@@ -154,6 +158,8 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
     ) -> None:
         """Train on labelled pairs and keep the epoch with the best F1 on ``valid``.
 
+        That F1 only chooses the epoch. It is not a measure of quality, see :func:`set_aside`.
+
         Args:
             candidates: The pairs to learn from.
             labels: One label per candidate, in the same order.
@@ -211,7 +217,12 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
                     model, optimizer, [ids[i] for i in batch], [targets[i] for i in batch], pad
                 )
             f1 = _f1(_predict(model, valid_ids, pad), valid_labels)
-            logger.info("epoch %d: loss %.4f, F1 on valid %.2f", epoch, loss / len(ids), f1)
+            logger.info(
+                "epoch %d: loss %.4f, F1 for early stopping (not quality) %.2f",
+                epoch,
+                loss / len(ids),
+                f1,
+            )
             if f1 > best_f1:
                 best_f1, best_epoch = f1, epoch
                 best_weights = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
