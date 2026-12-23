@@ -1,0 +1,250 @@
+# From a failure map to a general matcher
+
+**Status: agreed on 2026-12-23.** Order: understand the failures, tune prompts, build a
+dataset that covers what is left, then train and release a model. The AnyMatch
+reimplementation starts alongside step 1. Nothing here is built unless it says so.
+
+## The main finding: which differences matter
+
+> **The models judge how alike two records look, but miss which differences matter.
+> What "the same" means depends on the kind of data and on the user's purpose, and a
+> matcher has to be told it or trained on it.**
+
+**Evidence,** from untrained Glide 2B and Saif 2B on development pairs, about 250 wrong
+pairs read by hand (first analyst: Claude Opus 5.6):
+
+| Data | What the models miss |
+|---|---|
+| Software | An edition or a licence type makes another product: 79 of 98 wrong matches read |
+| Products | Model, size, quantity, colour or brand does: 83 of 91 on Walmart-Amazon |
+| Publications | The conference and the journal version of a paper are two publications |
+| People | The opposite: a new first name or address does not make another person. 42 of 47 missed pairs have the same identity number |
+
+So one plain question errs in opposite directions: too many matches for software and
+products, too few for people.
+
+**What this does not show yet**
+
+- Part of the gap is only the cutoff. Choosing it per data type raised F1 on unseen pairs
+  from 49.9 to 62.0 for software and from 87.0 to 98.4 for people (Glide 2B).
+- Some labels are doubtful: in 14 of the 98 software pairs the two records look the same or
+  cannot be told apart.
+- Telling a model the rule helps only sometimes. On places, a longer question made it
+  worse. A short rule per data type, written from one half of the pairs and judged on the
+  other, changed the mean F1 over eight datasets by +3.8 for Saif 2B and by -1.2 for Glide
+  2B, each with its own cutoff:
+
+  | Rule minus plain question, F1 on unread pairs | Glide 2B | Saif 2B |
+  |---|---:|---:|
+  | Walmart-Amazon | +2.5 | **+17.8** (65.1 to 82.9) |
+  | Abt-Buy | +0.5 | **+4.9** |
+  | WDC computers | -3.3 | +4.2 |
+  | Amazon-Google | -4.2 | +3.1 |
+  | FEBRL people | +1.6 | **+3.7** |
+  | Fodors-Zagats | +4.3 | -2.4 |
+  | DBLP-ACM | -4.5 | **+4.1** |
+  | DBLP-Scholar | **-6.7** | **-5.2** |
+
+  Bold: the 95% interval leaves out 0. With 16 comparisons, one such interval alone is weak
+  evidence. The rule for publications says that versions of a paper differ. DBLP-Scholar
+  labels some extended versions and reports as the same paper, which may be why it lost: a
+  rule has to fit the labels of the dataset, not only the data type.
+- Two small models and one analyst. The reasons have not been checked by a second reader.
+
+**What follows for langres:** the rule for "the same" should be something that a user
+states, next to the records, and not something hidden in a prompt, a threshold or the
+labels. The dataset in step 3 carries a rule with every pair for this reason.
+
+## What we know so far
+
+Six models on the same 1,056 Abt-Buy pairs. All six were right on 954. At least two were
+wrong on 57, which were read and sorted by hand:
+
+| Reason | Pairs |
+|---|---:|
+| Same product in another colour or finish, wrongly matched | 25 |
+| Same product described differently, missed | 13 |
+| Listing too vague to decide | 9 |
+| Similar but different product, wrongly matched | 8 |
+| The label looks wrong or doubtful | 2 |
+
+These pairs have been read, so they are development data now and no longer a blind test.
+
+On Singapore places, untrained Glide 2B and Saif 2B reach a best validation F1 of 55 to 79,
+against 87 to 89 on Abt-Buy. A longer question that explained the matching rule lowered it
+by 4 to 22 points.
+
+## Step 1: the failure map
+
+- Run the free models on products, software, publications, people and places. Read
+  **validation pairs only**, so that the test sets stay unread.
+- Give every mistake a reason. `profile_failure_mode` slices by score, empty fields and
+  source only, so it cannot see "the colour differs". It needs reasons as a slice.
+- **Show it:** a page with each wrong pair side by side, the differing words marked, and
+  filters by reason and model.
+- **A strong model as analyst:** give it the wrong pairs with an equal number of correct
+  ones. It proposes reasons and a change to try. A proposal counts only after it wins on
+  pairs that the analyst never saw.
+
+## Step 2: tune the prompt before training
+
+`fit()` already has three prompt methods: `Bootstrap`, `MIPRO` and `GEPA`. The last one
+rewrites the instruction after looking at mistakes. They need a matcher that DSPy can
+compile, so decision models such as Glide need a small search of their own.
+
+Expect modest gains, and check them on enough pairs:
+
+- MIPROv2 on OpenSanctions Pairs: Llama 3.1 8B from 94.05 to 95.94, almost nothing for the
+  strongest models ([2603.11051](https://arxiv.org/abs/2603.11051)).
+- On Abt-Buy, a prompt that looked good on a small sample lowered F1 from 0.948 to 0.914 on
+  all pairs ([2608.18158](https://arxiv.org/abs/2608.18158)).
+
+## Step 3: the dataset
+
+- Real pairs from several data types, plus hard pairs aimed at the reasons in step 1.
+- **Records plus a rule.** The same two records can be a match under "same model" and not
+  under "same model and colour", so each example carries its rule.
+- A licence check for each source before anything is released. GeoER has none, and
+  OpenSanctions is CC BY-NC.
+- New test sets, set aside before the training data is built.
+
+Closest work: MERGED ([2609.01913](https://arxiv.org/abs/2609.01913), Amazon) trains a 7B
+image-and-text model with a written relation such as "exact" or "variant". It covers
+products only, its data is not released, and it adapts to a second rule by training again
+on about 10,000 samples. An open dataset over several data types would be new relative to
+that paper; a full literature check is still to do.
+
+## Step 4: training
+
+Compare, with several seeds and rules written down first:
+
+1. one general model on all data types;
+2. one specialist per data type;
+3. a general model tested on a data type that it never saw;
+4. the general model plus a little data of the target type.
+
+### To try: AnyMatch
+
+[AnyMatch](https://arxiv.org/abs/2409.04073) trains GPT-2 (124M) on eight datasets and tests
+on the ninth. Its mean F1 is 81.96, against 86.36 for GPT-4.
+
+- **Already in `langres.data.mining`:** `mine_misclassified_pairs`, `sample_negative_pairs`,
+  `augment_by_attribute`, `flip_pairs` and `denoise_pairs`.
+- **Missing:** its text format, training a yes/no classifier on GPT-2, and the test that
+  holds one dataset out. `finetune()` trains a model to answer in words.
+- Its code has no licence. Write ours from the paper; do not copy.
+
+The recipe is described in `docs/research/20260707_data_prep_hard_case_mining_survey.md`, §2.
+
+### To try: AnyMatch as a decision model
+
+The same recipe with two changes: start from a small decision model (Saif 2B is
+Apache-2.0) instead of GPT-2, and put the matching rule in the input. The model returns a
+probability and may answer "cannot tell". Compare it with AnyMatch itself, so that the
+effect of the starting model and of the rule can be separated.
+
+### To build: the MERGED recipe
+
+What langres takes from [MERGED](https://arxiv.org/abs/2609.01913), in the order in which it
+is useful here:
+
+1. **The rule is an input.** A matcher receives the two records and a definition of "same".
+2. **Several teachers.** Two or more models label each pair and give a reason. Where they
+   agree, the pair is used for training.
+3. **Disagreements are used too.** A judge model picks the better answer, and the pair
+   trains the student by preference (DPO). In the paper this step raised PR-AUC from 86.81
+   to 90.96 on the exact-match data.
+4. **A new rule needs few examples:** continue from the trained model with about 10,000.
+
+Teachers must have a licence that allows training on their answers. The paper's data is
+private, so its numbers cannot be reproduced; we can only test the recipe on our data. Its
+prompts are printed in its Appendix A.
+
+## Later: images
+
+None of the datasets in langres has images. They could settle colour and vague listings,
+which are 34 of the 57 mistakes above, but only if the image shows the right variant.
+
+- Glide 2B accepts images. Saif 2B is text only.
+- PURE ([2611.22343](https://arxiv.org/abs/2611.22343)) asks about base product against
+  colour or size variant, with images: 1,457 multiple-choice questions, in Chinese, marked
+  MIT on Hugging Face. Good as a test, too small for training. On its base-level judgement
+  task, removing the images lowered mean accuracy over ten models from 61.2 to 43.7. Finding
+  the rule that applies at variant level was among the weakest skills.
+- MERGED names a text-only comparison as future work, so it does not show what images add.
+
+First experiment: the same pairs with and without images, before any training.
+
+## Research directions: how a matcher learns what "the same" means
+
+Noted on 2026-12-23 at David's request. **These are ideas; none is built or scheduled.**
+Matching needs a definition of equivalence. Programming languages already struggle to define
+equality for clean, typed values. Here the types are loose, values are wrong or missing, and
+the definition depends on the purpose.
+
+### Where the definition can come from
+
+A user should not have to care how the matcher uses it. Three ways to give it:
+
+1. **Say it:** one or two sentences, such as "another licence type is another product".
+2. **Show it:** some labelled pairs, from which a strong model proposes the rule in plain
+   words. The user reads, corrects and approves it.
+3. **Pick it:** a ready definition, such as "same product, any colour".
+
+The rule should be saved with the model, shown with its results, and tested on pairs that
+did not produce it.
+
+Inferring rules is known to work, with small gains so far.
+[Steiner, Peeters and Bizer](https://arxiv.org/abs/2610.34626) let a strong model write 8 to
+13 rules per dataset from labelled pairs. Perplexity's decision model gained about 0.9 points
+of mean F1, with 200 pairs as good as 2,000. Our short rules changed it by +3.8 (Saif 2B)
+and -1.2 (Glide 2B). First test: infer rules from the pairs with labels and compare them with
+the ones written by hand, on new pairs.
+
+### Where the definition can live
+
+| Place | Idea | What is known |
+|---|---|---|
+| Prompt | State the rule next to the records | Works for some models only, see above |
+| Training data | The same pair is "same" under one rule and "different" under another, so that the model has to read the rule | [MERGED](https://arxiv.org/abs/2609.01913) does this for product relations |
+| Adapter | A small add-on (LoRA) per task on one shared model | Hugging Face reports large gains from adapters for one [agent harness](https://www.infoq.com/news/2026/12/huggingface-harness-adapters/) each, measured by itself; a merged one did worse than a dedicated one on one benchmark. We found no such study for entity matching |
+| Written weights | A strong model edits the weights directly, without training ("weight-space programming") | [WeightCode](https://arxiv.org/abs/2611.25476) installed a grammar rule by changing 257 weights. [WeightBench](https://arxiv.org/abs/2611.18553) finds that frontier agents "cannot yet patch language models" |
+
+### Questions to answer
+
+- **Does the model read the rule?** Swap the rule and keep the pair: the answer has to flip.
+  This test comes before all others, because a better F1 alone does not show it.
+- **Which weights carry the rule?** Train one adapter per rule on the same base, then compare
+  them. Do the colour rule and the licence rule use the same weights? Does an adapter for
+  "ignore colour" help on data it never saw? For other language tasks,
+  [about 0.01% of the weights](https://arxiv.org/abs/2302.06600) carried more than 95% of the
+  gain from fine-tuning, and similar tasks overlapped more.
+- **Can rules be added up?** Combine the adapters for two rules and test both. Merging can
+  make them disturb each other.
+- **One general model, or a base with adapters?** This is the general or specialist question
+  of step 4, with adapters as a third option.
+- **Can a rule be written into weights?** Try it on a tiny matcher first, such as one over
+  the comparison scores of the fields, where every weight can be read.
+
+### Three neighbouring directions
+
+- **Levels instead of yes or no.** Say how two records relate ("same product, other colour")
+  and let the user's rule decide. One model could then serve many purposes, and the levels
+  give the swapped-rule labels for free.
+- **Chemistry as a test bed.** Compounds can share a skeleton but differ in salt, isotope or
+  mirror form. [UniChem](https://doi.org/10.1186/s13321-014-0043-5) already lets users "define
+  their own level of molecular equivalence". The levels follow from the structure, so labels
+  are cheap and exact. Biology has levels too: UniRef groups proteins at several degrees of
+  similarity.
+- **Connections between records.** Shared co-authors or neighbouring places. Give the boosted
+  trees such features first, and build a graph neural network only if they help. On connected
+  data [GraphER](https://arxiv.org/abs/2410.04783) reports a mean F1 of 95.4 against 81.9 for
+  the best plain language model, but another graph model reached only 63.9.
+
+### Suggested order
+
+1. Swapped-rule test on the models we have.
+2. Levels in the dataset design (step 3).
+3. Inferred against handwritten rules.
+4. One adapter per rule, then compare their weights.
+5. Weight writing on a tiny matcher.
