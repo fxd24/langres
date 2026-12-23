@@ -315,6 +315,19 @@ def test_state_comes_back_with_the_same_scores(base: str, tmp_path: Path) -> Non
     assert scores(loaded, candidates) == pytest.approx(scores(matcher, candidates), abs=1e-6)
 
 
+def test_a_folder_with_only_pickled_weights_is_refused(base: str, tmp_path: Path) -> None:
+    """Reading a pickle can run code, so a folder from someone else must not cause it."""
+    matcher = SequenceClassifierMatcher[Item](base)
+    matcher.fit(*zip(*labelled(), strict=True))
+    matcher.save_state(tmp_path)
+    (tmp_path / "model.safetensors").unlink()
+    torch.save(matcher._model.state_dict(), tmp_path / "pytorch_model.bin")
+    loaded = SequenceClassifierMatcher[Item](base)
+    with pytest.raises(OSError, match="safetensors"):
+        loaded.load_state(tmp_path)
+    assert loaded._model is None
+
+
 RULE_MODULE = """
 from typing import ClassVar
 from pydantic import BaseModel

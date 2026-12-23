@@ -280,13 +280,13 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
         self._tokenizer.save_pretrained(state_dir)
 
     def load_state(self, state_dir: Path) -> None:
-        """Read what :meth:`save_state` wrote. Needs no network."""
+        """Read what :meth:`save_state` wrote. Needs no network and never reads a pickle file."""
         torch, transformers = _import_backend()
         self._tokenizer = transformers.AutoTokenizer.from_pretrained(
             state_dir, local_files_only=True
         )
         model = transformers.AutoModelForSequenceClassification.from_pretrained(
-            state_dir, local_files_only=True
+            state_dir, local_files_only=True, use_safetensors=True
         )
         self._model = model.float().to(_device(torch))
 
