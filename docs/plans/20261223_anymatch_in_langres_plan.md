@@ -109,7 +109,15 @@ the balance, and the model is judged on real record pairs. With `valid=` the cal
 **Pairs, not whole records, are set aside.** The same record may appear on both sides, the same
 pair may not. Real labels connect most records: in six of eight research datasets one connected
 group holds 48% to 92% of the pairs ✔ (`holdout_check.json`), so whole records often cannot be set
-aside. This cannot flatter the reported quality, which comes from `split=`, by whole records. If a
+aside. This cannot flatter the reported quality, which comes from `split=`, by whole records.
+
+**Limit:** the early-stopping score itself looks better than it is, because the model has seen some
+of the records, and it can favour training for too long. It is never reported as quality; the
+docstrings and the log line say so. Whether setting aside whole records would choose a similar epoch
+is **not tested**: the research runs store one validation F1 per epoch and no score per pair, so
+the comparison needs new GPU runs. The research runs have the same limit.
+
+If a
 dataset has one match or one non-match, that pair is trained on and none of its kind is set aside. If
 this leaves no match or no non-match in total, the call fails and asks for more labels or `valid=`.
 
@@ -321,8 +329,8 @@ disagreements between teachers would be another method with `fit_matcher`.
 1. **`split=` can hold out almost everything.** langres moves whole connected groups of records, and
    one group is often giant. With `split=0.2`, 82% to 100% of the pairs were held out on AMGO, DBAC
    and DBGO for every one of 20 seeds, and at least 78% on ABT for 18 of them ✔. This is a fault in
-   `align_pairs` today and affects every trainable matcher. **PR 2 must not be released before it is
-   fixed**, because the first example uses `split=0.2`.
+   `align_pairs` and affects every trainable matcher. It is being fixed on `fix/split-overshoot`.
+   **PR 2 starts after that**, because the first example uses `split=0.2`.
 2. **A column can contain the answer.** In Fodors-Zagats the column `class` is the label. Such a
    column must be left out of the schema; the guide says so.
 3. **Saved size.** 503 MB with GPT-2 ✔. The weights are copied into the saved folder.
@@ -352,8 +360,8 @@ the same function and starts after that branch is merged.
 | `tests/test_import_budget.py` | `import langres` must not load torch through the new names |
 | `src/langres/training/__init__.py`, `.claude/rules/source-map.md`, `CHANGELOG.md` | describe the new files |
 
-**PR 2: `fit(method=AnyMatch())`.** After PR 1, `fix/finetune-save-and-empty-split` and a fix for
-`split=` (section 7, trap 1).
+**PR 2: `fit(method=AnyMatch())`.** After PR 1, #284 (merged) and `fix/split-overshoot`
+(section 7, trap 1).
 
 | File | Change |
 |---|---|
