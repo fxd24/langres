@@ -1,0 +1,1 @@
+{"gpu": "NVIDIA GeForce RTX 3070", "pairs": 4000, "tokens_per_pair": 106, "seconds": 6.3, "pairs_per_second": 631.5, "torch": "2.10.0+cu130", "transformers": "5.20.2"}

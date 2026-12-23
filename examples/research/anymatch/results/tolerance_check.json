@@ -1,0 +1,14 @@
+{
+ "equal noise": {
+  "one given target outside its range of three seeds": 0.294,
+  "any of nine targets outside its range": 0.957,
+  "rule on the mean, 1 seed(s)": 0.055,
+  "rule on the mean, 3 seed(s)": 0.061
+ },
+ "three noisy targets": {
+  "one given target outside its range of three seeds": 0.294,
+  "any of nine targets outside its range": 0.956,
+  "rule on the mean, 1 seed(s)": 0.074,
+  "rule on the mean, 3 seed(s)": 0.088
+ }
+}
