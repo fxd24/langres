@@ -239,8 +239,14 @@ the research runs, not the other way round:
 
 - a **new** virtual environment in our folder, with the versions listed by the queue's environment,
   then langres with `--no-deps` and its small dependencies (pydantic, rapidfuzz, scikit-learn). The
-  queue's environment is not changed. That the parts run on these versions is **not tested yet**;
-- the texts are built there as well and checked against the hashes before training starts;
+  queue's environment is not changed. **Built on 2026-12-23** ✔ (`step2-versions.txt`); numpy is
+  newer there than in the queue's environment, because langres requires it;
+- the training pairs are built **on the laptop**, where the research texts were built, copied to the
+  box and checked there against the hashes before training starts. Tried for ABT, seed 1: equal ✔.
+  Pairs built on the box are not equal: a few answers of the random forest that picks the hard
+  matches differ between the two machines, even with the same package versions, and more differ
+  with another rapidfuzz version (`platform_check.json`). So the same seed gives the same training
+  set on one machine with fixed versions, not everywhere;
 - the versions that langres supports are tested separately: by the test suite with a tiny model,
   and by one ABT run whose result is reported but is not part of the acceptance.
 

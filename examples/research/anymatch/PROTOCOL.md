@@ -157,3 +157,7 @@ takes part in this work, other than the matcher itself.
   be compared with these runs is fixed in
   `docs/plans/20261223_anymatch_in_langres_plan.md`, section 4, and simulated in
   `results/tolerance_check.json`.
+- 2026-12-23, 23:05, no test score read: the environment for the comparison with langres was built
+  on the GPU box. The hard matches chosen there differ slightly from those chosen on the laptop
+  (`results/platform_check.json`), so the library's training pairs will be built on the laptop, as
+  the research texts were. The acceptance rule does not change.

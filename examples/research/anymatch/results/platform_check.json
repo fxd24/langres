@@ -1,0 +1,116 @@
+{
+ "reference": {
+  "machine": "Darwin arm64",
+  "versions": {
+   "rapidfuzz": "3.14.7",
+   "sklearn": "1.10.0",
+   "numpy": "2.5.5"
+  }
+ },
+ "compared": [
+  {
+   "machine": "Linux x86_64",
+   "versions": {
+    "rapidfuzz": "3.14.7",
+    "sklearn": "1.10.0",
+    "numpy": "2.5.5"
+   },
+   "datasets": {
+    "ABT": {
+     "same features": true,
+     "pairs": 5743,
+     "forest answers that differ": 2,
+     "chosen matches not shared": 1,
+     "same matches in the same order": false
+    },
+    "AMGO": {
+     "same features": true,
+     "pairs": 6874,
+     "forest answers that differ": 2,
+     "chosen matches not shared": 0,
+     "same matches in the same order": true
+    },
+    "DBAC": {
+     "same features": true,
+     "pairs": 7417,
+     "forest answers that differ": 1,
+     "chosen matches not shared": 0,
+     "same matches in the same order": true
+    },
+    "DBGO": {
+     "same features": true,
+     "pairs": 17223,
+     "forest answers that differ": 5,
+     "chosen matches not shared": 2,
+     "same matches in the same order": false
+    },
+    "WAAM": {
+     "same features": true,
+     "pairs": 6144,
+     "forest answers that differ": 0,
+     "chosen matches not shared": 0,
+     "same matches in the same order": true
+    },
+    "WDC": {
+     "same features": true,
+     "pairs": 2500,
+     "forest answers that differ": 11,
+     "chosen matches not shared": 2,
+     "same matches in the same order": false
+    }
+   }
+  },
+  {
+   "machine": "Linux x86_64",
+   "versions": {
+    "rapidfuzz": "4.0.1",
+    "sklearn": "1.10.0",
+    "numpy": "2.5.5"
+   },
+   "datasets": {
+    "ABT": {
+     "same features": false,
+     "pairs": 5743,
+     "forest answers that differ": 18,
+     "chosen matches not shared": 3,
+     "same matches in the same order": false
+    },
+    "AMGO": {
+     "same features": false,
+     "pairs": 6874,
+     "forest answers that differ": 14,
+     "chosen matches not shared": 2,
+     "same matches in the same order": false
+    },
+    "DBAC": {
+     "same features": true,
+     "pairs": 7417,
+     "forest answers that differ": 1,
+     "chosen matches not shared": 0,
+     "same matches in the same order": true
+    },
+    "DBGO": {
+     "same features": true,
+     "pairs": 17223,
+     "forest answers that differ": 5,
+     "chosen matches not shared": 2,
+     "same matches in the same order": false
+    },
+    "WAAM": {
+     "same features": false,
+     "pairs": 6144,
+     "forest answers that differ": 3,
+     "chosen matches not shared": 1,
+     "same matches in the same order": false
+    },
+    "WDC": {
+     "same features": false,
+     "pairs": 2500,
+     "forest answers that differ": 20,
+     "chosen matches not shared": 2,
+     "same matches in the same order": false
+    }
+   }
+  }
+ ]
+}
