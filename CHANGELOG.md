@@ -65,6 +65,13 @@
 
 ### Fixed
 
+- **A model that inferred its schema now loads in a new process.** Without `schema=`,
+  `save` stored only a generated schema name, so `load` raised `SchemaNotRegistered`
+  anywhere else. It now also stores the field names, and `load` rebuilds the schema from
+  them. For a model saved earlier, the error says how to save it again. Models with your
+  own schema are saved as before, and that schema must still be registered before
+  loading. The `recipe_id` and the `replay_prefix_id` of a model with an inferred schema
+  change, so earlier runs and checkpoints of such a model are not reused.
 - **A second `dedupe` or `compare` no longer fails on records with numbers.** Without
   `schema=`, the first call turns every value into text, but later calls on the same model
   did not and raised a `ValidationError`. All later calls now convert the same way,

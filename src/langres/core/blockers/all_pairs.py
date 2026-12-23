@@ -13,7 +13,13 @@ from pydantic import BaseModel
 
 from langres.core.blocker import Blocker, SchemaT
 from langres.core.models import ERCandidate
-from langres.core.registry import get_schema, register, register_schema
+from langres.core.registry import (
+    get_schema,
+    register,
+    register_schema,
+    schema_from_config,
+    schema_to_config,
+)
 from langres.core.reports import CandidateInspectionReport
 
 
@@ -164,7 +170,9 @@ class AllPairsBlocker(Blocker[SchemaT]):
 
         Returns:
             ``{"schema_type_name": <name>}`` — the registry key of the schema,
-            sufficient to rebuild the blocker via :meth:`from_config`.
+            sufficient to rebuild the blocker via :meth:`from_config`. An inferred
+            schema adds ``"schema_fields"`` (see
+            :func:`~langres.core.registry.schema_to_config`).
 
         Raises:
             ValueError: If this blocker was constructed with ``schema_factory``
@@ -177,7 +185,7 @@ class AllPairsBlocker(Blocker[SchemaT]):
                 "serializable (a callable cannot round-trip through config); "
                 "construct with schema= to persist."
             )
-        return {"schema_type_name": self._schema_type_name}
+        return schema_to_config(self._schema_type_name)
 
     @classmethod
     def from_config(cls, config: dict[str, object]) -> "AllPairsBlocker[SchemaT]":
@@ -190,7 +198,7 @@ class AllPairsBlocker(Blocker[SchemaT]):
         Returns:
             A blocker equivalent to the one that produced ``config``.
         """
-        schema = get_schema(str(config["schema_type_name"]))
+        schema = schema_from_config(config)
         return cls(schema=schema)  # type: ignore[arg-type]
 
     def stream(self, data: list[Any]) -> Iterator[ERCandidate[SchemaT]]:

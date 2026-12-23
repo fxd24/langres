@@ -41,11 +41,11 @@ langres/
 │   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator (text and kind="geo" features) + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
 │   │   ├── _model_persist.py   # ERModel layer: how it PERSISTS — the resolver.json manifest + per-slot sidecars (no pickle)
 │   │   ├── _artifacts.py       # component ⇄ ComponentSpec adapters (the leaf _model_persist serializes each slot with)
-│   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare()
+│   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare(), and rebuilding an inferred schema from its saved field names
 │   │   ├── results.py      # LinkVerdict / DedupeResult — architecture + backbone + score_type + threshold
 │   │   ├── spend.py, spend_cap.py  # SpendMonitor/BudgetExceeded ledger + SpendCappedMatcher (the ONE enforcer) + DEFAULT_BUDGET_USD; core leaf, so ERModel/every architecture can cap
 │   │   ├── method_registry.py  # ONE MethodSpec registry: judge/method name -> builder + identity (all three dispatch paths resolve here)
-│   │   ├── registry.py     # component config-registry (type_name -> class) for save/load
+│   │   ├── registry.py     # component config-registry (type_name -> class) for save/load; schema_to_config/schema_from_config are the ONE way a component saves its schema
 │   │   ├── blocker.py, blockers/   # AllPairsBlocker, VectorBlocker
 │   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl; despite the name it also handles kind="geo" features, which read two fields, so FeatureSpec.name is then a label and not an entity attribute)
 │   │   ├── geo.py                  # haversine_metres (arrays, numpy) + point_distance_metres (one pair, math, much faster): distance between coordinates; change them together; not re-exported from langres.core

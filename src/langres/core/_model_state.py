@@ -782,8 +782,7 @@ class ModelState:
                 f"cannot {action}: {type(self).__name__} has not been bound to a schema yet, "
                 "so it has no components. Pass schema=<YourModel> to the constructor, or "
                 "call dedupe()/compare() once (which infers a schema from the records and "
-                "binds). An inferred schema is ephemeral and does not survive save/load in a "
-                "fresh process -- pass schema= explicitly for anything you intend to persist."
+                "binds)."
             )
 
     def _bind(self, schema: type[BaseModel]) -> None:

@@ -10,9 +10,8 @@ whole point: a change here is a deliberate re-baseline, never an accident).
 The schema is registered under a distinctive name (``"ParityBusinessW0"``) at
 import time, so the committed legacy artifact -- whose ``AllPairsBlocker`` config
 stores only ``schema_type_name`` -- can be ``Resolver.load``-ed in a fresh
-process just by importing this module. An *inferred* schema (what a bare
-``FuzzyString().dedupe(records)`` mints) is an ephemeral class a fresh process
-cannot import back, so anything meant to ``save`` binds this concrete class.
+process just by importing this module. That artifact is older than the saving of
+inferred field names, so it binds this concrete class.
 """
 
 from __future__ import annotations

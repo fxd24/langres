@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 from langres.core.blocker import Blocker, SchemaT
 from langres.core.blockers.all_pairs import register_schema_idempotent, schema_to_factory
 from langres.core.models import ERCandidate
-from langres.core.registry import get_schema, register
+from langres.core.registry import register, schema_from_config, schema_to_config
 from langres.core.reports import CandidateInspectionReport
 
 
@@ -152,7 +152,7 @@ class KeyBlocker(Blocker[SchemaT]):
                 "to persist."
             )
         return {
-            "schema_type_name": self._schema_type_name,
+            **schema_to_config(self._schema_type_name),
             "key_field": self._key_field_name,
             "normalize": self.normalize,
         }
@@ -168,7 +168,7 @@ class KeyBlocker(Blocker[SchemaT]):
         Returns:
             A blocker equivalent to the one that produced ``config``.
         """
-        schema = get_schema(str(config["schema_type_name"]))
+        schema = schema_from_config(config)
         return cls(
             schema=schema,  # type: ignore[arg-type]
             key_field=str(config["key_field"]),

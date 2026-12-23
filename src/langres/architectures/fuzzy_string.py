@@ -116,9 +116,8 @@ class FuzzyString(ERModel):
             -- swapping the clusterer is still a ``FuzzyString``.
         schema: The entity schema. Omit it and the schema is **inferred** from
             the records' own keys on first use -- which is what makes
-            ``FuzzyString().dedupe(records)`` work. Pass it explicitly for
-            anything you intend to ``save``: an inferred schema is an ephemeral
-            class that a fresh process cannot import back.
+            ``FuzzyString().dedupe(records)`` work. A saved model keeps the
+            inferred field names, so it loads in a new process too.
         budget_usd: Spend cap for this model's lifetime. Present for symmetry
             and metered like any other model's -- but this architecture reports
             $0 per pair, so the cap can never trip.

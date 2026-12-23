@@ -129,9 +129,8 @@ class Blocker(ABC, Generic[SchemaT]):
         try:
             return get_schema(name)
         except SchemaNotRegistered:
-            # The blocker outlived its schema's registration (an ephemeral
-            # inferred class in a fresh process). "I don't know" beats raising
-            # from a property that callers treat as cheap.
+            # The name is not registered in this process. "I don't know" beats
+            # raising from a property that callers treat as cheap.
             return None
 
     @abstractmethod

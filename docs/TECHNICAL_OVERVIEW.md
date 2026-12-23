@@ -103,7 +103,7 @@ Three shipped layers, all built on `PairwiseJudgement.provenance`:
 
 ## 3. High-Level API: named architectures (`ERModel.dedupe` / `.compare`)
 
-`langres.architectures.FuzzyString` / `VectorLLMCascade` are the one-liner front door: a whole ER pipeline is a class you construct, and `.dedupe()` / `.compare()` are methods on it. There is no `matcher="auto"` that sniffs your environment for an API key — the free path (`FuzzyString`, no paid model slot, cannot spend) and the paid path (`VectorLLMCascade(llm=...)`, spend-capped) both need you to name which one you want. Both infer an ephemeral schema from your records' keys (or take an explicit `schema=<YourModel>` at construction) and run the full blocking → scoring → clustering pipeline. The runnable, offline version lives in [`examples/quickstart_models.py`](https://github.com/fxd24/langres/blob/main/examples/quickstart_models.py).
+`langres.architectures.FuzzyString` / `VectorLLMCascade` are the one-liner front door: a whole ER pipeline is a class you construct, and `.dedupe()` / `.compare()` are methods on it. There is no `matcher="auto"` that sniffs your environment for an API key — the free path (`FuzzyString`, no paid model slot, cannot spend) and the paid path (`VectorLLMCascade(llm=...)`, spend-capped) both need you to name which one you want. Both infer a schema from your records' keys (or take an explicit `schema=<YourModel>` at construction) and run the full blocking → scoring → clustering pipeline. The runnable, offline version lives in [`examples/quickstart_models.py`](https://github.com/fxd24/langres/blob/main/examples/quickstart_models.py).
 
 ### ERModel.dedupe
 

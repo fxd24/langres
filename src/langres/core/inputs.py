@@ -22,11 +22,9 @@ never input semantics.
 Import-light by construction: stdlib + pydantic only, and it imports nothing from
 ``langres``, so it is a leaf every model can depend on.
 
-Known limitation (inherited, unchanged): an *inferred* schema is ephemeral -- a
-dynamically created class, not importable by name. A model built on one works
-in-process, but reloading a saved artifact that references it in a FRESH process
-raises the registry's ``SchemaNotRegistered``. Pass ``schema=<YourModel>``
-explicitly for anything you intend to persist.
+An inferred schema is fully described by its field names. A saved model stores them, and
+loading rebuilds the class from them (:func:`rebuild_inferred_schema`), also in a new
+process.
 """
 
 from __future__ import annotations
@@ -38,10 +36,15 @@ from typing import Any
 
 from pydantic import BaseModel, create_model, field_validator
 
-__all__ = ["check_no_duplicate_ids", "normalize_records"]
+__all__ = [
+    "check_no_duplicate_ids",
+    "inferred_field_names",
+    "normalize_records",
+    "rebuild_inferred_schema",
+]
 
 #: Memoization by field-set: repeated calls over the same record shape reuse one
-#: ephemeral class instead of minting a new one per call.
+#: class instead of minting a new one per call.
 _INFERRED_SCHEMA_CACHE: dict[frozenset[str], type[BaseModel]] = {}
 
 
@@ -52,7 +55,7 @@ def _inferred_schema_name(field_names: frozenset[str]) -> str:
 
 
 def _infer_schema(field_names: frozenset[str]) -> type[BaseModel]:
-    """Build (or reuse) an ephemeral all-``str | None`` schema for ``field_names``."""
+    """Build (or reuse) the all-``str | None`` schema for ``field_names``."""
     cached = _INFERRED_SCHEMA_CACHE.get(field_names)
     if cached is not None:
         return cached
@@ -62,6 +65,38 @@ def _infer_schema(field_names: frozenset[str]) -> type[BaseModel]:
     schema = create_model(_inferred_schema_name(field_names), __base__=_InferredRecord, **fields)
     _INFERRED_SCHEMA_CACHE[field_names] = schema
     return schema
+
+
+def inferred_field_names(schema: type[BaseModel] | None) -> list[str] | None:
+    """The field names ``schema`` was inferred from, or ``None`` if it was not inferred.
+
+    Looked up instead of read from ``model_fields``, because pydantic drops names with a
+    leading underscore there while the schema's name still depends on them.
+    """
+    for field_names, inferred in _INFERRED_SCHEMA_CACHE.items():
+        if inferred is schema:
+            return sorted(field_names)
+    return None
+
+
+def rebuild_inferred_schema(name: str, field_names: object) -> type[BaseModel]:
+    """Rebuild the inferred schema ``name`` from the field names saved with it.
+
+    Raises:
+        ValueError: If ``field_names`` is not a list of names that gives ``name``. The
+            values come from a file, so they are checked before anything is built.
+    """
+    if (
+        not isinstance(field_names, list)
+        or not all(isinstance(field, str) for field in field_names)
+        or "id" in field_names
+        or _inferred_schema_name(frozenset(field_names)) != name
+    ):
+        raise ValueError(
+            f"the saved schema_fields {field_names!r} do not belong to the schema {name!r}. "
+            "The saved model was changed or damaged; save it again."
+        )
+    return _infer_schema(frozenset(field_names))
 
 
 def _coerce_scalar(value: Any) -> str | None:
@@ -157,15 +192,15 @@ def check_no_duplicate_ids(ids: Sequence[str]) -> None:
 def normalize_records(
     records: Sequence[dict[str, Any]], schema: type[BaseModel] | None = None
 ) -> tuple[type[BaseModel], list[dict[str, Any]]]:
-    """Normalize raw records, inferring an ephemeral schema when none is given.
+    """Normalize raw records, inferring a schema when none is given.
 
     The ONE entry point every model uses, so ``compare`` and ``dedupe`` -- and
     every architecture -- normalize identically.
 
     Args:
         records: Raw records (plain dicts).
-        schema: An explicit Pydantic schema, or ``None`` to infer an ephemeral
-            one from the records' own keys.
+        schema: An explicit Pydantic schema, or ``None`` to infer one from the
+            records' own keys.
 
     Returns:
         ``(schema, normalized_records)``. With an explicit ``schema`` the values

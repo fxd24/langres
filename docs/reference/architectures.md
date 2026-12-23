@@ -74,8 +74,8 @@ is never deleted: an injected client must use a fresh collection name for each
 index instance. Install `langres[semantic]` to enable the Qdrant adapter.
 
 Recipes infer a schema from records on their first `.dedupe()` or `.compare()`
-call. Pass `schema=YourPydanticModel` explicitly when saving an artifact; an
-inferred runtime schema is intentionally ephemeral.
+call. A saved model keeps the inferred field names, so it loads in a new process.
+If you pass `schema=YourPydanticModel`, register that class before loading.
 
 `Retrieve` and `RetrieveRerank` validate `threshold` in `[0, 1]`. For the paid
 recipes, `dedupe(..., log=...)` and `compare(..., log=...)` record each parsed
