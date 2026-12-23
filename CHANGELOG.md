@@ -37,6 +37,12 @@
 
 ### Changed
 
+- **`FuzzyString().dedupe` is about 40 times faster and needs far less memory:** 1,000
+  records take 0.6 s and 0.1 GB instead of 25 s and 3.4 GB, with the same clusters. It
+  now skips pairs that cannot reach the threshold before building any object for them.
+  This applies to `dedupe` and `resolve` on any model made of exactly `AllPairsBlocker`,
+  `StringComparator` and `WeightedAverageMatcher`. With `log=`, a calibrator or a custom
+  component, and in `predict` and `candidates`, every pair is still built.
 - `ClusterDelta.entity_id` is now typed `str | None`, because a record in review has no
   entity. Without a policy it is still always a string, but a type checker may ask for a
   check. `ClusterDelta` also has a new field, `evidence`, which is `None` without a policy.

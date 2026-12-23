@@ -1,0 +1,134 @@
+{
+  "machine": "Apple M1 Max",
+  "python": "3.13.17",
+  "results": [
+    {
+      "kind": "string",
+      "path": "every pair",
+      "records": 500,
+      "seconds": 5.994228833820671,
+      "memory_before_mb": 91.275264,
+      "threshold": 0.5,
+      "clusters": 35,
+      "clusters_sha256": "518d437edebfeb013a4ea3a7b041a517b30b187e0987226e42f9486a0b5c7db3",
+      "peak_memory_mb": 936.329216
+    },
+    {
+      "kind": "string",
+      "path": "every pair",
+      "records": 1000,
+      "seconds": 25.24651487497613,
+      "memory_before_mb": 90.882048,
+      "threshold": 0.5,
+      "clusters": 57,
+      "clusters_sha256": "9e2f1607bf19dffbf852a594caa2daa29248722b363a94ebcc43123058753eb9",
+      "peak_memory_mb": 3392.946176
+    },
+    {
+      "kind": "string",
+      "path": "bulk",
+      "records": 500,
+      "seconds": 0.15453183301724494,
+      "memory_before_mb": 90.783744,
+      "threshold": 0.5,
+      "clusters": 35,
+      "clusters_sha256": "518d437edebfeb013a4ea3a7b041a517b30b187e0987226e42f9486a0b5c7db3",
+      "peak_memory_mb": 90.783744
+    },
+    {
+      "kind": "string",
+      "path": "bulk",
+      "records": 1000,
+      "seconds": 0.6051537920720875,
+      "memory_before_mb": 91.701248,
+      "threshold": 0.5,
+      "clusters": 57,
+      "clusters_sha256": "9e2f1607bf19dffbf852a594caa2daa29248722b363a94ebcc43123058753eb9",
+      "peak_memory_mb": 95.617024
+    },
+    {
+      "kind": "string",
+      "path": "bulk",
+      "records": 2000,
+      "seconds": 2.5357717080041766,
+      "memory_before_mb": 91.389952,
+      "threshold": 0.5,
+      "clusters": 47,
+      "clusters_sha256": "79d2f306c81dd6cc6e0bcc8f46a290272193af7219c35989b66d196335f833e4",
+      "peak_memory_mb": 150.061056
+    },
+    {
+      "kind": "string",
+      "path": "bulk",
+      "records": 5000,
+      "seconds": 15.55849325004965,
+      "memory_before_mb": 91.7504,
+      "threshold": 0.5,
+      "clusters": 41,
+      "clusters_sha256": "49035f6a1e9dbe396ffe47fc09ce190b02eff9c808c104b5cd2c50a9565e61b8",
+      "peak_memory_mb": 347.684864
+    },
+    {
+      "kind": "string",
+      "path": "every pair",
+      "records": 500,
+      "threshold": 0.0,
+      "seconds": 6.2463128748349845,
+      "memory_before_mb": 91.897856,
+      "clusters": 1,
+      "clusters_sha256": "0456b088abd34aa87ca63c0c9faef7f3f1715d2f480454c0dab666c043249dcf",
+      "peak_memory_mb": 948.895744
+    },
+    {
+      "kind": "string",
+      "path": "bulk",
+      "records": 500,
+      "threshold": 0.0,
+      "seconds": 6.246781083988026,
+      "memory_before_mb": 90.816512,
+      "clusters": 1,
+      "clusters_sha256": "0456b088abd34aa87ca63c0c9faef7f3f1715d2f480454c0dab666c043249dcf",
+      "peak_memory_mb": 953.38496
+    },
+    {
+      "kind": "embedding",
+      "records": 1000,
+      "embedder": "stand-in vectors, all-MiniLM-L6-v2 did not load",
+      "pairs": 5899,
+      "clusters": 4,
+      "memory_before_mb": 446.922752,
+      "seconds": 0.30440325010567904,
+      "stages": {
+        "embed": 0.01363216689787805,
+        "search": 0.04829862411133945,
+        "compare_and_score": 0.23355387500487268,
+        "cluster": 0.008918584091588855
+      },
+      "peak_memory_mb": 494.616576
+    },
+    {
+      "kind": "embedding",
+      "records": 5000,
+      "embedder": "stand-in vectors, all-MiniLM-L6-v2 did not load",
+      "pairs": 29459,
+      "clusters": 15,
+      "memory_before_mb": 403.61984,
+      "seconds": 1.7616485829930753,
+      "stages": {
+        "embed": 0.06886770809069276,
+        "search": 0.3547384589910507,
+        "compare_and_score": 1.2830064159352332,
+        "cluster": 0.05503599997609854
+      },
+      "peak_memory_mb": 655.85152
+    },
+    {
+      "kind": "stub",
+      "records": 500,
+      "seconds": 2.6731842909939587,
+      "memory_before_mb": 91.275264,
+      "clusters": 70,
+      "peak_memory_mb": 728.252416
+    }
+  ]
+}

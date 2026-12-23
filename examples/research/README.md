@@ -5,6 +5,12 @@ langres milestones and probe methods. Run any of them with `uv run python
 examples/research/<script>.py`; the ML-heavy ones want the OpenMP remedy
 (`OMP_NUM_THREADS=1 KMP_DUPLICATE_LIB_OK=TRUE`, or `uv run --env-file .env`).
 
+## Speed of the free pipelines
+
+**`pipeline_speed.py`** measures seconds and peak memory of `FuzzyString`, an embedding
+pipeline (per stage) and a pipeline with a stubbed matcher. $0, about 90 seconds. Results:
+[`results/pipeline_speed/report.md`](results/pipeline_speed/report.md).
+
 ## Autoresearch: the propose→run→eval→keep loop (epic #145)
 
 **`blocking_recall_autoresearch.py`** — the E1 **proof that the loop closes**.

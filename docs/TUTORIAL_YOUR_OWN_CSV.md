@@ -11,8 +11,9 @@ the pipeline for reuse.
 > fully offline, no network, no model download, no API key, ever (it has no
 > paid model slot to spend from). There is no automatic row-count switch to a
 > different blocker; O(N²) all-pairs is the tradeoff for staying $0 and simple.
-> **That limits it to about 1,000 rows:** 1,000 records took 27.5 s and 3.5 GB of
-> memory, 2,000 took 143.6 s and 8.1 GB. For more rows, build a `Resolver` with a
+> **That limits it to a few thousand rows:** 1,000 records took 0.6 s and 0.1 GB of
+> memory, 5,000 took 16 s and 0.35 GB. With `log=`, 1,000 records take 66 s and
+> 3.4 GB, because every pair is recorded. For more rows, build a `Resolver` with a
 > blocker that proposes fewer pairs, such as `KeyBlocker`, which is still free.
 > `VectorLLMCascade` also handles more rows, but it is a paid architecture. The
 > examples below use a 5-row file. (Step 1 uses pandas, which langres does not

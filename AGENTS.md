@@ -65,6 +65,7 @@ langres/
 │   ├── core/           # Low-level primitives + the Resolver
 │   │   ├── resolver.py     # ERModel (aliased Resolver): the class + from_schema / fit / the anchor surface; no matcher="auto"
 │   │   ├── _model_state.py, _model_run.py, _model_persist.py  # ERModel split by responsibility: what it IS / how it runs / how it persists
+│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
 │   │   ├── _artifacts.py           # save/load leaf (paths, manifest plumbing) under _model_persist
 │   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare()
 │   │   ├── results.py      # LinkVerdict / DedupeResult — architecture + backbone + score_type + threshold

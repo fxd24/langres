@@ -57,10 +57,15 @@ class FuzzyString(ERModel):
     :func:`~langres.training.calibration.derive_threshold`, or
     ``fit(method=Platt())``, before trusting it on anything that matters.
 
-    Scaling: ``AllPairsBlocker`` is O(N^2) pairs by construction. 1,000 records
-    took 27.5 s and 3.5 GB of memory at peak; 2,000 took 143.6 s and 8.1 GB. Treat
-    about 1,000 records as the limit. An architecture that blocks
-    sub-quadratically is a *different* architecture (see
+    Scaling: ``AllPairsBlocker`` is O(N^2) pairs by construction. ``dedupe`` took
+    0.6 s and 0.1 GB of memory at peak for 1,000 records, 2.5 s for 2,000, and 16 s
+    and 0.35 GB for 5,000 (``examples/research/pipeline_speed.py``). It is that fast
+    because pairs that cannot reach ``threshold`` are skipped before any object is
+    built for them. With ``log=`` or after ``fit(method=Platt())`` every pair is
+    built, and with a very low ``threshold`` most are: about 25 s and 3.4 GB for
+    1,000 records, and 66 s with ``log=``, which also writes them all. Treat a few
+    thousand records as the limit. An architecture that blocks sub-quadratically is
+    a *different* architecture (see
     :class:`~langres.architectures.vector_llm_cascade.VectorLLMCascade`), not a
     flag on this one.
 

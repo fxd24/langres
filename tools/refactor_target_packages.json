@@ -150,6 +150,7 @@
     "langres.clients.tracking": "tracking",
     "langres.core": "core",
     "langres.core._artifacts": "architectures",
+    "langres.core._bulk_pairs": "core",
     "langres.core._model_persist": "architectures",
     "langres.core._model_run": "architectures",
     "langres.core._model_state": "architectures",

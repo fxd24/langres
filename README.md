@@ -59,8 +59,12 @@ print(FuzzyString(threshold=0.6).dedupe(records))
 **Before you use it on your own file, know its limits.** They were measured on
 bundled benchmarks:
 
-- **Size: about 1,000 records.** `FuzzyString` compares every pair. 1,000 records
-  took 27.5 s and 3.5 GB of memory at peak; 2,000 took 143.6 s and 8.1 GB.
+- **Size: a few thousand records.** `FuzzyString` compares every pair, so twice the
+  records take four times as long: 1,000 took 0.6 s and 0.1 GB of memory, 5,000 took
+  16 s and 0.35 GB
+  ([measurements](https://github.com/fxd24/langres/blob/main/examples/research/results/pipeline_speed/report.md)).
+  It is far slower if every pair must be kept: about 25 s and 3.4 GB for 1,000 records
+  at a threshold so low that most pairs pass, and 66 s with `log=`.
 - **It can merge far too much.** One wrong match joins two whole clusters. At the
   default `threshold=0.5`, the first 1,000 records of `febrl_dedup` gave one
   cluster of 682 records (no real entity there has more than 6), and a sample of 350
