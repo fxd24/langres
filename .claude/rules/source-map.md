@@ -50,6 +50,7 @@ langres/
 │   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl; despite the name it also handles kind="geo" features, which read two fields, so FeatureSpec.name is then a label and not an entity attribute)
 │   │   ├── geo.py                  # haversine_metres (arrays, numpy) + point_distance_metres (one pair, math, much faster): distance between coordinates; change them together; not re-exported from langres.core
 │   │   ├── module.py, modules/, judges/  # Module (judge) ABC + LLMJudge, CascadeJudge, etc.
+│   │   ├── matchers/sequence_classifier.py  # SequenceClassifierMatcher: a yes/no classifier (GPT-2, ...) on the text of a pair; training loop + set_aside (pairs for early stopping). torch/transformers lazy ([semantic]); saves its weights in the sidecar. Override question() to change what is asked
 │   │   ├── clusterer.py            # Clusterer (transitive closure)
 │   │   ├── runs.py, judgement_log.py, trackers/  # → back-compat SHIMS; observability moved to langres.tracking (below). `# TEMPORARY: deleted by the W2 sweep`
 │   │   ├── calibration.py, finetune.py, fit_report.py, methods_prompt.py, methods_calibrate.py  # W2 back-compat shims → langres.training.* (real modules moved; marked `# TEMPORARY: deleted by the W2 sweep`)
@@ -97,10 +98,12 @@ langres/
 │   ├── training/       # fitting/calibrating a matcher (what PRODUCES a tuned model, NOT ER modelling — so it sits beside core, like report/). Imports core one-way; core → training is non-zero by design (resolver.fit + the _exports/_training surface), see tests/test_import_tangle.py
 │   │   ├── finetune.py         # QLoRA/LoRA training (run_finetune, QLoRA, LabeledCandidate); peft/trl/bitsandbytes/torch stay lazy inside QLoRATrainer.train ([finetune])
 │   │   ├── calibration.py      # derive_threshold + the Platt/isotonic Calibrator (sklearn at module scope, [trained])
+│   │   ├── anymatch.py         # anymatch_pairs: the AnyMatch training set from named, labelled datasets. Same names + seed = same pairs: the draws are part of a published comparison, so do not change named_rng or the order of steps
 │   │   ├── fit_report.py       # the FitReport fit digest (held on ERModel.fit_report_)
 │   │   ├── methods_prompt.py   # Bootstrap / MIPRO / GEPA — the prompt-optimize Method objects (dspy lazy)
 │   │   └── methods_calibrate.py # Platt / Isotonic — the score-calibrate Method objects
 │   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...)
+│       ├── mining.py       # training pairs: pairs_from_labels (records + labels, no candidate search), hard matches, negatives, value_pairs, flip, denoise
 │       ├── benchmark.py # the benchmark SPEC (a dataset IS a benchmark): the Benchmark protocol + PairTrack / gold_pairs_from_clusters / DEFAULT_PAIR_GRID a dataset carries. Import-light; the langres.benchmarks harness depends on it ONE-WAY (never data -> benchmarks)
 │       ├── profile_accretion.py # record STREAMS for incremental linking (arXiv 2611.22485): run_stream / score_stream (false merges, missed links) + the paper's prompt. Ships no data; not in registry.py
 │       ├── geoer.py        # GeoER place PAIRS (OSM vs Foursquare/Yelp) with the published split. Ships no data (no licence); no entity clusters, so registry.py lists it as external (loadable=False)
