@@ -71,7 +71,19 @@ needs two coordinate fields, so this extends the saved format: `kind="geo"` with
 of both fields and a scale. Similarity is `exp(-metres / scale)`; missing if either side
 has no position. Old saved models must load unchanged. First used on GeoER.
 
-## Part 3: search over the whole free pipeline
+## Part 3: learned matchers
+
+- **Boosted trees as a matcher.** scikit-learn's `HistGradientBoostingClassifier`, in the
+  existing `[trained]` extra, next to the random forest. No new dependency. On GeoER it
+  averaged 92.6 F1, against 90.4 for name similarity with distance
+  (`examples/research/results/geoer/report.md`).
+- **Then test ranking with LightGBM.** Linking a new record means picking the best of
+  several known entities, which is a ranking problem, and scikit-learn's trees have no
+  ranking objective. Compare a LightGBM ranker with the boosted trees on our linking
+  data, with the test part untouched until the end. Add LightGBM as an optional extra
+  only if it clearly wins. Whether ranking helps us is not known yet.
+
+## Part 4: search over the whole free pipeline
 
 - **Split first.** Today `langres.optimize` scores the full dataset, and its `split=` is
   only a label. The new target splits by true entity before anything is compared:
@@ -79,7 +91,9 @@ has no position. Old saved models must load unchanged. First used on GeoER.
   each trial on several folds inside it, so one lucky fold does not win.
 - **Fixed number of trials,** stated before the run and printed in the report.
 - **One winner rule:** best cluster-pairwise F1 (pair F1 hides merged giants), subject to
-  limits on seconds and dollars. The existing `Objective` keeps whichever of two
+  limits on seconds and dollars. GeoER has labels for pairs only, and they contradict each
+  other once joined into clusters, so there the rule is pair F1 on the published split,
+  with folds inside its train and valid parts. The existing `Objective` keeps whichever of two
   incomparable results came first, so several goals at once would depend on trial order.
 - **What is tuned:** field weights, comparison algorithm, cutoff, clusterer, and blocker
   settings. Random steps, then local steps. No new dependency.
@@ -97,7 +111,26 @@ has no position. Old saved models must load unchanged. First used on GeoER.
 
 1. Part 1, one PR.
 2. Part 2, one PR, after the GeoER loader.
-3. Part 3, one or two PRs, tested on GeoER with the published test pairs untouched.
+3. Part 3, one PR for the boosted trees, then the ranking test.
+4. Part 4, one or two PRs, tested on GeoER with the published test pairs untouched, and on
+   a dataset with true entities for the cluster score.
+
+## Possible later: Falcata
+
+[Falcata](https://github.com/MechaFauna-ai/Falcata) (MIT, NVIDIA GPUs) trains
+gradient-boosted trees and began as a fork of LightGBM. According to its README, the two
+can read each other's ordinary models. Timed on 2026-12-23 with version 1.4.0 on an
+RTX 3070 with 16 CPU threads: 200 trees on 12 GeoER features, median of three runs, one
+run for the 2 million pairs (GeoER pairs resampled with a little noise).
+
+| Training pairs | scikit-learn, CPU | LightGBM, CPU | Falcata, GPU |
+|---:|---:|---:|---:|
+| 13,984 | 0.17 s | 0.10 s | 0.10 to 0.15 s |
+| 2,000,000 | 5.92 s | 4.70 s | 0.57 to 0.88 s |
+
+Average precision was about the same for all three. It is worth another look if we train
+on millions of pairs, for example labelled by a decision model, and training time holds
+the search back. Until then it adds a GPU dependency for no gain.
 
 ## Not doing
 
