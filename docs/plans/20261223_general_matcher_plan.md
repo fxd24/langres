@@ -1,0 +1,107 @@
+# From a failure map to a general matcher
+
+**Status: draft for discussion.** Order set by the maintainer: understand the failures,
+build a dataset that covers them, then train and release a model. Nothing here is built
+unless it says so.
+
+## What we know so far
+
+Six models on the same 1,056 Abt-Buy pairs. All six were right on 954. At least two were
+wrong on 57, which were read and sorted by hand:
+
+| Reason | Pairs |
+|---|---:|
+| Same product in another colour or finish, wrongly matched | 25 |
+| Same product described differently, missed | 13 |
+| Listing too vague to decide | 9 |
+| Similar but different product, wrongly matched | 8 |
+| The label looks wrong or doubtful | 2 |
+
+These pairs have been read, so they are development data now and no longer a blind test.
+
+On Singapore places, untrained Glide 2B and Saif 2B reach a best validation F1 of 55 to 79,
+against 87 to 89 on Abt-Buy. A longer question that explained the matching rule lowered it
+by 4 to 22 points.
+
+## Step 1: the failure map
+
+- Run the free models on products, software, publications, people and places.
+- Give every mistake a reason. `profile_failure_mode` slices by score, empty fields and
+  source only, so it cannot see "the colour differs". It needs reasons as a slice.
+- **Show it:** a page with each wrong pair side by side, the differing words marked, and
+  filters by reason and model.
+- **A strong model as analyst:** give it the wrong pairs with an equal number of correct
+  ones. It proposes reasons and a change to try. A proposal counts only after it wins on
+  pairs that the analyst never saw.
+
+## Step 2: tune the prompt before training
+
+`fit()` already has three prompt methods: `Bootstrap`, `MIPRO` and `GEPA`. The last one
+rewrites the instruction after looking at mistakes. They need a matcher that DSPy can
+compile, so decision models such as Glide need a small search of their own.
+
+Expect modest gains, and check them on enough pairs:
+
+- MIPROv2 on OpenSanctions Pairs: Llama 3.1 8B from 94.05 to 95.94, almost nothing for the
+  strongest models ([2603.11051](https://arxiv.org/abs/2603.11051)).
+- On Abt-Buy, a prompt that looked good on a small sample lowered F1 from 0.948 to 0.914 on
+  all pairs ([2608.18158](https://arxiv.org/abs/2608.18158)).
+
+## Step 3: the dataset
+
+- Real pairs from several data types, plus hard pairs aimed at the reasons in step 1.
+- **Records plus a rule.** The same two records can be a match under "same model" and not
+  under "same model and colour", so each example carries its rule.
+- A licence check for each source before anything is released. GeoER has none, and
+  OpenSanctions is CC BY-NC.
+- New test sets, set aside before the training data is built.
+
+Closest work: MERGED ([2609.01913](https://arxiv.org/abs/2609.01913), Amazon) trains a 7B
+image-and-text model with a written relation such as "exact" or "variant". It covers
+products only, its data is not released, and it adapts to a second rule by training again
+on about 10,000 samples. An open dataset over several data types would be new relative to
+that paper; a full literature check is still to do.
+
+## Step 4: training
+
+Compare, with several seeds and rules written down first:
+
+1. one general model on all data types;
+2. one specialist per data type;
+3. a general model tested on a data type that it never saw;
+4. the general model plus a little data of the target type.
+
+### To try: AnyMatch
+
+[AnyMatch](https://arxiv.org/abs/2409.04073) trains GPT-2 (124M) on eight datasets and tests
+on the ninth. Its mean F1 is 81.96, against 86.36 for GPT-4.
+
+- **Already in `langres.data.mining`:** `mine_misclassified_pairs`, `sample_negative_pairs`,
+  `augment_by_attribute`, `flip_pairs` and `denoise_pairs`.
+- **Missing:** its text format, training a yes/no classifier on GPT-2, and the test that
+  holds one dataset out. `finetune()` trains a model to answer in words.
+- Its code has no licence. Write ours from the paper; do not copy.
+
+The recipe is described in `docs/research/20260707_data_prep_hard_case_mining_survey.md`, §2.
+
+### To try: AnyMatch as a decision model
+
+The same recipe with two changes: start from a small decision model (Saif 2B is
+Apache-2.0) instead of GPT-2, and put the matching rule in the input. The model returns a
+probability and may answer "cannot tell". Compare it with AnyMatch itself, so that the
+effect of the starting model and of the rule can be separated.
+
+## Later: images
+
+None of the datasets in langres has images. They could settle colour and vague listings,
+which are 34 of the 57 mistakes above, but only if the image shows the right variant.
+
+- Glide 2B accepts images. Saif 2B is text only.
+- PURE ([2611.22343](https://arxiv.org/abs/2611.22343)) asks about base product against
+  colour or size variant, with images: 1,457 multiple-choice questions, in Chinese, marked
+  MIT on Hugging Face. Good as a test, too small for training. On its base-level judgement
+  task, removing the images lowered mean accuracy over ten models from 61.2 to 43.7. Finding
+  the rule that applies at variant level was among the weakest skills.
+- MERGED names a text-only comparison as future work, so it does not show what images add.
+
+First experiment: the same pairs with and without images, before any training.
