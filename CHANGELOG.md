@@ -7,8 +7,8 @@
 - **A history log for entities:** `langres.curation.entity_log.EntityLog`. It records
   every time a record starts, joins or leaves an entity, with the evidence, and
   computes the current entities by replaying that history. It keeps each record's full
-  content and can delete it on request. `assign` writes to it if you opt in (next
-  entry); `Canonicalizer.enrich` behaves as before.
+  content and can delete it on request. `assign` (if you opt in) and `GoldenRecords`,
+  both below, write to it.
 - **`assign` can learn from new records (opt-in).** Pass
   `policy=AssignPolicy(review_from=...)` to `build_anchor_store` or
   `AnchorStore.load`. Records added by `assign` are then searched too, the best match
@@ -19,12 +19,30 @@
   [AssignPolicy](https://github.com/fxd24/langres/blob/main/docs/TECHNICAL_OVERVIEW.md).
 - `FAISSIndex.add(texts)` adds to a built index and embeds only the new texts. `clear()`
   empties it, and `contents()` returns its vectors and texts if they agree.
+- **Merged records with undo:** `langres.curation.golden_records.GoldenRecords`. It
+  computes one merged record per entity from an `EntityLog` and says which source record
+  and rule gave each value. `merge`, `split` and `undo` change who belongs together.
+  Undo brings back the old ids, members and values, places records that arrived later
+  with the records they matched (or in review if that is unclear), and blocks the same
+  merge from happening again unless you pass `keep_apart=False`. See
+  `examples/golden_records.py`. It also works on the `log` of a store with an
+  `AssignPolicy`.
+- **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
 
 ### Changed
 
 - `ClusterDelta.entity_id` is now typed `str | None`, because a record in review has no
   entity. Without a policy it is still always a string, but a type checker may ask for a
   check. `ClusterDelta` also has a new field, `evidence`, which is `None` without a policy.
+
+### Fixed
+
+- **`Canonicalizer.enrich` could pick the wrong value** when a golden record was built up
+  one record at a time, because it no longer knows the values that lost. This affects
+  `most_complete` (the default), `most_frequent` and `most_recent`. Pass the source
+  records as `members=` to get the same result as merging them all together. Calls
+  without `members` return what they did before, and now give a `UserWarning` when the
+  two records disagree on a field that uses one of these rules.
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

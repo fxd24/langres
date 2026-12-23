@@ -13,13 +13,17 @@ overridable):
 
     canon = Canonicalizer(field_strategies={"phone": "most_frequent"})
     golden = canon.canonicalize(entity_records)          # a whole cluster
-    golden = canon.enrich(golden, sparse_new_mention)    # the enrichment loop
+    merged = canon.merge({"r1": r1, "r2": r2}, entity_id="e0")
+    merged.provenance["phone"].record_id                 # which record it came from
+    golden = canon.enrich(golden, new_mention, members=entity_records)
 
-The **enrichment loop** (the flagship W2.2 → W2.3 flow) is just
-:meth:`canonicalize` over two records: when a sparse new mention links to an
-existing entity via ``resolver.assign()``, folding the mention into the entity's
-golden record fills any field the golden lacked but the mention has — *the same*
-survivorship code path, not a parallel one.
+The **enrichment loop** (the flagship W2.2 → W2.3 flow): when a sparse new mention
+links to an existing entity via ``resolver.assign()``, :meth:`Canonicalizer.enrich`
+fills any field the golden record lacked. Give it the entity's source records as
+``members``: a golden record has forgotten the values that lost, so merging into it
+alone can pick a different winner than merging all the records together.
+To keep the source records, and to undo a merge, use
+:class:`~langres.curation.golden_records.GoldenRecords`.
 
 The store round-trips through the config-registry artifact seam (no pickle):
 :meth:`save` writes a small ``canonicalizer.json`` (version + config); :meth:`load`
@@ -28,12 +32,13 @@ rebuilds it from the strategy names in a fresh process.
 
 import json
 import logging
-from collections.abc import Callable
+import warnings
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from langres.core.registry import register
 
@@ -85,8 +90,57 @@ class FieldContext:
         ]
 
 
-#: A survivorship strategy: pick the winning value for one field of one group.
-SurvivorshipStrategy = Callable[[FieldContext], Any]
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+
+class Contribution(_Frozen):
+    """One source record's non-missing value for a field."""
+
+    record_id: str
+    value: Any
+
+
+class FieldProvenance(_Frozen):
+    """Where one value of a merged record came from.
+
+    Attributes:
+        record_id: The source record that supplied the value; ``None`` if none did.
+        rule: The survivorship strategy that chose it, or ``"only_record"`` if there was
+            nothing to choose from because one record alone had content.
+        candidates: Every non-missing value with its record. The value of an
+            ``only_record`` is kept even if it is an empty text or list, which is not
+            listed here.
+    """
+
+    record_id: str | None
+    rule: str
+    candidates: tuple[Contribution, ...]
+
+
+class MergedRecord(_Frozen):
+    """A golden record that says where each value came from.
+
+    A view, computed from the source records: never store it as the only copy, and never
+    merge it again as if it were a source record.
+
+    Attributes:
+        entity_id: The entity it describes.
+        member_ids: Its source records, in the order that breaks ties. Includes records
+            whose content is not available.
+        record: The merged values, with ``entity_id`` in the id field.
+        provenance: Per field of ``record``, except the id field, where it came from.
+    """
+
+    entity_id: str
+    member_ids: tuple[str, ...]
+    record: dict[str, Any]
+    provenance: dict[str, FieldProvenance]
+
+
+#: A survivorship strategy: the index of the record that wins one field of one group,
+#: or ``None``. An index and not a value, so that the source is always known.
+SurvivorshipStrategy = Callable[[FieldContext], int | None]
 
 
 def _record_completeness(record: dict[str, Any], id_field: str) -> int:
@@ -94,20 +148,20 @@ def _record_completeness(record: dict[str, Any], id_field: str) -> int:
     return sum(1 for key, value in record.items() if key != id_field and not _is_missing(value))
 
 
-def _first(ctx: FieldContext) -> Any:
+def _first(ctx: FieldContext) -> int | None:
     """First non-missing value in group order (source-priority when pre-sorted)."""
     present = ctx.present()
-    return present[0][1] if present else None
+    return present[0][0] if present else None
 
 
-def _longest(ctx: FieldContext) -> Any:
+def _longest(ctx: FieldContext) -> int | None:
     """The non-missing value with the greatest string length; first-seen tiebreak."""
     present = ctx.present()
     if not present:
         return None
     # ``max`` keeps the first maximum on ties, and ``present`` is in group order,
     # so the tiebreak is deterministically first-seen.
-    return max(present, key=lambda iv: len(str(iv[1])))[1]
+    return max(present, key=lambda iv: len(str(iv[1])))[0]
 
 
 def _mode_key(value: Any) -> str:
@@ -116,32 +170,35 @@ def _mode_key(value: Any) -> str:
     The field value may be unhashable (a list/dict — multi-valued phones/emails
     are exactly what survivorship targets), so it cannot key a ``dict`` directly.
     Serialize it deterministically instead (order-insensitive for dicts); the
-    original value is still what :func:`_most_frequent` returns.
+    original value is still what ends up in the golden record.
     """
-    return json.dumps(value, sort_keys=True, default=str)
+    try:
+        return json.dumps(value, sort_keys=True, default=str)
+    except TypeError:  # keys of different types have no order
+        return repr(value)
 
 
-def _most_frequent(ctx: FieldContext) -> Any:
+def _most_frequent(ctx: FieldContext) -> int | None:
     """The most common non-missing value (mode); first-seen tiebreak.
 
     Counts by a serialized key (see :func:`_mode_key`) so list/dict-valued fields
-    don't crash, while returning the original value intact.
+    don't crash, while keeping the original value intact.
     """
     present = ctx.present()
     if not present:
         return None
     counts: dict[str, int] = {}
-    first: dict[str, tuple[int, Any]] = {}
+    first: dict[str, int] = {}
     for index, value in present:
         key = _mode_key(value)
         counts[key] = counts.get(key, 0) + 1
-        first.setdefault(key, (index, value))
+        first.setdefault(key, index)
     # Highest count wins; ties broken by earliest first appearance (stable).
-    best_key = max(counts, key=lambda key: (counts[key], -first[key][0]))
-    return first[best_key][1]
+    best_key = max(counts, key=lambda key: (counts[key], -first[key]))
+    return first[best_key]
 
 
-def _most_complete(ctx: FieldContext) -> Any:
+def _most_complete(ctx: FieldContext) -> int | None:
     """Value from the overall-most-complete record; first-seen tiebreak.
 
     Among records where this field is non-missing, prefer the one carrying the
@@ -155,10 +212,10 @@ def _most_complete(ctx: FieldContext) -> Any:
         present,
         key=lambda iv: (_record_completeness(ctx.records[iv[0]], ctx.id_field), -iv[0]),
     )
-    return best[1]
+    return best[0]
 
 
-def _most_recent(ctx: FieldContext) -> Any:
+def _most_recent(ctx: FieldContext) -> int | None:
     """Value from the record with the greatest ``timestamp_field``; first-seen tiebreak.
 
     Considers only records whose timestamp *and* this field are non-missing. The
@@ -175,7 +232,7 @@ def _most_recent(ctx: FieldContext) -> Any:
     ]
     if not dated:
         return None
-    return max(dated, key=lambda iv: (ctx.records[iv[0]][ts_field], -iv[0]))[1]
+    return max(dated, key=lambda iv: (ctx.records[iv[0]][ts_field], -iv[0]))[0]
 
 
 #: The built-in survivorship strategies, by config name. ``source_priority`` is an
@@ -193,6 +250,11 @@ _STRATEGIES: dict[str, SurvivorshipStrategy] = {
 
 #: Strategies that require a ``timestamp_field`` to be configured.
 _TIMESTAMP_STRATEGIES = frozenset({"most_recent"})
+
+#: Strategies for which a golden record remembers enough: merging a new record into it
+#: gives what merging all the source records gives. The others also need the values that
+#: lost (how often each occurred, how complete or recent its record was).
+_FOLDABLE_STRATEGIES = frozenset({"first", "source_priority", "longest"})
 
 #: The default when a field has no explicit override: non-missing wins, richest
 #: source breaks ties — the safe "prefer complete data" rule for enrichment.
@@ -226,7 +288,8 @@ class Canonicalizer:
     Example:
         canon = Canonicalizer(field_strategies={"name": "longest"})
         golden = canon.canonicalize(entity_records)
-        golden = canon.enrich(golden, new_mention)   # fold in a linked mention
+        golden = canon.enrich(golden, new_mention, members=entity_records)
+        merged = canon.merge({"r1": r1, "r2": r2}, entity_id="e0")  # with provenance
         canon.save("artifacts/canon"); Canonicalizer.load("artifacts/canon")
     """
 
@@ -316,56 +379,143 @@ class Canonicalizer:
                 golden[self.id_field] = entity_id
             return golden
 
-        # Field universe: every attribute key any record carried (id excluded —
-        # it is stamped separately as the master id, not survivorship'd).
-        fields = [
-            key
-            for key in dict.fromkeys(k for record in records for k in record)
-            if key != self.id_field
-        ]
-
         golden = {}
         if entity_id is not None:
             golden[self.id_field] = entity_id
         elif self.id_field in records[0]:
             golden[self.id_field] = records[0][self.id_field]
-
-        for field in fields:
-            strategy = _STRATEGIES[self.field_strategies.get(field, self.default_strategy)]
-            golden[field] = strategy(
-                FieldContext(
-                    field=field,
-                    records=records,
-                    id_field=self.id_field,
-                    timestamp_field=self.timestamp_field,
-                )
-            )
+        for field in self._fields(records):
+            winner = self._winner(field, records)
+            golden[field] = None if winner is None else records[winner][field]
         return golden
 
+    def merge(
+        self, records: Mapping[str, dict[str, Any] | None], *, entity_id: str
+    ) -> MergedRecord:
+        """:meth:`canonicalize`, also saying which record and rule gave each value.
+
+        Args:
+            records: The entity's **source records** by record id, in stable order. Use
+                ``None`` for one whose content is not available, for example because it
+                was deleted: it stays a member and supplies nothing.
+            entity_id: The entity id to stamp on the golden record.
+
+        Returns:
+            The golden record with its provenance. Its values are those of
+            :meth:`canonicalize` over the records that have content.
+
+        Raises:
+            ValueError: If ``records`` is empty.
+        """
+        if not records:
+            raise ValueError("merge requires at least one record.")
+        ids = [record_id for record_id, content in records.items() if content is not None]
+        rows = [content for content in records.values() if content is not None]
+        provenance = {}
+        for field in self._fields(rows):
+            if len(rows) == 1:  # copied as it is, even an empty text
+                winner = None if rows[0][field] is None else 0
+            else:
+                winner = self._winner(field, rows)
+            provenance[field] = FieldProvenance(
+                record_id=None if winner is None else ids[winner],
+                rule="only_record" if len(rows) == 1 else self._strategy(field),
+                candidates=tuple(
+                    Contribution(record_id=ids[i], value=value)
+                    for i, value in self._context(field, rows).present()
+                ),
+            )
+        return MergedRecord(
+            entity_id=entity_id,
+            member_ids=tuple(records),
+            record=self.canonicalize(rows, entity_id=entity_id)
+            if rows
+            else {self.id_field: entity_id},
+            provenance=provenance,
+        )
+
     def enrich(
-        self, golden: dict[str, Any], mention: dict[str, Any], *, entity_id: str | None = None
+        self,
+        golden: dict[str, Any],
+        mention: dict[str, Any],
+        *,
+        members: Sequence[dict[str, Any]] | None = None,
+        entity_id: str | None = None,
     ) -> dict[str, Any]:
-        """Fold a newly-linked ``mention`` into an existing ``golden`` record.
+        """Add a newly-linked ``mention`` to an entity's golden record.
 
         This is the enrichment loop: a sparse new record that ``resolver.assign``
-        linked to an entity is merged into that entity's golden record, filling
-        any field the golden lacked but the mention has. It is exactly
-        :meth:`canonicalize` over ``[golden, mention]`` — the *same* survivorship
-        rules — with ``golden`` first so source-ordered strategies favour the
-        established record. The golden record keeps its master id unless a new
-        ``entity_id`` is given.
+        linked to an entity fills any field the golden record lacked.
+
+        **Pass** ``members`` **whenever you have them.** The result is then exactly
+        :meth:`canonicalize` over all the source records. Without them, only ``golden``
+        and ``mention`` are compared, and a golden record has forgotten the values that
+        lost. If the two disagree on a field that uses ``most_complete`` (the default),
+        ``most_frequent`` or ``most_recent``, the wrong one can win: after X, Y, Y, Y
+        the most frequent value is Y, but adding them one at a time keeps X. A
+        ``UserWarning`` names those fields. The result is right anyway if ``golden``
+        came from a single record.
 
         Args:
             golden: The entity's current golden record.
-            mention: The newly-linked record to fold in.
+            mention: The newly-linked record to add.
+            members: The source records ``golden`` was made from, in the same order and
+                without ``mention``. Only the id is then taken from ``golden``.
             entity_id: Master id to stamp; defaults to ``golden``'s current id.
 
         Returns:
             The updated golden record.
+
+        Raises:
+            ValueError: If ``members`` is given but empty.
         """
         if entity_id is None:
             entity_id = golden.get(self.id_field)
+        if members is not None:
+            if not members:
+                raise ValueError("members must hold the source records of the golden record.")
+            return self.canonicalize([*members, mention], entity_id=entity_id)
+        unsure = [
+            field
+            for field in self._fields([golden, mention])
+            if self._strategy(field) not in _FOLDABLE_STRATEGIES
+            and len({_mode_key(v) for _, v in self._context(field, [golden, mention]).present()})
+            > 1
+        ]
+        if unsure:
+            warnings.warn(
+                f"enrich() may pick the wrong value for {unsure}: the golden record and the new "
+                "record disagree, and the values the golden record was made from are not known. "
+                "Pass its source records as members=.",
+                UserWarning,
+                stacklevel=2,
+            )
         return self.canonicalize([golden, mention], entity_id=entity_id)
+
+    # -- internals ---------------------------------------------------------
+
+    def _fields(self, records: Sequence[dict[str, Any]]) -> list[str]:
+        """Every field any record carries, except the id: identity is not merged."""
+        return [
+            key
+            for key in dict.fromkeys(k for record in records for k in record)
+            if key != self.id_field
+        ]
+
+    def _strategy(self, field: str) -> str:
+        return self.field_strategies.get(field, self.default_strategy)
+
+    def _context(self, field: str, records: list[dict[str, Any]]) -> FieldContext:
+        return FieldContext(
+            field=field,
+            records=records,
+            id_field=self.id_field,
+            timestamp_field=self.timestamp_field,
+        )
+
+    def _winner(self, field: str, records: list[dict[str, Any]]) -> int | None:
+        """The index of the record whose value wins ``field``."""
+        return _STRATEGIES[self._strategy(field)](self._context(field, records))
 
     # ------------------------------------------------------------------
     # Serialization (config-registry seam; no pickle)

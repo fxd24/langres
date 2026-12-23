@@ -13,7 +13,8 @@
 > records to known entities, with a measured false-merge rate and undo.** Today it
 > does only part of this (§2.4, M5): `assign` searches the records it adds only with
 > the opt-in `AssignPolicy`, its false merges are measured on development data only,
-> and undo has no helper yet. The framework described below serves that job.
+> and undo works on such a store through `GoldenRecords`. The framework described below
+> serves that job.
 >
 > Existing tools already cover parts of it (their documentation, checked
 > 2026-12-22). [Splink](https://moj-analytical-services.github.io/splink/api_docs/inference.html)
@@ -130,8 +131,9 @@ Two properties make this work and must be designed in:
 
 This is **UC2 (Entity Linking) ⊕ UC4 (Master Data Creation), run incrementally** —
 see §2.5. langres provides the *brain* (the linker + the canonicalization rules,
-as a versioned artifact); the consumer provides the *body* (the persistent golden
-store, the event log, reversibility).
+as a versioned artifact) and a file-based history with undo
+(`curation.entity_log`, `curation.golden_records`); the consumer provides the rest
+of the *body* (the database, the service, who may merge what).
 
 ### 2.5 Use-case coverage — the compass
 
@@ -144,8 +146,8 @@ the consumer** (the consumer owns the stateful "body"; langres owns the "brain")
 | **UC1 Deduplication** (batch → clusters) | M2 | **shipped** (M2 + `dedupe()`, now `ERModel.dedupe` / a named architecture's `.dedupe()`) |
 | **UC2 Entity Linking** (link to a target store) | M5 (incremental `assign`) | **partial** — `assign` links to the entities it was built with; records it adds are not searched by later calls. Cross-source `stream_against` reserved |
 | **UC10 Fuzzy FK** (special case of UC2) | via M5 | **partial** via `assign` (same limit as UC2) |
-| **UC4 Master Data Creation** (golden records / survivorship) | M5 — **promoted** (the consumer needs golden labels *now*, not V1.1) | **shipped** (`Canonicalizer` + enrichment) |
-| ⭐ **Flagship: incremental linking + progressive golden-record enrichment** (§2.4) | M5 (= UC2 ⊕ UC4 + Enricher loop) | **partial** — `assign` and `Canonicalizer.enrich` both work, but the store grows only with the opt-in `AssignPolicy`; false merges measured on development data only, no undo helper |
+| **UC4 Master Data Creation** (golden records / survivorship) | M5 — **promoted** (the consumer needs golden labels *now*, not V1.1) | **shipped** (`Canonicalizer` + enrichment; `GoldenRecords` with provenance and undo) |
+| ⭐ **Flagship: incremental linking + progressive golden-record enrichment** (§2.4) | M5 (= UC2 ⊕ UC4 + Enricher loop) | **partial** — `assign` and `Canonicalizer.enrich` both work, but the store grows only with the opt-in `AssignPolicy`; false merges measured on development data only; undo via `GoldenRecords(store.log)` |
 | **UC9 Negative constraints** (cannot-link) | M6 (constrained clustering) | on path |
 | **Human-in-the-loop** labeling | M1 (bootstrapper labeler — human option) | on path |
 | **Optimization** (Optuna + DSPy) | M3 / M4 / M6 | on path |
@@ -351,7 +353,7 @@ into the golden record** (§2.4 flagship loop).
 **Missing:** by default `assign` searches only the records given to
 `build_anchor_store`, so two new records for the same unseen entity become two
 entities. `AssignPolicy` fixes this but is opt-in for one release. Its false merges are
-measured on development data only, not on held-out data, and undo has no helper yet.
+measured on development data only, not on held-out data. `GoldenRecords(store.log)` merges, splits and undoes.
 
 **Shipped:**
 - **Generalise (config-only) — Person via FEBRL4 (#70).** A second entity type

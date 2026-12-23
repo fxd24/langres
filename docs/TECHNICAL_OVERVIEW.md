@@ -850,13 +850,15 @@ if delta.type == "review":
 - **Cost:** without a vector index each `assign` scores every stored record, so with a
   paid matcher use a `VectorBlocker`. The index must have the methods `add`,
   `clear` and `contents`; of the built-in ones only `FAISSIndex` has them.
-- **Merge, split and undo** are events you append to `store.log`; the next `assign`
-  follows them.
+- **Merge, split and undo:** use `GoldenRecords(store.log)`; the next `assign` follows
+  them. Create it after the first `save`, which moves the history to a file and makes
+  `store.log` a new object.
 
 ### EntityLog (`langres.curation.entity_log`)
 
 The append-only history of which record belongs to which entity. `AnchorStore` keeps
-its data in one when it has an `AssignPolicy`; `Canonicalizer` does not use it yet.
+its data in one when it has an `AssignPolicy`, and `GoldenRecords` (below) reads and
+writes it.
 
 - `EntityEvent`: `seq`, `type` (`new`, `link`, `merge`, `split`, `reject`, `review`),
   `moves` (each record with its entity `before` and `after`), `evidence`, `keep_apart`,
@@ -878,6 +880,36 @@ never reused. Repeating the append of a stored event returns that event. A last 
 off by a crash is ignored; any other damaged line, or an unknown format version, is an
 error. If another process has written to the file, writing raises until the log is opened
 again; on Windows there is no file lock, so let one process write at a time. Deleting content keeps ids and history, so replay and undo still work.
+
+### GoldenRecords (`langres.curation.golden_records`)
+
+The merged record of each entity in an `EntityLog`, computed on request and never
+stored, plus the changes that can be undone.
+
+- `GoldenRecords(log, canonicalizer=None)`, or
+  `GoldenRecords.from_clusters(records, clusters, canonicalizer=None)` to start from
+  `dedupe` output. The rules are not in the log; save them with `Canonicalizer.save`.
+- `get(entity_id) -> MergedRecord`: `entity_id`, `member_ids`, `record`, and
+  `provenance`, which has per field the source `record_id`, the `rule` and every
+  non-missing `candidates` value. `Canonicalizer.merge(records, entity_id=...)` gives
+  the same without a log.
+- `merge(into, *others)`, `split(record_ids)`, `undo(seq)` each append one event and
+  return it. `split` and `undo` block the two sides from sharing an entity again unless
+  `keep_apart=False`.
+
+**What undo does.** Every record the event moved goes back, with the old entity ids.
+
+| Situation | Result |
+|---|---|
+| A record joined after the merge and matched records of one side | It goes to that side |
+| It matched both sides, or named no match while both were there | Review: in no entity until a `link` places it |
+| A later merge or split still in effect moved the same records, merged more into the entity, or took out a record that joined after the merge | Refused; the error names the event to undo first |
+| A later split of a record that was there before the merge | Not affected |
+| The event is itself an undo | It is reversed too, and its block is lifted |
+
+A block covers the records the undo separates, not later arrivals. A value whose
+content was deleted from the log no longer appears in the merged record or its
+candidates; a `MergedRecord` you already hold is not changed.
 
 ## 8. Group + Fit Contracts (W1.0) + SelectMatcher (W1.1)
 

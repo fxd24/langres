@@ -360,8 +360,8 @@ custom pipelines. See [docs/DX_RESOLVER.md](docs/DX_RESOLVER.md) and
 | DSPy prompt-tuned judges (`DSPyMatcher`) — tune a smaller, cheaper LLM on harvested labels | ✅ shipped |
 | Classical/probabilistic baseline judges (`RandomForestMatcher`, `FellegiSunterMatcher`), `CascadeMatcher`, set-wise `SelectMatcher` | ✅ shipped |
 | Blocking algebra (`KeyBlocker`, `CompositeBlocker` union/intersection/difference) | ✅ shipped |
-| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. With `policy=AssignPolicy()` (opt-in) added records are searched too and unclear ones go to review. False merges are measured on one development set only; undo works by appending events to `store.log`, without a helper yet |
-| **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`) | ✅ shipped |
+| **Incremental single-record assignment** (`Resolver.build_anchor_store` / `assign`, serializable `AnchorStore`) | 🟡 partial: links a new record to the entities in the store as built. With `policy=AssignPolicy()` (opt-in) added records are searched too and unclear ones go to review. False merges are measured on one development set only; merges are undone with `GoldenRecords(store.log)` |
+| **Golden records / canonicalization** (`Canonicalizer` survivorship + `enrich`; `GoldenRecords`: source of each value, merge, split, undo) | ✅ shipped |
 | Evaluation instrument: benchmark registry, `evaluate()`, `EvalReport` tearsheet | ✅ shipped |
 | **Self-tuning blocking search** (`langres.optimize` — `propose→run→eval→keep` over a `SearchSpace`, gated by a loss-like `Objective`) | ✅ shipped (blocking vertical; matching + fine-tuning roadmap) |
 | **Fine-tuning a small LM** on harvested labels — the next cost rung (`QLoRA`, `run_finetune`, `finetune`; `[finetune]` extra) | ✅ shipped (see the caveat below) |

@@ -45,6 +45,8 @@ flywheel harvest → closed-loop flywheel → person:
   Includes the opt-in `AssignPolicy`: records that arrive later are searched too.
 - **`canonicalizer_enrichment.py`** — the enrichment loop: a sparse mention
   links to an entity and enriches its golden record ($0, deterministic).
+- **`golden_records.py`** — one merged record per entity, which record each value
+  came from, and undoing a wrong merge ($0, offline).
 - **`judgement_log_demo.py`** — the flywheel inlet: log every judge call
   (`log=` on a model's `.dedupe()`/`.compare()`), then read the log back.
 - **`flywheel_threshold_harvest.py`** — the flywheel outlet: logged verdicts +

@@ -27,7 +27,7 @@
 >   By default it searches only the records given to `build_anchor_store`. With
 >   `policy=AssignPolicy()` it also searches the records added by `assign`, links to
 >   the best match and returns `review` for unclear ones. False merges are measured
->   on one development set only, and undo has no helper yet.
+>   on one development set only. `GoldenRecords(store.log)` merges, splits and undoes.
 > - **Human-in-the-loop review:** ✅ `core.review.select_for_review` +
 >   `core.review.ReviewQueue`, labeled via the `langres` CLI
 >   (`review` / `export-csv` / `import-csv`), harvested by `core.harvest`
@@ -41,6 +41,8 @@
 >   named survivorship strategies (`most_complete` default + per-field
 >   overrides); `enrich(golden, mention)` is the sparse-mention → golden-record
 >   enrichment loop over `assign`. See `examples/canonicalizer_enrichment.py`.
+>   `curation.golden_records.GoldenRecords` adds the source of each value, and
+>   merge, split and undo over a stored history. See `examples/golden_records.py`.
 > - **Negative constraints (UC9):** 🚧 `Clusterer` takes only a `threshold`;
 >   no cannot-link support today.
 >
@@ -178,6 +180,15 @@ mention)` folds a newly-linked mention into an existing golden record via the
 through the config-registry artifact seam (no pickle). See
 `examples/canonicalizer_enrichment.py`.
 
+Pass the entity's source records to `enrich` as `members=`. A golden record has
+forgotten the values that lost, so without them `most_complete`, `most_frequent`
+and `most_recent` can pick a different winner than one merge of all the records;
+`enrich` warns when that is possible.
+
+`GoldenRecords` (`langres.curation.golden_records`) keeps the source records and
+the history in an `EntityLog` and computes the merged record from them. It shows
+which record and rule gave each value, and can undo a merge.
+
 ### Use Case 9: Negative Constraints (Constrained Clustering)
 
 **Formal Definition:**
@@ -268,8 +279,8 @@ exists, and the intended (not-yet-built) design otherwise.
 | Pairwise match verdict | `model.compare(left, right)` → `LinkVerdict` | ✅ **Shipping** |
 | Optimization / calibration | `training.calibration.derive_threshold`, `langres.autoresearch.blocker_optimizer.BlockerOptimizer` (Optuna) | ✅ **Partial** (threshold calibration + blocker tuning; no full `Optimizer`) |
 | 2. Entity Linking (cross-source) | `Resolver.link` / `stream_against` (stubs today) | 🚧 Roadmap |
-| 10. Incremental single-record assign | `Resolver.build_anchor_store(...)` → `Resolver.assign(record)` → `ClusterDelta`; `core.AnchorStore` | ✅ **Partial** (searches added records only with an `AssignPolicy`; false merges measured on one development set only; no undo helper) |
-| 4. Master Data Creation | `core.Canonicalizer` (survivorship + `enrich` loop) | ✅ **Shipping** |
+| 10. Incremental single-record assign | `Resolver.build_anchor_store(...)` → `Resolver.assign(record)` → `ClusterDelta`; `core.AnchorStore` | ✅ **Partial** (searches added records only with an `AssignPolicy`; false merges measured on one development set only; undo via `GoldenRecords(store.log)`) |
+| 4. Master Data Creation | `core.Canonicalizer` (survivorship + `enrich` loop), `curation.golden_records.GoldenRecords` (provenance, merge, split, undo) | ✅ **Shipping** |
 | Set-wise / trained judge families | `SelectMatcher` (set-wise), `FellegiSunterMatcher`, `RandomForestMatcher`, `CascadeMatcher` | ✅ **Shipping** |
 | 9. Negative Constraints | constrained `Clusterer` — not built | 🚧 Roadmap |
 | Human-in-the-Loop | `select_for_review` + `ReviewQueue` + the `langres` CLI (`review`/`export-csv`/`import-csv`); harvest (`Correction`/`CorrectionLog`, `harvest_labeled_pairs`) → `derive_threshold` / judge `fit()` | ✅ **Shipping** |
