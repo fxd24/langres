@@ -441,3 +441,4 @@ def test_split_that_holds_out_nothing_warns_once_and_still_trains(
     report = resolver.fit_report_
     assert report is not None
     assert (report.n_train, report.n_valid, report.metrics) == (5, 0, None)
+    assert "quality was not measured" in report.to_markdown()
