@@ -79,6 +79,14 @@
 - **`fit(split=...)` and `align_pairs(split=...)` now warn when nothing was held out.**
   Before, `fit` trained on every pair and only the report showed that quality was not
   measured. The warning names the reason and what to do.
+- **`split=` no longer holds out far more than you asked for.** Labels often connect most
+  records into one giant group, and `fit(split=...)` and `align_pairs(split=...)` could
+  move that whole group to the held-out side: with `split=0.2` on the bundled
+  `amazon_google` labels, about 95% of the pairs were held out and `fit` trained on the
+  rest. A group that does not fit is now skipped. If no group fits, the smallest one is
+  held out, at most half of the pairs. You get a warning when less than half of what you
+  asked for is held out. **The same `split` and `seed` can now give a different split, so
+  trained models, derived thresholds and held-out metrics can change.**
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

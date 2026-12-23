@@ -397,6 +397,9 @@ class FitReport(BaseModel):
                 f"- Recall: {m.recall:.4f}",
                 f"- F1: {m.f1:.4f}",
                 f"- TP/FP/FN: {m.tp}/{m.fp}/{m.fn} @ threshold {m.threshold:.4f}",
+                "- Note: held-out pairs come from the smaller groups of connected records, "
+                "which often have a higher share of matches. F1 can look better here than "
+                "on real data.",
             ]
         lines.append("")
 

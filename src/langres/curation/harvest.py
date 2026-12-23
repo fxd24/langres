@@ -567,28 +567,45 @@ def _gold_coverage(
     )
 
 
-def _warn_nothing_held_out(split: float, *, n_pairs: int, n_components: int) -> None:
-    """Warn that a requested ``split`` left ``valid`` empty: why, and what to do."""
-    if n_pairs == 0:
-        why = "no labeled pair matches a candidate pair"
-        fix = "Check that the label ids match the record ids and that blocking keeps these pairs."
-    elif n_components == 1:
-        why = (
-            f"the labeled pairs ({n_pairs}) connect all their records into one group, and a "
-            "record may not be on both sides, so all of them are used for training"
-        )
-        fix = (
-            "A different split or seed does not help. Add labeled pairs between records that "
-            "are not connected to these, or measure on a separately labeled set of records."
+def _warn_split_shortfall(split: float, *, n_valid: int, group_sizes: list[int]) -> None:
+    """Warn that ``split`` held out nothing, or far less than asked: why, and what to do.
+
+    With two or more groups something is always held out (unless ``split`` rounds
+    to 0 pairs), so an empty ``valid`` has only the three causes below.
+    """
+    n = sum(group_sizes)
+    more_labels = (
+        "Add labeled pairs between records that are not connected to these, or measure on a "
+        "separately labeled set of records."
+    )
+    if n_valid:
+        message = (
+            f"split={split} held out only {n_valid} of {n} labeled pairs ({n_valid / n:.1%}), so "
+            "the measured quality rests on few pairs. Pairs that share records form a group, a "
+            "group must stay on one side, and the remaining groups are too large to hold out "
+            f"(the largest has {max(group_sizes)} pairs). {more_labels}"
         )
     else:
-        why = (
-            f"{split} of {n_pairs} labeled pairs rounds to 0, so all of them are used for training"
+        if n == 0:
+            why = "no labeled pair matches a candidate pair"
+            fix = (
+                "Check that the label ids match the record ids and that blocking keeps these pairs."
+            )
+        elif len(group_sizes) == 1:
+            why = (
+                f"the labeled pairs ({n}) connect all their records into one group, and a "
+                "record may not be on both sides, so all of them are used for training"
+            )
+            fix = f"A different split or seed does not help. {more_labels}"
+        else:
+            why = f"{split} of {n} labeled pairs rounds to 0, so all of them are used for training"
+            fix = "Add labeled pairs or use a larger split."
+        message = (
+            f"split={split} held out no pairs, so there is nothing to measure quality on: "
+            f"{why}. {fix}"
         )
-        fix = "Add labeled pairs or use a larger split."
     warnings.warn(
-        f"split={split} held out no pairs, so there is nothing to measure quality on: {why}. "
-        + fix,
+        message,
         UserWarning,
         # Point at the user's call, however many langres frames (fit -> _fit_*)
         # lie between it and align_pairs.
@@ -605,9 +622,9 @@ def _entity_disjoint_split(
     """Partition aligned indices into ``(train, valid)`` with NO entity in both.
 
     Groups aligned pairs into connected entity-components (union-find over the
-    two ids each pair touches), then assigns whole components to valid -- in a
-    seed-shuffled order -- until about ``split`` of the pairs are held out. A
-    row-random split would leak an entity across the boundary and inflate
+    two ids each pair touches), then goes through them in a seed-shuffled order
+    and assigns to valid each whole component that still fits into ``split`` of
+    the pairs. If none fits, the smallest one is held out. A row-random split would leak an entity across the boundary and inflate
     held-out metrics; assigning whole components cannot. Indices within each
     returned split keep their original candidate order.
     """
@@ -631,18 +648,20 @@ def _entity_disjoint_split(
     target_valid = round(split * n)
     valid_set: set[int] = set()
     for members in component_lists:
-        if len(valid_set) >= target_valid:
-            break
-        # Never empty train: skip a component that would swallow EVERY pair. A
-        # single all-connected component cannot be split entity-disjointly, so
-        # the honest outcome is an empty valid (train keeps everything), not an
-        # empty train. With >1 component this still fills valid toward target.
-        if len(valid_set) + len(members) >= n:
-            continue
-        valid_set.update(members)
+        # Skip a component that does not fit and try the next one. Real labels
+        # often have one giant component: adding it would hold out almost
+        # everything and train on the small rest.
+        if len(valid_set) + len(members) <= target_valid:
+            valid_set.update(members)
+    if target_valid and not valid_set and len(component_lists) > 1:
+        # Every component is larger than the target. The smallest of two or more
+        # is at most half of the pairs, so train still keeps at least half.
+        valid_set.update(min(component_lists, key=len))
 
-    if not valid_set:
-        _warn_nothing_held_out(split, n_pairs=n, n_components=len(component_lists))
+    if len(valid_set) < split * n / 2 or not valid_set:
+        _warn_split_shortfall(
+            split, n_valid=len(valid_set), group_sizes=[len(c) for c in component_lists]
+        )
 
     train_indices = [i for i in range(n) if i not in valid_set]
     valid_indices = [i for i in range(n) if i in valid_set]
@@ -664,6 +683,10 @@ def align_pairs(
     emitted with that label, positionally aligned for
     :meth:`SupervisedFitMixin.fit <langres.core.fit.SupervisedFitMixin>`.
 
+    ``valid`` comes from the smaller groups of connected records, which often have
+    a higher share of matches than the large ones left in ``train``. F1 on
+    ``valid`` can therefore look better than on real data.
+
     Args:
         candidates: The blocked (and, if a comparator is configured,
             comparison-attached) candidate stream to align labels onto. Consumed
@@ -673,9 +696,12 @@ def align_pairs(
             keyed order-independently; a later label for the same pair wins.
         split: ``None`` (default) puts every labeled candidate in ``train`` and
             leaves ``valid`` empty. Otherwise the held-out fraction
-            (``0 < split < 1``): whole entity-components are assigned to ``valid``
-            until about ``split`` of the labeled pairs are held out. If none can
-            be, ``valid`` stays empty and a ``UserWarning`` says why.
+            (``0 < split < 1``). Pairs that share records form a group, and a
+            group stays on one side. ``valid`` takes the groups that fit into
+            ``split`` of the labeled pairs, so it is usually a little smaller than
+            asked. It is larger only when no group fits: then the smallest is held
+            out, at most half of the pairs. A ``UserWarning`` says why when less
+            than half of the request, or nothing, was held out.
         seed: Seed for the deterministic component shuffle.
 
     Returns:
