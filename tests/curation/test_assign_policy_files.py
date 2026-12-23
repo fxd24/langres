@@ -446,3 +446,15 @@ def test_contents_and_clear() -> None:
     contents = index.contents()
     assert contents is not None
     assert (contents[0].shape[0], contents[1]) == (0, [])
+
+
+def test_saving_never_removes_a_folder_someone_else_made(tmp_path: Path) -> None:
+    folder = tmp_path / "s"
+    backup = folder / "resolver-20261223"
+    backup.mkdir(parents=True)
+    (backup / "mine.txt").write_text("keep")
+    store = build(string_resolver())
+    store.save(folder)
+    store.save(folder)
+    assert (backup / "mine.txt").read_text() == "keep"
+    assert len(list(folder.glob("resolver-*"))) == 2  # the backup and the one in use

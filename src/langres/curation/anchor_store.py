@@ -35,6 +35,7 @@ a fresh process.
 import hashlib
 import json
 import logging
+import re
 import shutil
 import uuid
 from collections.abc import Mapping, Sequence
@@ -211,7 +212,7 @@ class LoggedStoreManifest(BaseModel):
     policy: AssignPolicy
     event_count: int
     history_digest: str
-    pipeline: str = Field(pattern=r"^resolver-[0-9a-f]{8}$")
+    pipeline: str = Field(pattern=r"^resolver-[0-9a-f]{32}$")
     anchor_ids: list[str]
     index_digest: str | None
 
@@ -982,7 +983,7 @@ class AnchorStore:
                 vectors, texts = contents
                 digest = index_digest(vectors, texts, self._anchor_ids)
 
-        pipeline = out_dir / f"{_RESOLVER_SUBDIR}-{uuid.uuid4().hex[:8]}"
+        pipeline = out_dir / f"{_RESOLVER_SUBDIR}-{uuid.uuid4().hex}"
         temporary = out_dir / f"{_MANIFEST_FILENAME}.tmp"
         manifest = LoggedStoreManifest(
             entity_prefix=self._entity_prefix,
@@ -1011,7 +1012,9 @@ class AnchorStore:
         if self._log_file is None:
             self._log, self._log_file = EntityLog(log_file), log_file
 
-        stale = [p for p in out_dir.glob(f"{_RESOLVER_SUBDIR}-????????") if p != pipeline]
+        # Only names this method made; something like "resolver-20261223" is not ours.
+        made_here = re.compile(rf"{_RESOLVER_SUBDIR}-[0-9a-f]{{32}}")
+        stale = [p for p in out_dir.iterdir() if made_here.fullmatch(p.name) and p != pipeline]
         if upgrade and not ours:
             stale.append(out_dir / _RESOLVER_SUBDIR)
             self._upgrades = None
