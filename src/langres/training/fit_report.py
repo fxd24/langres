@@ -385,8 +385,8 @@ class FitReport(BaseModel):
                 lines.append("- No held-out pair P/R/F1 computed for this fit.")
             elif self.split is not None:
                 lines.append(
-                    "- The requested split produced no held-out pairs (all labeled "
-                    "entities are connected -- no entity-disjoint valid is possible)."
+                    "- The requested split produced no held-out pairs, so quality was not "
+                    "measured (fit() warned about the reason)."
                 )
             else:
                 lines.append("- No split was given (no held-out evaluation).")

@@ -1121,6 +1121,8 @@ candidates order-independently, and returns a named result with:
   labeled pairs, whole components assigned to one side) — a row-random split
   would leak an entity across train/valid and inflate held-out metrics. A single
   all-connected component keeps `valid` empty rather than emptying `train`.
+  Whenever a requested `split` holds out nothing, a `UserWarning` says why and
+  what to do; every `Resolver.fit(..., split=...)` path gives it too.
 - `.coverage` — a `GoldCoverage` guardrail (reusing `metrics.evaluate_blocking`)
   surfacing `gold_coverage` (fraction of labeled positives that survived
   blocking) and the `dropped_positives` id-pairs blocking never proposed.
@@ -1163,7 +1165,12 @@ unchanged):
   `langres.training.finetune` fine-tunes a small LM on the labeled pairs, repoints
   the Resolver's matcher at an in-process logprob-scoring `LLMMatcher` over the
   produced `model_ref`, and records GPU-seconds / derived-$ + held-out P/R/F1 in
-  the `FitReport`. The training stack (peft/trl) stays lazy-imported.
+  the `FitReport`. The training stack (peft/trl) stays lazy-imported. Training
+  writes to a temporary folder; `save(dir)` copies the adapter (or the merged
+  model) into `dir/module/`, and `load` uses that copy, so `dir` can be moved.
+  The base model stays a reference. For a model from `finetune()`, or any other
+  local folder, `save` keeps only the path unless you ask for a copy with
+  `LLMMatcher(model=ref, save_weights=True)`.
 - **calibrate** (`kind="calibrate"`, implemented) — `Platt()` / `Isotonic()`
   from `langres.training.methods_calibrate` fit a score→probability `Calibrator`
   (`langres.training.calibration`, `[trained]`) from labeled pairs, attach it to the

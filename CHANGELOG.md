@@ -67,6 +67,18 @@
   records as `members=` to get the same result as merging them all together. Calls
   without `members` return what they did before, and now give a `UserWarning` when the
   two records disagree on a field that uses one of these rules.
+- **A saved fine-tuned pipeline now contains its trained weights.** After
+  `fit(method=QLoRA(...))`, `save` stored only the path of a temporary folder, so the
+  pipeline broke when that folder was cleaned or the pipeline was moved. `save` now
+  copies the adapter (or merged model) into the saved folder. A pipeline saved earlier
+  still loads, but still points to the old path: load it while that folder exists, set
+  `model.module.save_weights = True` and save it again. A model folder you chose
+  yourself is still saved as a path; `LLMMatcher(save_weights=True)` copies it too.
+  `save_pretrained` and `push_to_hub` now refuse a fine-tuned pipeline instead of
+  publishing the temporary path.
+- **`fit(split=...)` and `align_pairs(split=...)` now warn when nothing was held out.**
+  Before, `fit` trained on every pair and only the report showed that quality was not
+  measured. The warning names the reason and what to do.
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

@@ -10,9 +10,13 @@ import asyncio
 import logging
 import math
 import re
+import shutil
 import string
+import tempfile
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import litellm
@@ -410,6 +414,7 @@ class LLMMatcher(Matcher[SchemaT]):
         record_serializer: Callable[[Any], str] | str | None = None,
         on_parse_error: Literal["abstain", "raise"] = "abstain",
         confidence: Literal["none", "logprob"] = "none",
+        save_weights: bool = False,
     ):
         """Initialize LLMMatcher.
 
@@ -504,6 +509,12 @@ class LLMMatcher(Matcher[SchemaT]):
                 :meth:`_map_verdict`). Only meaningful for a binary yes/no protocol
                 (e.g. ``response_parser=parse_binary_yes_no``). Serialized in
                 :attr:`config` so a saved logprob judge reloads as one.
+            save_weights: ``False`` (default) saves only the reference in
+                ``model``. ``True`` also copies the local folder it names into the
+                artifact on ``Resolver.save``: the adapter of a base+adapter ref
+                (the base stays a reference), otherwise the whole model.
+                ``Resolver.fit(method=QLoRA(...))`` sets it, because it trains
+                into a temporary folder. See :meth:`save_state`.
 
         Raises:
             ValueError: If temperature out of range, ``on_parse_error`` is not
@@ -541,6 +552,7 @@ class LLMMatcher(Matcher[SchemaT]):
         self.system_prompt = system_prompt
         self.on_parse_error = on_parse_error
         self.confidence = confidence
+        self.save_weights = save_weights
         self._parse, self._parser_name = resolve_named(
             response_parser, RESPONSE_PARSERS, kind="response_parser", default_name="score"
         )
@@ -595,9 +607,10 @@ class LLMMatcher(Matcher[SchemaT]):
         (there is no no-pickle way to persist an arbitrary callable) — like the
         ``client``, it reverts to the default on
         :meth:`from_config`/``Resolver.load``; re-inject it after load if you
-        need it.
+        need it. ``save_weights`` appears only when it is on, so every other
+        saved config is unchanged.
         """
-        return {
+        config: dict[str, object] = {
             # ``model`` serializes the full weightless ref: a plain string is
             # byte-identical to before, a base+adapter widens to a dict (see
             # ``to_config``). ``api_base`` (served-endpoint URL) round-trips too, so
@@ -614,6 +627,9 @@ class LLMMatcher(Matcher[SchemaT]):
             "response_parser": self._parser_name,
             "record_serializer": self._serializer_name,
         }
+        if self.save_weights:
+            config["save_weights"] = True
+        return config
 
     @classmethod
     def from_config(cls, config: dict[str, object]) -> "LLMMatcher[SchemaT]":
@@ -623,7 +639,8 @@ class LLMMatcher(Matcher[SchemaT]):
         ``on_parse_error`` / ``confidence`` / ``response_parser`` /
         ``record_serializer`` fall back to the constructor defaults (``None`` /
         ``None`` / ``"abstain"`` / ``"none"`` / the ``"score"`` parser / the
-        ``"json"`` serializer).
+        ``"json"`` serializer). One without ``save_weights`` keeps its reference
+        exactly as it was saved.
         """
         provider = config.get("provider")
         return cls(
@@ -644,7 +661,76 @@ class LLMMatcher(Matcher[SchemaT]):
             # pre-registry artifact) resolves to the default.
             response_parser=config.get("response_parser"),  # type: ignore[arg-type]
             record_serializer=config.get("record_serializer"),  # type: ignore[arg-type]
+            save_weights=bool(config.get("save_weights", False)),
         )
+
+    def save_state(self, state_dir: Path) -> None:
+        """Copy the local weights into ``state_dir`` when ``save_weights`` is on.
+
+        Training checkpoints (``checkpoint-*``) are left out: they hold optimizer
+        state that only matters for resuming training. The copy is complete before
+        it replaces an older one, and saving a loaded pipeline over itself leaves
+        its weights alone.
+
+        Raises:
+            FileNotFoundError: If the folder ``model`` names does not exist (a
+                deleted temporary folder, or a Hub id instead of a local folder).
+        """
+        if not self.save_weights:
+            return
+        source = self._weights_source()
+        folder = self._weights_folder()
+        target = state_dir / folder
+        if source.resolve() == target.resolve():
+            return
+        with tempfile.TemporaryDirectory(dir=state_dir) as staging:
+            copied = Path(staging) / folder
+            shutil.copytree(source, copied, ignore=shutil.ignore_patterns("checkpoint-*"))
+            # A temp folder is private to its user; the artifact should not be.
+            copied.chmod(state_dir.stat().st_mode)
+            if target.exists():
+                shutil.rmtree(target)
+            copied.rename(target)
+
+    def load_state(self, state_dir: Path) -> None:
+        """Point ``model_ref`` at the weights :meth:`save_state` put in ``state_dir``.
+
+        The saved config does not ask for this when ``save_weights`` is off, so a
+        weights folder left over from an earlier save is ignored.
+
+        Raises:
+            FileNotFoundError: If the artifact should hold weights but does not.
+        """
+        if not self.save_weights:
+            return
+        weights = (state_dir / self._weights_folder()).resolve()
+        if not weights.is_dir():
+            raise FileNotFoundError(
+                f"the saved pipeline is incomplete: its model weights are missing from {weights}. "
+                "Copy the whole saved folder, not only resolver.json."
+            )
+        if self.model_ref.adapter is not None:
+            self.model_ref = replace(self.model_ref, adapter=str(weights))
+        else:
+            self.model_ref = replace(self.model_ref, base=str(weights))
+            self.model = self.model_ref.base
+
+    def _weights_folder(self) -> str:
+        """The sidecar folder name: the adapter alone, or a whole (merged) model."""
+        return "adapter" if self.model_ref.adapter is not None else "model"
+
+    def _weights_source(self) -> Path:
+        """The existing local folder ``save_weights`` refers to, or a clear error."""
+        source = Path(self.model_ref.adapter or self.model_ref.base).expanduser()
+        if not source.is_dir():
+            raise FileNotFoundError(
+                f"save_weights=True needs the model weights in a local folder, but {str(source)!r} "
+                "is not one. Fix: if this pipeline was loaded, copy the whole saved folder, not "
+                "only resolver.json. If it was just trained and the temporary folder is gone, "
+                "train again and save right after fit(). For a Hugging Face name, use "
+                "save_weights=False: the name is enough."
+            )
+        return source
 
     def _completion_kwargs(self) -> dict[str, Any]:
         """Per-call OpenRouter extras: usage accounting + optional provider pin.
@@ -706,6 +792,8 @@ class LLMMatcher(Matcher[SchemaT]):
         if self._backend is None:
             from langres.core.matchers.transformers_backend import TransformersBackend
 
+            if self.save_weights:
+                self._weights_source()  # fail here, not deep inside a Hub lookup
             self._backend = TransformersBackend(self.model_ref)
         return self._backend
 
