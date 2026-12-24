@@ -266,6 +266,27 @@ weights of a model with fewer bits, so it needs less memory.
 - A first search found no study of entity matching that compares the same model with and
   without quantization. That is not proof that none exists.
 
+**First trial (2026-12-24), 400 Abt-Buy pairs with 57 matches.** A hint and not a result: the
+sample is small and the pairs were used before. Saif, cutoff 0.5:
+
+| Model | F1 | Decisions changed against full | Peak GPU memory |
+|---|---|---|---|
+| 2B full | 87.6 | | 4.4 GB |
+| 2B 4-bit | 89.4 | 4 | 2.1 GB |
+| 9B full | 94.9 | | 18.5 GB |
+| 9B 8-bit | 94.8 | 2 | 11.7 GB |
+| 9B 4-bit | 94.9 | 0 | 8.6 GB |
+| 9B 4-bit, lean | 94.9 | 0 | 4.5 GB (6.0 GB while loading) |
+| 27B 4-bit | 88.4 | not measured | 19.6 GB |
+
+- 9B minus 2B, both full: +7.2 F1, 95% interval 2.5 to 13.0.
+- "Lean" keeps the input word table in main memory and only the answer rows of the output table.
+  With it the 9B runs on an RTX 3070 with 8 GB, at 95 ms per pair (2B full: 24 ms). It saved
+  nothing for the 2B, where both tables are one; the reason is not understood.
+- 27B found every match but accepted 15 wrong pairs. Its best cutoff on these pairs was 0.84.
+
+Code, runs and answers: `examples/research/size_quantization/`.
+
 **Questions**
 
 1. **What do we lose?** The same model in full precision, 8 bits and 4 bits: F1 with its own
