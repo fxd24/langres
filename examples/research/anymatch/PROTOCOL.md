@@ -168,3 +168,9 @@ takes part in this work, other than the matcher itself.
   the rule of the plan, section 4, unchanged. Two details that the plan left open: both rules
   use the test pairs of the paper (`paper_test`), and `s` uses the variance with n - 1, as in
   `tolerance_check.py`. langres has no checkpoints, so one run keeps the GPU until it is done.
+- 2026-12-24, 01:57, `full`, seed 1, trained for eight of nine targets, no test score read: `full`, seed 3,
+  moves ahead of `no_overlap` and the ablations, because the comparison with langres needs three
+  research seeds. Only the order changes: the same 56 runs, settings and code. The old list is
+  `runs.txt`, the new one `runs_seed3_first.txt`. The queue is stopped between two runs, after
+  WDC, seed 1. `chain.sh` then runs the research seeds, langres on ABT and AMGO, and only if
+  that first check passes langres on the other seven targets, and after that the rest.
