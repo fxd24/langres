@@ -3,111 +3,177 @@
   "ABT": {
    "pairs": 1206,
    "research": {
-    "1": 79.48717948717949
+    "1": 79.48717948717949,
+    "2": 86.99763593380615,
+    "3": 79.48051948051948
    },
-   "library": {},
-   "between research seeds": [],
-   "differ": null,
-   "allowed": null,
-   "passes": null
+   "library": {
+    "1": 79.38931297709924
+   },
+   "between research seeds": [
+    51,
+    37,
+    62
+   ],
+   "differ": 21,
+   "allowed": 127,
+   "passes": true
   },
   "AMGO": {
    "pairs": 1234,
    "research": {
-    "1": 65.39792387543253
+    "1": 65.39792387543253,
+    "2": 63.63636363636363,
+    "3": 56.741573033707866
    },
-   "library": {},
-   "between research seeds": [],
-   "differ": null,
-   "allowed": null,
-   "passes": null
+   "library": {
+    "1": 62.717770034843205
+   },
+   "between research seeds": [
+    152,
+    188,
+    186
+   ],
+   "differ": 72,
+   "allowed": 379,
+   "passes": true
   },
   "BEER": {
    "pairs": 91,
    "research": {
-    "1": 90.3225806451613
+    "1": 90.3225806451613,
+    "2": 93.33333333333333,
+    "3": 87.5
    },
-   "library": {},
-   "between research seeds": [],
-   "differ": null,
-   "allowed": null,
-   "passes": null
+   "library": {
+    "1": 86.66666666666667
+   },
+   "between research seeds": [
+    1,
+    1,
+    2
+   ],
+   "differ": 1,
+   "allowed": 7,
+   "passes": true
   },
   "DBAC": {
    "pairs": 1250,
    "research": {
-    "1": 90.87591240875912
+    "1": 90.87591240875912,
+    "2": 94.1398865784499,
+    "3": 91.5129151291513
    },
-   "library": {},
-   "between research seeds": [],
-   "differ": null,
-   "allowed": null,
-   "passes": null
+   "library": {
+    "1": 92.39332096474953
+   },
+   "between research seeds": [
+    29,
+    24,
+    19
+   ],
+   "differ": 21,
+   "allowed": 61,
+   "passes": true
   },
   "DBGO": {
    "pairs": 1250,
    "research": {
-    "1": 88.6178861788618
+    "1": 88.6178861788618,
+    "2": 87.76371308016877,
+    "3": 89.54635108481263
    },
    "library": {},
-   "between research seeds": [],
+   "between research seeds": [
+    30,
+    29,
+    35
+   ],
    "differ": null,
-   "allowed": null,
+   "allowed": 73,
    "passes": null
   },
   "FOZA": {
    "pairs": 189,
    "research": {
-    "1": 89.79591836734694
+    "1": 89.79591836734694,
+    "2": 89.79591836734694,
+    "3": 91.66666666666667
    },
    "library": {},
-   "between research seeds": [],
+   "between research seeds": [
+    2,
+    5,
+    5
+   ],
    "differ": null,
-   "allowed": null,
+   "allowed": 13,
    "passes": null
   },
   "ITAM": {
    "pairs": 109,
    "research": {
-    "1": 83.07692307692308
+    "1": 83.07692307692308,
+    "2": 76.92307692307692,
+    "3": 90.0
    },
    "library": {},
-   "between research seeds": [],
+   "between research seeds": [
+    12,
+    5,
+    13
+   ],
    "differ": null,
-   "allowed": null,
+   "allowed": 29,
    "passes": null
   },
   "WAAM": {
    "pairs": 1193,
    "research": {
-    "1": 69.37901498929337
+    "1": 69.37901498929337,
+    "2": 60.03430531732418,
+    "3": 66.40776699029126
    },
    "library": {},
-   "between research seeds": [],
+   "between research seeds": [
+    166,
+    116,
+    126
+   ],
    "differ": null,
-   "allowed": null,
+   "allowed": 335,
    "passes": null
   },
   "WDC": {
    "pairs": 1239,
    "research": {
-    "1": 57.142857142857146
+    "1": 57.142857142857146,
+    "2": 59.88258317025441,
+    "3": 56.344086021505376
    },
    "library": {},
-   "between research seeds": [],
+   "between research seeds": [
+    151,
+    111,
+    126
+   ],
    "differ": null,
-   "allowed": null,
+   "allowed": 305,
    "passes": null
   }
  },
  "rule A": {
-  "s": null,
-  "limit": null,
-  "seeds": null,
+  "s": 1.2285349971871955,
+  "limit": 2.0061892495067974,
+  "seeds": [
+   1,
+   2,
+   3
+  ],
   "difference": null,
   "passes": null
  },
  "rule B": null,
- "first check": null,
+ "first check": true,
  "accepted": null
 }

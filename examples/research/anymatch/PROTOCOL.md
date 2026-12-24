@@ -177,3 +177,8 @@ takes part in this work, other than the matcher itself.
 - 2026-12-24, 10:29: the test scores of `full`, seed 1, were read for the first time, all nine
   together (`results/TABLES.md`). One seed out of three. Seed 2 and a part of seed 3 had finished
   and were not read. No setting, limit or code changes after this.
+- 2026-12-24, 17:56: research seeds 2 and 3 were read after the first check, which passed (ABT and
+  AMGO, rule B). The spread of the three seeds makes the limit for one seed larger than 2.0
+  points, so by the rule langres also runs seeds 2 and 3 (`seeds23.sh`, directly after seed 1).
+  `no_overlap` and the ablations are on hold until it is decided which of them are worth
+  running. From `full__DBGO__s1` of langres on, every run keeps its weights.
