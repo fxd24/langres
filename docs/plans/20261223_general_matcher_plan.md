@@ -381,6 +381,23 @@ been tried.
 
 Question 3 comes after the AnyMatch proof, because it uses the same recipe.
 
+**Result of questions 1 and 2 (2026-12-24, `loops.py`): not a success by our criterion.** It asked
+for a rise from one to four loops in both rule scores, and only one rose.
+
+| Ouro-1.4B, untrained for matching | 1 loop | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| Reacts to "may differ" against "matters" (AUC) | 0.995 | 0.961 | 0.976 | 0.950 | 0.931 | 0.928 |
+| Same, against an equally strict rule about another detail | 0.562 | 0.671 | 0.640 | 0.672 | 0.661 | 0.644 |
+| Matching, mean AUC of eight datasets | 0.630 | 0.881 | 0.942 | 0.936 | 0.927 | 0.923 |
+
+- After one loop the model mostly reacts to strict wording. From the second loop on it looks more at
+  which detail the rule names: +0.110 [0.091, 0.131] from one to four loops. That is still weak.
+- Matching itself gets much better up to the third loop and then slightly worse. The model was
+  trained to answer after several loops, so a poor first loop is no proof that looping beats depth.
+- Hard pairs did not gain more than easy ones: +0.29 against +0.31 from one to four loops.
+- Qwen3.5-2B-Base, an ordinary model with more weights, reaches 0.945 on matching but does not
+  follow the rules with this prompt (0.531 and 0.428). One prompt, not tuned, for both.
+
 ### Which layers decide, and can an ordinary model loop over them?
 
 David's idea of 2026-12-24. Two steps, both without training
