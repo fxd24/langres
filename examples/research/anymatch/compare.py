@@ -66,7 +66,8 @@ def compare(research: Runs, library: Runs) -> dict[str, Any]:
     passes_a = None
     if all(len(row["research"]) == len(SEEDS) for row in targets.values()):
         s = sqrt(sum(variance(row["research"].values()) for row in targets.values())) / len(TARGETS)
-        seeds, limit = (1,), 2 * sqrt(2) * s
+        seeds: tuple[int, ...] = (1,)
+        limit = 2 * sqrt(2) * s
         if limit > MEAN_LIMIT:  # one seed proves too little
             seeds, limit = SEEDS, 2 * sqrt(2 / 3) * s
         rule_a |= {"s": s, "limit": limit, "seeds": list(seeds)}
