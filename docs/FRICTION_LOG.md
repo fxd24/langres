@@ -40,6 +40,10 @@ expensive to find.
    worktree, set the variables explicitly instead:
    `KMP_DUPLICATE_LIB_OK=TRUE OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false uv run python …`
 
+**Since 2026-12-24 langres does this itself:** `langres.core.indexes.vector_index` sets
+`OMP_NUM_THREADS=1` on macOS before it loads FAISS, unless the variable is already set. Code that
+imports `faiss` directly, without langres, still has to set it.
+
 ---
 
 ## MPS memory is not reclaimed between models, so a long sweep OOMs (2026-07-28)
