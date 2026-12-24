@@ -8,6 +8,7 @@ measure speed and memory; such a run is not a result.
 
 Their batch of 64 needs more than 8 GB. Gradient checkpointing computes intermediate values twice
 instead of keeping them, with the same dropout masks, so it changes the time and not the method.
+The cache for text generation is switched off for the same reason; a classifier never reads it.
 
 Two runs with one seed will not give the same weights: their script creates the new classification
 layer before it sets the seed.
@@ -43,6 +44,7 @@ def main() -> None:
             kwargs["epochs"] = epochs
         kwargs["save_result_prefix"] = str(target_dir / "log")
         args[1].gradient_checkpointing_enable()
+        args[1].config.use_cache = False
         start = time.time()
         best = train(*args, **kwargs)
         print("SECONDS", round(time.time() - start), flush=True)
