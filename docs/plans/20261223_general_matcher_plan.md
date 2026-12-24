@@ -67,6 +67,11 @@ products, too few for people.
   one extra question per detail (three to six). It lost on DBLP-Scholar with Saif (-5.9), the
   dataset whose labels do not fit our rule for publications. The check half had been scored once
   before, for the test above. The learned version needs labelled pairs.
+- **The 9B hardly needs the split questions** (2026-12-24, planned before any of its split answers
+  existed). Saif 9B in 4 bits, same data, same criterion: one plain question 90.4, the rule in the
+  question 90.1, split questions 90.8, with learned weights 91.3. Split minus plain is +0.5
+  [-0.6, 1.5], so it is **not** an improvement by our criterion. It helped on Abt-Buy (89.0 to 94.4)
+  and Amazon-Google (64.6 to 70.2) and cost F1 on DBLP-Scholar (89.1 to 85.3).
 - Two small models and one analyst. The reasons have not been checked by a second reader.
 
 **What follows for langres:** the rule for "the same" should be something that a user

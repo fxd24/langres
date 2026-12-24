@@ -1,0 +1,9 @@
+model,dataset,plain,rule,split,fitted,split_minus_plain,low,high
+saif,abt_buy,89.0,93.2,94.4,94.4,5.4,1.5,9.4
+saif,walmart_amazon,89.0,87.9,86.0,90.2,-3.0,-8.0,1.7
+saif,wdc_computers,94.7,94.7,93.3,94.7,-1.4,-3.5,0.0
+saif,amazon_google,64.6,62.4,70.2,68.0,5.6,2.3,8.9
+saif,dblp_acm,96.5,97.8,97.8,97.6,1.3,0.2,2.5
+saif,dblp_scholar,89.1,85.4,85.3,89.7,-3.8,-7.2,-0.8
+saif,fodors_zagat,100.0,100.0,100.0,97.3,0.0,0.0,0.0
+saif,febrl_person,100.0,99.4,99.5,98.9,-0.5,-1.6,0.0
