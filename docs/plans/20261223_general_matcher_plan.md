@@ -244,6 +244,51 @@ the ones written by hand, on new pairs.
 - **Can a rule be written into weights?** Try it on a tiny matcher first, such as one over
   the comparison scores of the fields, where every weight can be read.
 
+### Teach a model to follow a written rule
+
+David's idea of 2026-12-24, in two parts: collect the rules that real matching tasks use, then
+improve a model until it follows a rule that a user writes in plain text.
+
+**Part 1: a catalogue of rules.** Go through many equivalence tasks (products, software, papers,
+people, places, companies, medicines, chemistry) and write down what "the same" means in each. The
+first draft has these kinds of rules. It is a proposal, to be corrected by what we find:
+
+| Kind | Example |
+|---|---|
+| Must agree | Another capacity is another product |
+| May differ | Another colour is still the same product |
+| Only under a condition | Pack size counts for batteries, not for books |
+| Tolerance | Up to 50 metres apart, or one year apart |
+| Missing value | No version given: do not count it as different |
+| Level | Same work, same edition, or same printed copy |
+| Part and whole | A shop and the shopping centre it is in; one item and a pack of six |
+| Change over time | A person moves, a company is renamed |
+| Priority | An equal identity number outweighs a different name |
+
+Useful questions: which kinds appear in many tasks, which belong to one task, and which can be read
+from the labels? The catalogue would also give the dataset of step 3 its rules, and users their
+ready-made definitions.
+
+**Part 2: play with the rule and measure.** Our test so far covers the first two kinds, with one
+detail at a time.
+
+1. **Where models fail today.** Extend the swapped-rule test to every kind in the catalogue, to two
+   rules at once, to exceptions, and to the same rule in other words. Add a rule about a detail that
+   does not matter, to see whether the model only reacts to strict wording.
+2. **What helps without training.** The wording, examples next to the rule, one question per detail,
+   more loops or repeated layers.
+3. **Training.** Show the same pair under several rules with different right answers, so that
+   guessing from similarity no longer works. Labels follow from how the pair was made, not from
+   another model's answers.
+4. **The real test** is a rule the model has never seen: first a new detail, then a new kind of rule,
+   then a new domain. Good results on trained rules only would show memory, not understanding.
+
+**Starting point.** Rules followed on our swapped pairs: Saif 2B 81%, Saif 9B in 4 bits 94%, with
+capacity the weakest detail (46% and 75%). A first goal: bring the 2B to the level of the 9B, without
+losing F1 on the eight real datasets. **What it has to beat:** asking about each detail and applying
+the rule outside the model, which already works but costs three to six extra questions and cannot
+express every kind of rule in the table.
+
 ### Three neighbouring directions
 
 - **Levels instead of yes or no.** Say how two records relate ("same product, other colour")
@@ -261,11 +306,13 @@ the ones written by hand, on new pairs.
 
 ### Suggested order
 
-1. Swapped-rule test on the models we have.
-2. Levels in the dataset design (step 3).
-3. Inferred against handwritten rules.
-4. One adapter per rule, then compare their weights.
-5. Weight writing on a tiny matcher.
+1. Swapped-rule test on the models we have (done for two kinds of rules).
+2. The catalogue of rules, then the swapped-rule test for every kind in it.
+3. Levels in the dataset design (step 3).
+4. Inferred against handwritten rules.
+5. Train a small model to follow written rules, tested on rules it has never seen.
+6. One adapter per rule, then compare their weights.
+7. Weight writing on a tiny matcher.
 
 ## Research direction: model size and quantization
 
