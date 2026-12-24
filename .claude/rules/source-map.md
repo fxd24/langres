@@ -98,7 +98,7 @@ langres/
 │   ├── training/       # fitting/calibrating a matcher (what PRODUCES a tuned model, NOT ER modelling — so it sits beside core, like report/). Imports core one-way; core → training is non-zero by design (resolver.fit + the _exports/_training surface), see tests/test_import_tangle.py
 │   │   ├── finetune.py         # QLoRA/LoRA training (run_finetune, QLoRA, LabeledCandidate); peft/trl/bitsandbytes/torch stay lazy inside QLoRATrainer.train ([finetune])
 │   │   ├── calibration.py      # derive_threshold + the Platt/isotonic Calibrator (sklearn at module scope, [trained])
-│   │   ├── anymatch.py         # anymatch_pairs: the AnyMatch training set from named, labelled datasets. Same names + seed = same pairs: the draws are part of a published comparison, so do not change named_rng or the order of steps
+│   │   ├── anymatch.py         # AnyMatch (the Method for fit) + anymatch_pairs: its training set from named, labelled datasets. Same names + seed = same pairs on ONE machine with fixed package versions (elsewhere a few hard matches differ): the draws are part of a published comparison, so do not change named_rng or the order of steps
 │   │   ├── fit_report.py       # the FitReport fit digest (held on ERModel.fit_report_)
 │   │   ├── methods_prompt.py   # Bootstrap / MIPRO / GEPA — the prompt-optimize Method objects (dspy lazy)
 │   │   └── methods_calibrate.py # Platt / Isotonic — the score-calibrate Method objects

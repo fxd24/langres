@@ -27,6 +27,7 @@ from langres.core.models import ERCandidate, PairwiseJudgement
 from langres.core.registry import register
 
 if TYPE_CHECKING:
+    from langres.tracking.trackers import TrackerSpec
     from langres.training.finetune import LabeledCandidate
 
 logger = logging.getLogger(__name__)
@@ -155,6 +156,7 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
         *,
         valid: Sequence[LabeledCandidate] | None = None,
         seed: int = 0,
+        tracker: TrackerSpec = None,
     ) -> None:
         """Train on labelled pairs and keep the epoch with the best F1 on ``valid``.
 
@@ -168,6 +170,9 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
                 chosen, balanced or copied, call :func:`set_aside` before that and pass ``valid``.
             seed: Fixes the new layer, the order of the batches, dropout and what is set aside.
                 Sets torch's global seed.
+            tracker: Shows the loss and that F1 after every epoch in an experiment tracker,
+                for example ``"trackio"`` (see
+                :func:`~langres.tracking.trackers.resolve_tracker`).
 
         Raises:
             ValueError: If the lengths differ, or if the pairs or ``valid`` do not contain both
@@ -189,6 +194,10 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
             "Nothing to decide early stopping with (add labels or pass valid=)",
         )
 
+        from langres.tracking.runs import RunContext, capture_run
+        from langres.tracking.trackers import resolve_tracker
+
+        backend = resolve_tracker(tracker)
         torch, transformers = _import_backend()
         device = _device(torch)
         torch.manual_seed(seed)
@@ -209,25 +218,37 @@ class SequenceClassifierMatcher(Matcher[SchemaT]):
         valid_labels = [bool(y) for _, y in valid]
 
         best_f1, best_epoch, best_weights = -1.0, -1, None
-        for epoch in range(EPOCHS):
-            model.train()
-            loss = 0.0
-            for batch in _batches([len(i) for i in ids], random.Random(f"{seed}-{epoch}")):
-                loss += _train_step(
-                    model, optimizer, [ids[i] for i in batch], [targets[i] for i in batch], pad
+        context = RunContext(
+            experiment="train-matcher",
+            dataset_name=f"{len(train)} labelled pairs",
+            method=self.type_name,
+            seeds={"fit": seed},
+            tags={"base": self.base},
+        )
+        with capture_run(context, tracker=backend) as run:
+            for epoch in range(EPOCHS):
+                model.train()
+                loss = 0.0
+                for batch in _batches([len(i) for i in ids], random.Random(f"{seed}-{epoch}")):
+                    loss += _train_step(
+                        model, optimizer, [ids[i] for i in batch], [targets[i] for i in batch], pad
+                    )
+                loss /= len(ids)
+                f1 = _f1(_predict(model, valid_ids, pad), valid_labels)
+                logger.info(
+                    "epoch %d: loss %.4f, F1 for early stopping (not quality) %.2f",
+                    epoch,
+                    loss,
+                    f1,
                 )
-            f1 = _f1(_predict(model, valid_ids, pad), valid_labels)
-            logger.info(
-                "epoch %d: loss %.4f, F1 for early stopping (not quality) %.2f",
-                epoch,
-                loss / len(ids),
-                f1,
-            )
-            if f1 > best_f1:
-                best_f1, best_epoch = f1, epoch
-                best_weights = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-            if epoch - best_epoch >= PATIENCE:
-                break
+                run.log_metrics({"loss": loss, "early_stopping_f1": f1}, step=epoch)
+                if f1 > best_f1:
+                    best_f1, best_epoch = f1, epoch
+                    best_weights = {
+                        k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+                    }
+                if epoch - best_epoch >= PATIENCE:
+                    break
         if best_f1 == 0:
             logger.warning(
                 "%s found none of the matches in valid; it needs more labelled pairs.",

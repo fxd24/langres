@@ -12,11 +12,13 @@ import pytest
 from pydantic import BaseModel, create_model
 
 import langres.training.anymatch as module
+from langres.core.matchers import sequence_classifier
 from langres.core.matchers.sequence_classifier import record_text
+from langres.core.resolver import Resolver
 from langres.curation.harvest import Correction, align_pairs
 from langres.data import _benchmark_utils as _bu
 from langres.data.mining import pairs_from_labels
-from langres.training.anymatch import anymatch_pairs
+from langres.training.anymatch import AnyMatch, anymatch_pairs
 from langres.training.finetune import LabeledCandidate
 
 
@@ -202,3 +204,102 @@ def test_same_texts_as_the_separate_research_implementation() -> None:
         "651663c561dec0fc6f768d8844c17c89630d18b86e8036e0a6bd02b76805e03a"
     )
     assert text_hash(values) == "19e5d4a9f1f3288aab9d71ecc45495f1dfd4d91e649bc73114bb02ffa63619c4"
+
+
+# --- the method: fit(method=AnyMatch()) ------------------------------------------------------
+
+COLOURS = "red blue green black white pink grey brown".split()
+
+
+class Shoe(BaseModel):
+    id: str
+    colour: str | None = None
+    price: float | None = None
+
+
+def shoes() -> tuple[list[dict[str, Any]], list[Correction]]:
+    """Forty pairs of raw records without a common record; every second pair is a match."""
+    records: list[dict[str, Any]] = []
+    labels = []
+    for i in range(40):
+        other = COLOURS[(i if i % 2 == 0 else i + 3) % 8]
+        records.append({"id": f"a{i}", "colour": COLOURS[i % 8], "price": 5, "note": "secret"})
+        records.append({"id": f"b{i}", "colour": other, "price": 5.0, "note": "secret"})
+        labels.append(Correction(left_id=f"a{i}", right_id=f"b{i}", label=i % 2 == 0))
+    return records, labels
+
+
+@pytest.fixture
+def cpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sequence_classifier, "_device", lambda torch: "cpu")
+    monkeypatch.setattr(sequence_classifier, "EPOCHS", 2)
+
+
+def test_fit_trains_on_the_labels_and_the_pipeline_can_be_saved(
+    tiny_gpt2: str, cpu: None, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No candidate search runs, and training and use read the same text."""
+    records, labels = shoes()
+    model = Resolver.from_schema(Shoe, threshold=0.5)
+    trained: list[tuple[str, ...]] = []
+    build = module.anymatch_pairs
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        train, valid = build(*args, **kwargs)
+        reader = sequence_classifier.SequenceClassifierMatcher[Any]()
+        pairs = [c for c, _ in [*train, *valid] if type(c.left) is Shoe]
+        trained.extend((c.left.id, c.right.id, reader.pair_text(c)) for c in pairs)
+        return train, valid
+
+    monkeypatch.setattr(module, "anymatch_pairs", spy)
+    monkeypatch.setattr(model.blocker, "stream", lambda *_: pytest.fail("searched"))
+    assert model.fit(records, pairs=labels, split=0.2, method=AnyMatch(base=tiny_gpt2)) is model
+    monkeypatch.undo()
+    monkeypatch.setattr(sequence_classifier, "_device", lambda torch: "cpu")
+
+    report = model.fit_report_
+    assert report is not None and report.trained and report.coverage is None
+    assert (report.n_train, report.n_valid) == (32, 8)
+    assert report.metrics is not None
+    assert report.trainable is not None and "AnyMatch" in report.trainable
+
+    used = {
+        frozenset({c.left.id, c.right.id}): model.module.pair_text(c)  # type: ignore[attr-defined]
+        for c in model.candidates(records)
+    }
+    same_order = [(a, b, text) for a, b, text in trained if a.startswith("data:a")]
+    assert len(same_order) == 32
+    for a, b, text in same_order:
+        assert used[frozenset({a.removeprefix("data:"), b.removeprefix("data:")})] == text
+    assert not any("secret" in text for *_, text in trained)
+
+    model.save(tmp_path)
+    loaded = Resolver.load(tmp_path)
+    assert [j.score for j in loaded.predict(records)] == pytest.approx(
+        [j.score for j in model.predict(records)], abs=1e-6
+    )
+
+
+def test_fit_matcher_learns_from_several_datasets(tiny_gpt2: str, cpu: None) -> None:
+    records, labels = shoes()
+    hats = [{"id": r["id"], "shade": r["colour"]} for r in records]
+    matcher = AnyMatch(base=tiny_gpt2).fit_matcher(
+        {"shoes": (records, labels), "hats": (hats, labels)}
+    )
+    pairs = Resolver.from_schema(Shoe, matcher=matcher, threshold=0.5)
+    assert all(j.score is not None for j in pairs.predict(records[:4]))
+
+
+def test_the_settings_reach_the_matcher(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: dict[str, Any] = {}
+
+    def fit(self: Any, candidates: Any, labels: Any, **kwargs: Any) -> None:
+        calls.update(kwargs, base=self.base, n=len(labels))
+
+    monkeypatch.setattr(sequence_classifier.SequenceClassifierMatcher, "fit", fit)
+    AnyMatch(base="b", tracker="trackio").fit_matcher(
+        {"p": dataset(20, 40)}, valid={"p": dataset(3, 3, "v")}, seed=7
+    )
+    assert (calls["base"], calls["tracker"], calls["seed"]) == ("b", "trackio", 7)
+    assert len(calls["valid"]) == 6
+    assert AnyMatch().describe() == "AnyMatch: train openai-community/gpt2 on labelled pairs"
