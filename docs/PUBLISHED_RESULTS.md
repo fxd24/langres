@@ -41,6 +41,20 @@ dataset therefore says little.** The paper does not say how many seeds its numbe
 langres passed its first check against our own research run: 79.39 against 79.49 on ABT and 62.72
 against 65.40 on AMGO, both within the limits fixed before the run. Seven datasets are still open.
 
+### Claim by claim
+
+One mean score is not the whole paper. These are its main claims and where we stand on each:
+
+| Claim in the paper | How we test it | Verdict so far |
+|---|---|---|
+| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Open: our version reaches 79.10, the authors' code is running |
+| 2. Second-best F1 of 14 methods, within 4.4% of MatchGPT with GPT-4 | Follows from claim 1; we take the other methods' scores from the paper | Open |
+| 3. Every design choice helps: changing one costs up to 3.19 points | Leave out one part at a time | Not tested |
+| 4. 3,899 times cheaper than GPT-4 per 1,000 tokens | Repeat the calculation, and measure speed on our own GPU | Not tested |
+
+Our gap in claim 1 (2.9 points) is about as large as the biggest effect in claim 3. Until we can
+explain the gap, our own tests of claim 3 say little about the paper.
+
 ### Our test data was not the same as theirs
 
 The paper's simplest baseline, a text comparison without any training, shows whether two test sets
@@ -79,3 +93,25 @@ measured yet.
 Their weights cannot be reproduced exactly: the script creates the new classification layer before it
 sets the random seed. Their repository has no licence, so no line of it is in langres. We run it
 from a separate copy, with `examples/research/anymatch/authors/`.
+
+## How we finish a reproduction
+
+Taken from the [ICML 2026 Open Reproductions](https://huggingface.co/ICML-2026-agent-repro/challenge),
+where 1,221 people checked 2,226 papers with coding agents, and from
+[what the organisers learned](https://github.com/huggingface/blog/blob/main/icml-2026-open-reproductions.md).
+
+1. **List the claims first**, each with the test that could prove it wrong.
+2. **One verdict per claim:** *verified*, *falsified*, *toy* (only tested at a smaller scale) or
+   *inconclusive*. "Reproduced" for a whole paper hides too much.
+3. **Suspect ourselves first.** Some of their "falsified" claims were mistakes in the reproduction,
+   such as a time per batch compared with a time per item. Before we call a claim falsified, we run
+   the authors' code and compare data, columns, units and cutoffs.
+4. **Do not stop too early.** Several false "verified" verdicts came from runs that were too short to
+   show the problem. For us that means several seeds and all datasets.
+5. **Have the verdicts checked by someone who does not trust them:** a reviewer who gets the claims
+   and the raw files, not our conclusion.
+6. **Ask the authors before publishing** that something does not hold.
+7. **Keep everything together:** code, commit, settings, logs, every answer, trained weights, and the
+   time and hardware used. Someone else must be able to start from it.
+8. **Start the write-up with the result**, then one section per claim, then the files. Failed attempts
+   stay in.
