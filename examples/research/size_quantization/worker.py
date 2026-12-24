@@ -6,6 +6,7 @@ word table in main memory and only the answer rows of the output table, for smal
 answers that differ between the passes are noise and not an effect of quantization.
 """
 
+import gc
 import json
 import sys
 import time
@@ -46,6 +47,7 @@ def slim(model, path, ids):
             return torch.nn.functional.linear(hidden.to(rows.dtype), rows)
 
     model.model.embed_tokens, model.lm_head = Words(), Answers()
+    gc.collect()  # the old tables can sit in reference cycles
     torch.cuda.empty_cache()
 
 
@@ -126,7 +128,9 @@ def main():
     _, keys, labels, shown, ids = engine._item(q)
     index, yes = torch.tensor(ids, device="cuda"), keys.index("true")
     if lean:
+        result["load_peak_gb"] = round(torch.cuda.max_memory_reserved() / 1e9, 2)
         slim(engine.model, path, ids)
+        torch.cuda.reset_peak_memory_stats()
         index = torch.arange(len(ids), device="cuda")
         result["weights_gb"] = round(torch.cuda.memory_allocated() / 1e9, 2)
     prompts = [(r["id"], engine._prompt_ids(r["state"], q, labels, shown)) for r in rows]
