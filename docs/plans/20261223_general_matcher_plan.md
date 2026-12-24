@@ -269,6 +269,12 @@ Useful questions: which kinds appear in many tasks, which belong to one task, an
 from the labels? The catalogue would also give the dataset of step 3 its rules, and users their
 ready-made definitions.
 
+**Done on 2026-12-24:** [the catalogue](../research/20261224_equivalence_rules.md), 170 rules from 16
+fields, most of them from official definitions. It adds five kinds to the draft above. Two results
+change our plan. The **level** ("same work" or "same edition") should be tested first, because the
+same pair then gets opposite answers. And DBLP-ACM and DBLP-Scholar follow opposite rules for the
+conference and the journal version of a paper, so one rule for "publications" cannot fit both.
+
 **Part 2: play with the rule and measure.** Our test so far covers the first two kinds, with one
 detail at a time.
 
