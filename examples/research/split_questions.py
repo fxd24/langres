@@ -18,13 +18,18 @@ Written and committed before any answer existed.
   resamples, seed 0). It is an improvement if the interval is above 0. ``split`` minus
   ``rule``, ``fitted`` and the single datasets are extra information.
 
+**Second run, planned on 2026-12-24 after the results for the two 2B models and before any split
+or rule answer of the 9B existed:** the same test with Saif 9B in 4 bits, same questions, same
+rule, same success criterion (``split`` minus ``plain`` above 0).
+
 The details were chosen by data type after reading the analyst half. Like the earlier rule,
 ``split`` counts conference and journal versions as different, which may not fit
 DBLP-Scholar's labels. It is kept, so that both tests use the same rule.
 
 Usage: ``build PAIRS DIR`` and ``score RULE_ANSWERS ANSWERS`` here, where ``PAIRS`` holds the
 label-free files of ``failure_map.py prepare``; ``run glide|saif DIR ANSWERS`` on the GPU
-machine, next to ``failure_map_gpu.py``.
+machine, next to ``failure_map_gpu.py``. ``score RULE_ANSWERS ANSWERS PLAIN_ANSWERS NAME`` scores
+another Saif size, run with ``size_quantization/full_test.py``.
 """
 
 from __future__ import annotations
@@ -107,7 +112,9 @@ def run() -> None:
     gpu.main()
 
 
-def score(rule_answers: Path, answers: Path) -> None:
+def score(
+    rule_answers: Path, answers: Path, plain_answers: Path | None = None, name: str = ""
+) -> None:
     import numpy as np
     from failure_map import NOUNS
     from sklearn.linear_model import LogisticRegression
@@ -122,7 +129,7 @@ def score(rule_answers: Path, answers: Path) -> None:
     weights = json.loads((MAP / "sampling.json").read_text())
     ways = ("plain", "rule", "split", "fitted")
     table, summary = [], []
-    for model in MODELS:
+    for model in MODELS if plain_answers is None else ("saif",):
         draws_of = []
         for dataset, noun in NOUNS.items():
             half = {
@@ -141,7 +148,10 @@ def score(rule_answers: Path, answers: Path) -> None:
                 return np.array([p[i] for i in ids])
 
             differs = {d: read(answers / f"{model}__{dataset}__{d}.json") for d in DETAILS[noun]}
-            plain = np.array([float(r[f"{model}-2b"]) for r in rows])
+            if plain_answers is None:
+                plain = np.array([float(r[f"{model}-2b"]) for r in rows])
+            else:
+                plain = read(plain_answers / f"{model}__{dataset}.json")
             split = plain.copy()
             for d, p in differs.items():
                 if (noun, d) not in MAY_DIFFER:
@@ -196,9 +206,10 @@ def score(rule_answers: Path, answers: Path) -> None:
                     "high": round(float(high), 1),
                 }
             )
-    OUT.mkdir(parents=True, exist_ok=True)
-    for name, data in (("datasets.csv", table), ("summary.csv", summary)):
-        with (OUT / name).open("w", newline="") as fh:
+    out = OUT.with_name(OUT.name + name)
+    out.mkdir(parents=True, exist_ok=True)
+    for file, data in (("datasets.csv", table), ("summary.csv", summary)):
+        with (out / file).open("w", newline="") as fh:
             writer = csv.DictWriter(fh, list(data[0]))
             writer.writeheader()
             writer.writerows(data)
@@ -210,4 +221,4 @@ if __name__ == "__main__":
     elif sys.argv[1] == "build":
         build(Path(sys.argv[2]), Path(sys.argv[3]))
     else:
-        score(Path(sys.argv[2]), Path(sys.argv[3]))
+        score(*map(Path, sys.argv[2:5]), *sys.argv[5:])

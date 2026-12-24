@@ -20,7 +20,7 @@ is the choice a user has. Models: Saif 2B full (answers of the failure map), 2B 
   question 1 is also reported without Abt-Buy. The 9B is not compared with its own full version
   here. One model family.
 
-``python full_test.py run SIZE PRECISION IN_DIR OUT_DIR [swap]`` on the GPU machine;
+``python full_test.py run SIZE PRECISION IN_DIR OUT_DIR [swap|split|rule]`` on the GPU machine;
 ``python examples/research/size_quantization/full_test.py score ANSWERS_DIR`` here, with one
 folder per model: ``2b_full``, ``2b_4bit``, ``9b_4bit-lean``, and ``swap_`` before each name.
 """
@@ -46,10 +46,23 @@ def run() -> None:
     from huggingface_hub import snapshot_download
 
     size, precision, source, target = sys.argv[2:6]
-    if sys.argv[6:] == ["swap"]:
+    mode = sys.argv[6] if len(sys.argv) > 6 else "plain"
+    if mode == "swap":
         from rule_swap import question
 
         gpu.question = question
+    elif mode == "split":
+        from split_questions import question as split
+
+        gpu.question = split
+    elif mode == "rule":
+        from failure_map_rules import RULES
+
+        plain = gpu.question
+        gpu.question = lambda noun: {
+            **plain(noun),
+            "criteria": dict(zip(("true", "false"), RULES[noun], strict=True)),
+        }
     repo, revision = f"GyrTech/saif-{size}-r3", worker.REVISIONS[size]
     path = snapshot_download(repo, revision=revision)
     kind, _, lean = precision.partition("-")

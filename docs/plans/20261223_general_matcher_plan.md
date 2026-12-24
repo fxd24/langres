@@ -303,6 +303,22 @@ sample is small and the pairs were used before. Saif, cutoff 0.5:
   nothing for the 2B, where both tables are one; the reason is not understood.
 - 27B found every match but accepted 15 wrong pairs. Its best cutoff on these pairs was 0.84.
 
+**Full test (2026-12-24), eight datasets.** Criteria fixed before the run (`full_test.py`). Mean
+weighted F1 on the check half, each model with its own cutoff per dataset:
+
+| Saif | Mean F1 | Minus 2B full, 95% interval | Swapped rules followed |
+|---|---:|---:|---:|
+| 2B full | 84.0 | | 81.2% |
+| 2B 4-bit | 84.2 | +0.2 [-0.9, 1.2] | 84.7% |
+| **9B 4-bit, lean** | **90.4** | **+6.3 [4.6, 8.1]** | **93.7%** |
+
+- **Bigger is better here**, also without Abt-Buy (+5.9 [4.1, 7.9]). Largest gain:
+  Walmart-Amazon, 65.1 to 89.0. The exception is DBLP-Scholar, 93.0 to 89.1.
+- **4 bits cost nothing measurable at 2B.** It passes our limit of one point only just. At 9B we
+  have no comparison on the eight datasets, only the 400 pairs above.
+- **Rules:** capacity is still the weakest detail (46% at 2B, 75% at 9B).
+- Cost: about five times the computing time of the 2B, and up to 6.7 GB of GPU memory.
+
 Code, runs and answers: `examples/research/size_quantization/`.
 
 **Questions**
