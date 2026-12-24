@@ -1,0 +1,113 @@
+{
+ "targets": {
+  "ABT": {
+   "pairs": 1206,
+   "research": {
+    "1": 79.48717948717949
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "AMGO": {
+   "pairs": 1234,
+   "research": {
+    "1": 65.39792387543253
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "BEER": {
+   "pairs": 91,
+   "research": {
+    "1": 90.3225806451613
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "DBAC": {
+   "pairs": 1250,
+   "research": {
+    "1": 90.87591240875912
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "DBGO": {
+   "pairs": 1250,
+   "research": {
+    "1": 88.6178861788618
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "FOZA": {
+   "pairs": 189,
+   "research": {
+    "1": 89.79591836734694
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "ITAM": {
+   "pairs": 109,
+   "research": {
+    "1": 83.07692307692308
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "WAAM": {
+   "pairs": 1193,
+   "research": {
+    "1": 69.37901498929337
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  },
+  "WDC": {
+   "pairs": 1239,
+   "research": {
+    "1": 57.142857142857146
+   },
+   "library": {},
+   "between research seeds": [],
+   "differ": null,
+   "allowed": null,
+   "passes": null
+  }
+ },
+ "rule A": {
+  "s": null,
+  "limit": null,
+  "seeds": null,
+  "difference": null,
+  "passes": null
+ },
+ "rule B": null,
+ "first check": null,
+ "accepted": null
+}

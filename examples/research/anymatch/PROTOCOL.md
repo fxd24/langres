@@ -174,3 +174,6 @@ takes part in this work, other than the matcher itself.
   `runs.txt`, the new one `runs_seed3_first.txt`. The queue is stopped between two runs, after
   WDC, seed 1. `chain.sh` then runs the research seeds, langres on ABT and AMGO, and only if
   that first check passes langres on the other seven targets, and after that the rest.
+- 2026-12-24, 10:29: the test scores of `full`, seed 1, were read for the first time, all nine
+  together (`results/TABLES.md`). One seed out of three. Seed 2 and a part of seed 3 had finished
+  and were not read. No setting, limit or code changes after this.
