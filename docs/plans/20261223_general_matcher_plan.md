@@ -345,4 +345,27 @@ been tried.
    the same number of weights, and one of the same computing time. Without the second comparison a
    gain could simply come from more computing.
 
-Do this after the AnyMatch proof, because question 3 uses the same recipe.
+Question 3 comes after the AnyMatch proof, because it uses the same recipe.
+
+### Which layers decide, and can an ordinary model loop over them?
+
+David's idea of 2026-12-24. Two steps, both without training
+(`examples/research/looped/repeat_layers.py`, first on Saif 2B):
+
+1. **Trace.** Judge the same pair under opposite rules and copy the internal state of one run into
+   the other, layer by layer. The layer from which the answer follows the copy is where the
+   decision has been made. Do the same in the looped model, for every loop, if it can do the task
+   at all, and compare: do later loops repeat the same work or do new work?
+2. **Repeat.** Run a block of layers of the ordinary model twice and measure whether it matches
+   better.
+
+Others have done this for reasoning tasks, with modest gains:
+[re-applying a range of layers](https://arxiv.org/abs/2602.14759),
+[a training-free loop around existing models](https://arxiv.org/abs/2605.23872), and
+[CircuitProbe](https://arxiv.org/abs/2604.00716), which reports that repeating layers helps models
+under 3B and harms those of 7B and more. We found nothing on matching. For Ouro,
+[a study of two-step lookups](https://arxiv.org/abs/2610.34639) reports that later loops redirect
+the search instead of repeating the first one. We know these papers from search summaries and have
+not read them in full.
+
+If a block helps, the next step is to train an adapter only for the repeated layers.
