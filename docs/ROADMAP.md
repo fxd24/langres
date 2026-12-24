@@ -47,6 +47,13 @@ product is our first and only real consumer — Person (hard, multilingual),
 Program/Project (easy), Geography (external authority), Grant (later). We prove
 the framework on it, while keeping every abstraction entity-agnostic.
 
+**Guiding finding (2026-12-23): which differences matter.** Small decision models judge how
+alike two records look, but miss which differences matter: another licence type makes
+another software product, while a new address does not make another person. What "the
+same" means depends on the data and on the purpose, so it belongs in the input, stated by
+the user. Evidence, and what is still open:
+[general matcher plan](plans/20261223_general_matcher_plan.md).
+
 ---
 
 ## 2. The architectural spine

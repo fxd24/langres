@@ -5,7 +5,7 @@ and kept in the gitignored ``tmp/``. For each of the eight sub-datasets the scri
 
 1. audits the data: missing values, duplicates, label conflicts, records shared between
    train and test, and whether the matching pairs form consistent clusters;
-2. chooses every setting of five methods on the train and valid pairs only;
+2. chooses every setting of six methods on the train and valid pairs only;
 3. scores the test pairs once, after all choices for all sub-datasets are made.
 
 Methods:
@@ -13,8 +13,11 @@ Methods:
 * ``name``: one string similarity of the two names, matched at or above a cutoff.
 * ``address``: the same for the addresses. A pair with a missing address scores -1.
 * ``name+distance``: name similarity minus one point per so many metres of distance.
-  For these three, the similarity, the metres per point and the cutoff are the
-  combination with the best F1 on train and valid together.
+* ``langres``: the two features name and distance (``FeatureSpec(kind="geo")``) through
+  the public ``StringComparator`` and ``WeightedAverageMatcher``, as ``FuzzyString`` uses
+  them. Names are lowercased and stripped of punctuation first, as for the other methods.
+  For these four, the similarity, the cutoff and the metres per point, or the weight and
+  scale of the distance, are the combination with the best F1 on train and valid together.
 * ``logistic``: logistic regression on ``FEATURES``, with scikit-learn's defaults.
 * ``trees``: gradient-boosted trees on ``FEATURES``, with two hyperparameters chosen.
   These two are fitted on train; hyperparameters and cutoff have the best F1 on valid.
@@ -62,12 +65,17 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from profile_accretion_replication import ReplicationError, fetch  # noqa: E402
 
+from langres.core.comparators import StringComparator  # noqa: E402
+from langres.core.comparators.string import Algorithm  # noqa: E402
+from langres.core.feature import FeatureSpec  # noqa: E402
 from langres.core.geo import haversine_metres  # noqa: E402
+from langres.core.matchers import WeightedAverageMatcher  # noqa: E402
 from langres.data.geoer import (  # noqa: E402
     CITIES,
     SOURCES,
     GeoERDataset,
     PlacePair,
+    PlaceRecord,
     load_geoer,
 )
 
@@ -137,6 +145,10 @@ SIMILARITIES: dict[str, Callable[[str, str], float]] = {
     "jaro_winkler": lambda a, b: 100 * JaroWinkler.similarity(a, b),
 }
 METRES_PER_POINT = (2.5, 5.0, 10.0, 20.0, 40.0, 80.0)
+#: Settings of the ``langres`` method. The weight is that of the distance; the name has 1.
+ALGORITHMS: tuple[Algorithm, ...] = ("ratio", "token_sort_ratio", "token_set_ratio")
+DISTANCE_WEIGHTS = (0.25, 0.5, 1.0, 2.0, 4.0)
+SCALES = (25.0, 50.0, 100.0, 200.0, 400.0, 800.0)
 FEATURES = (
     *(f"name_{name}" for name in SIMILARITIES),
     "log_distance",
@@ -147,7 +159,7 @@ FEATURES = (
     "right_address_missing",
     "postcode_missing",
 )
-METHODS = ("name", "address", "name+distance", "logistic", "trees")
+METHODS = ("name", "address", "name+distance", "langres", "logistic", "trees")
 RESAMPLES = 2_000
 
 
@@ -237,6 +249,8 @@ class Pairs(NamedTuple):
     metres: Floats
     features: Floats
     match: Bools
+    #: The two records of each pair with cleaned names, for the ``langres`` method.
+    places: list[tuple[PlaceRecord, PlaceRecord]]
 
 
 def distances(pairs: Sequence[PlacePair]) -> Floats:
@@ -285,7 +299,12 @@ def prepare(pairs: Sequence[PlacePair]) -> Pairs:
         metres=metres,
         features=np.column_stack(columns).astype(np.float64),
         match=np.array([pair.match for pair in pairs], dtype=bool),
+        places=[(_clean(pair.left), _clean(pair.right)) for pair in pairs],
     )
+
+
+def _clean(place: PlaceRecord) -> PlaceRecord:
+    return place.model_copy(update={"name": default_process(place.name)})
 
 
 # --- Methods ----------------------------------------------------------------------
@@ -320,8 +339,47 @@ def _choose(
     return max(methods, key=lambda method: method.chosen_f1)
 
 
+def langres_scores(
+    pairs: Pairs, algorithm: Algorithm, scale: float, weights: Sequence[float]
+) -> Floats:
+    """Score name and distance with langres itself, one row per weight of the distance."""
+
+    def features(weight: float) -> list[FeatureSpec]:
+        distance = FeatureSpec(
+            name="distance",
+            kind="geo",
+            weight=weight,
+            latitude_field="latitude",
+            longitude_field="longitude",
+            scale_metres=scale,
+        )
+        return [FeatureSpec(name="name"), distance]
+
+    # Similarities do not depend on the weights, so compare once for all of them.
+    comparator: StringComparator[Any] = StringComparator(features(1.0), algorithm)
+    vectors = [comparator.compare(left, right) for left, right in pairs.places]
+    matchers = [WeightedAverageMatcher[Any](features(weight)) for weight in weights]
+    return np.array([[matcher.score(vector) for vector in vectors] for matcher in matchers])
+
+
+def choose_langres(fitted: Pairs) -> Method:
+    """Choose algorithm, scale and weight of the distance on train and valid together."""
+
+    def rule(algorithm: Algorithm, scale: float, weight: float) -> Callable[[Pairs], Floats]:
+        return lambda pairs: langres_scores(pairs, algorithm, scale, [weight])[0]
+
+    methods = []
+    for algorithm, scale in product(ALGORITHMS, SCALES):
+        rows = langres_scores(fitted, algorithm, scale, DISTANCE_WEIGHTS)
+        for weight, scores in zip(DISTANCE_WEIGHTS, rows, strict=True):
+            settings = {"algorithm": algorithm, "scale_metres": scale, "distance_weight": weight}
+            score = rule(algorithm, scale, weight)
+            methods.append(Method(settings, *best_cutoff(scores, fitted.match), score))
+    return max(methods, key=lambda method: method.chosen_f1)
+
+
 def choose_rules(fitted: Pairs) -> dict[str, Method]:
-    """Choose the three hand-written rules on train and valid pairs together."""
+    """Choose the four rules on train and valid pairs together."""
 
     def by_field(field: str, name: str) -> Callable[[Pairs], Floats]:
         return lambda pairs: getattr(pairs, field)[name]
@@ -341,6 +399,7 @@ def choose_rules(fitted: Pairs) -> dict[str, Method]:
             ),
             fitted,
         ),
+        "langres": choose_langres(fitted),
     }
 
 
@@ -537,7 +596,7 @@ def render_report(results: dict[str, Any]) -> str:
         "",
         "## Precision, recall and chosen settings",
         "",
-        "`Chosen F1` is on the pairs used to choose: train and valid for the first three methods,",
+        "`Chosen F1` is on the pairs used to choose: train and valid for the first four methods,",
         "valid for the two learned ones. An address cutoff of -1 calls every pair a match: no real",
         "cutoff had a better F1.",
         "",

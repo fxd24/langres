@@ -224,7 +224,10 @@ def run_finetune(
         pairs: Labeled candidate pairs ``(candidate, is_match)``.
         method: The :class:`QLoRA` spec (base + hyperparameters + cost knobs).
         output_dir: Where to write the adapter/model. Defaults to a fresh temp
-            directory (it must outlive this call so the ref can be served).
+            directory (it must outlive this call so the ref can be served). The
+            returned ref only names this directory: to keep the weights with a
+            saved pipeline, serve it with ``LLMMatcher(..., save_weights=True)``.
+            ``Resolver.fit`` does that for you.
         trainer: Injected training mechanics; defaults to :class:`QLoRATrainer`.
         prompt_template: The ``{left}``/``{right}`` template; defaults to
             :data:`FINETUNE_YES_NO_PROMPT`. Serve the resulting model with the SAME

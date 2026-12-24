@@ -92,6 +92,11 @@ or native FAISS binaries. Publish a fresh configuration-only model; sharing
 trusted learned state requires a future explicit per-component safe-publication
 contract.
 
+This includes a pipeline from `fit(method=QLoRA(...))`, because its trained weights
+are saved as a sidecar. To share one, upload the adapter to its own Hub repository
+and build the pipeline with
+`LLMMatcher(model={"base": "org/base", "adapter": "org/adapter"})`.
+
 An artifact is accepted only by the same langres minor release that created it
 (patch releases remain compatible). In-place directory overwrite is
 intentionally unsupported; publish to a new directory and switch the reference

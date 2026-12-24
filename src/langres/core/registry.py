@@ -108,6 +108,7 @@ _LAZY_COMPONENT_MODULES: dict[str, str] = {
     "resource_transformers_llm": "langres.resources.llm",
     "select_judge": "langres.core.matchers.select_judge",
     "sentence_transformer_embedder": "langres.core.embeddings",
+    "sequence_classifier": "langres.core.matchers.sequence_classifier",
     "vector_blocker": "langres.core.blockers.vector",
 }
 

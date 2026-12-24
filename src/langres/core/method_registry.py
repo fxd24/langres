@@ -469,6 +469,12 @@ def _build_rapidfuzz(
         return get
 
     specs = _feature_specs(schema, comparator)
+    for spec in specs:
+        if spec.kind != "string":
+            raise ValueError(
+                f"rapidfuzz compares text only, so it cannot use the {spec.kind} feature "
+                f"{spec.name!r}. Use 'weighted_average'."
+            )
     extractors = {spec.name: (field_getter(spec.name), spec.weight) for spec in specs}
     return RapidfuzzMatcher(field_extractors=extractors)
 

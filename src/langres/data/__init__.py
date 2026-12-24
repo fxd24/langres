@@ -12,7 +12,9 @@ from langres.data.mining import (
     denoise_pairs,
     flip_pairs,
     mine_misclassified_pairs,
+    pairs_from_labels,
     sample_negative_pairs,
+    value_pairs,
 )
 from langres.data.registry import (
     BenchmarkEntry,
@@ -33,9 +35,11 @@ __all__ = [
     "stratified_dedup_split",
     # Training-pair mining (sklearn stays lazy inside the featurizing miners)
     "LabeledCandidate",
+    "pairs_from_labels",
     "mine_misclassified_pairs",
     "sample_negative_pairs",
     "augment_by_attribute",
+    "value_pairs",
     "flip_pairs",
     "denoise_pairs",
     # Benchmark data availability (corpora are git-checkout-only, not in the wheel)

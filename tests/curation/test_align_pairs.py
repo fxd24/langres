@@ -205,10 +205,115 @@ def test_single_connected_component_cannot_split_keeps_train_nonempty() -> None:
     candidates = [_cand("a", "b"), _cand("b", "c"), _cand("c", "d")]
     labels = [_labeled("a", "b", True), _labeled("b", "c", False), _labeled("c", "d", True)]
 
-    aligned = align_pairs(candidates, labels, split=0.5, seed=0)
+    with pytest.warns(UserWarning, match="connect all their records into one group") as caught:
+        aligned = align_pairs(candidates, labels, split=0.5, seed=0)
 
+    assert len(caught) == 1
+    assert caught[0].filename == __file__  # points at the caller
     assert len(aligned.train.candidates) == 3  # everything stays in train
     assert aligned.valid.candidates == []  # no entity-disjoint valid is possible
+
+
+def test_split_too_small_for_the_labels_warns_about_rounding() -> None:
+    """Two separate pairs, but 0.2 of 2 rounds to 0: a different cause, a different fix."""
+    candidates = [_cand("a", "b"), _cand("c", "d")]
+    labels = [_labeled("a", "b", True), _labeled("c", "d", True)]
+
+    with pytest.warns(UserWarning, match=r"0\.2 of 2 labeled pairs rounds to 0.*larger split"):
+        aligned = align_pairs(candidates, labels, split=0.2)
+
+    assert aligned.valid.candidates == []
+
+
+def test_split_without_any_matching_label_warns_about_the_ids() -> None:
+    with pytest.warns(UserWarning, match="no labeled pair matches a candidate pair"):
+        aligned = align_pairs([_cand("a", "b")], [_labeled("x", "y", True)], split=0.5)
+
+    assert aligned.train.candidates == [] and aligned.valid.candidates == []
+
+
+def test_no_warning_when_pairs_are_held_out_or_no_split_is_asked_for(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    candidates, labels = _two_component_setup()
+
+    align_pairs(candidates, labels, split=0.5)
+    align_pairs(candidates, labels)
+
+    assert len(recwarn) == 0
+
+
+def _groups(*sizes: int) -> tuple[list[ERCandidate[CompanySchema]], list[LabeledPair]]:
+    """One chain of ``size`` connected pairs per entry; no record is shared between chains."""
+    ids = [(f"g{g}-{i}", f"g{g}-{i + 1}") for g, size in enumerate(sizes) for i in range(size)]
+    return [_cand(a, b) for a, b in ids], [_labeled(a, b, True) for a, b in ids]
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_a_giant_group_is_never_held_out(seed: int, recwarn: pytest.WarningsRecorder) -> None:
+    """One group of 80 pairs and 20 single pairs: exactly the 20 are held out."""
+    aligned = align_pairs(*_groups(80, *[1] * 20), split=0.2, seed=seed)
+
+    assert len(aligned.train.labels) == 80
+    assert {c.left.id.split("-")[0] for c in aligned.train.candidates} == {"g0"}
+    assert len(recwarn) == 0
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_groups_that_do_not_fit_are_skipped_not_the_end_of_the_search(seed: int) -> None:
+    """A group too big for the space left is passed over; the smaller ones still fill it."""
+    aligned = align_pairs(*_groups(50, 15, 15, *[1] * 20), split=0.2, seed=seed)
+
+    assert len(aligned.valid.labels) == 20
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_only_oversized_groups_hold_out_the_smallest(
+    seed: int, recwarn: pytest.WarningsRecorder
+) -> None:
+    """Every group exceeds the target of 20: the smallest beats holding out nothing."""
+    aligned = align_pairs(*_groups(36, 30, 34), split=0.2, seed=seed)
+
+    assert len(aligned.valid.labels) == 30
+    assert {c.left.id.split("-")[0] for c in aligned.valid.candidates} == {"g1"}
+    assert len(recwarn) == 0
+
+
+def test_two_equal_oversized_groups_hold_out_exactly_half() -> None:
+    with pytest.warns(UserWarning, match=r"held out 10 of 20 labeled pairs \(50\.0%\)") as caught:
+        aligned = align_pairs(*_groups(10, 10), split=0.2)
+
+    assert len(caught) == 1
+    assert "more than asked" in str(caught[0].message)
+    assert caught[0].filename == __file__
+    assert len(aligned.train.labels) == len(aligned.valid.labels) == 10
+
+
+def test_rounding_up_to_one_pair_is_not_reported_as_too_much(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    """0.2 of 3 pairs rounds to 1, a third of them: that is what was asked for."""
+    aligned = align_pairs(*_groups(1, 1, 1), split=0.2)
+
+    assert len(aligned.valid.labels) == 1
+    assert len(recwarn) == 0
+
+
+def test_holding_out_far_less_than_asked_warns_with_the_real_share() -> None:
+    with pytest.warns(UserWarning, match=r"only 5 of 100 labeled pairs \(5\.0%\)") as caught:
+        aligned = align_pairs(*_groups(95, *[1] * 5), split=0.2)
+
+    assert len(caught) == 1
+    assert "largest has 95 pairs" in str(caught[0].message)
+    assert caught[0].filename == __file__
+    assert len(aligned.valid.labels) == 5
+
+
+def test_holding_out_half_of_the_request_does_not_warn(recwarn: pytest.WarningsRecorder) -> None:
+    aligned = align_pairs(*_groups(90, *[1] * 10), split=0.2)
+
+    assert len(aligned.valid.labels) == 10
+    assert len(recwarn) == 0
 
 
 def test_split_none_gives_empty_valid_and_all_train() -> None:

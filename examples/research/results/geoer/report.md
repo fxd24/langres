@@ -8,17 +8,17 @@ is stored here. No model was called.
 
 ## Test F1 (%)
 
-| Data | name | address | name+distance | logistic | trees | GeoER, published | Omni, published |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| osm_fsq/edi | 77.1 [74.9, 79.3] | 57.6 [54.7, 60.6] | 92.8 [91.5, 93.9] | 93.8 [92.6, 94.9] | 94.2 [93.1, 95.3] | 94.90 | 95.46 |
-| osm_fsq/pit | 78.3 [74.8, 81.3] | 45.1 [42.1, 48.1] | 88.8 [86.4, 91.2] | 90.7 [88.5, 92.8] | 92.2 [90.2, 94.0] | 92.65 | 93.19 |
-| osm_fsq/sin | 67.7 [64.4, 70.9] | 37.8 [33.9, 41.7] | 82.2 [79.9, 84.6] | 82.0 [79.6, 84.3] | 84.7 [82.5, 86.8] | 88.90 | 89.40 |
-| osm_fsq/tor | 62.2 [59.3, 64.9] | 43.5 [40.5, 46.4] | 90.7 [89.5, 92.0] | 92.2 [91.0, 93.3] | 93.3 [92.2, 94.4] | 93.35 | 94.92 |
-| osm_yelp/edi | 69.8 [66.8, 72.9] | 80.4 [77.9, 82.9] | 93.6 [92.2, 94.9] | 95.0 [93.7, 96.1] | 95.6 [94.4, 96.6] | 96.64 | 97.58 |
-| osm_yelp/pit | 80.7 [77.6, 83.6] | 52.5 [47.7, 57.1] | 93.3 [91.6, 94.9] | 93.7 [91.9, 95.3] | 94.9 [93.2, 96.4] | 97.11 | 96.68 |
-| osm_yelp/sin | 62.6 [59.4, 65.8] | 50.9 [47.6, 54.0] | 88.2 [86.5, 89.9] | 89.9 [88.3, 91.4] | 91.2 [89.7, 92.5] | 92.45 | 92.36 |
-| osm_yelp/tor | 61.9 [59.5, 64.3] | 57.7 [55.5, 60.0] | 93.6 [92.7, 94.5] | 94.1 [93.2, 94.9] | 94.4 [93.5, 95.2] | 95.87 | 96.77 |
-| **mean** | 70.0 | 53.2 | 90.4 | 91.4 | 92.6 | 93.98 | 94.54 |
+| Data | name | address | name+distance | langres | logistic | trees | GeoER, published | Omni, published |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| osm_fsq/edi | 77.1 [74.9, 79.3] | 57.6 [54.7, 60.6] | 92.8 [91.5, 93.9] | 91.6 [90.2, 92.9] | 93.8 [92.6, 94.9] | 94.2 [93.1, 95.3] | 94.90 | 95.46 |
+| osm_fsq/pit | 78.3 [74.8, 81.3] | 45.1 [42.1, 48.1] | 88.8 [86.4, 91.2] | 89.8 [87.3, 92.1] | 90.7 [88.5, 92.8] | 92.2 [90.2, 94.0] | 92.65 | 93.19 |
+| osm_fsq/sin | 67.7 [64.4, 70.9] | 37.8 [33.9, 41.7] | 82.2 [79.9, 84.6] | 80.6 [78.1, 83.0] | 82.0 [79.6, 84.3] | 84.7 [82.5, 86.8] | 88.90 | 89.40 |
+| osm_fsq/tor | 62.2 [59.3, 64.9] | 43.5 [40.5, 46.4] | 90.7 [89.5, 92.0] | 90.9 [89.6, 92.1] | 92.2 [91.0, 93.3] | 93.3 [92.2, 94.4] | 93.35 | 94.92 |
+| osm_yelp/edi | 69.8 [66.8, 72.9] | 80.4 [77.9, 82.9] | 93.6 [92.2, 94.9] | 93.4 [92.0, 94.7] | 95.0 [93.7, 96.1] | 95.6 [94.4, 96.6] | 96.64 | 97.58 |
+| osm_yelp/pit | 80.7 [77.6, 83.6] | 52.5 [47.7, 57.1] | 93.3 [91.6, 94.9] | 91.8 [89.9, 93.6] | 93.7 [91.9, 95.3] | 94.9 [93.2, 96.4] | 97.11 | 96.68 |
+| osm_yelp/sin | 62.6 [59.4, 65.8] | 50.9 [47.6, 54.0] | 88.2 [86.5, 89.9] | 86.2 [84.4, 88.0] | 89.9 [88.3, 91.4] | 91.2 [89.7, 92.5] | 92.45 | 92.36 |
+| osm_yelp/tor | 61.9 [59.5, 64.3] | 57.7 [55.5, 60.0] | 93.6 [92.7, 94.5] | 92.8 [91.8, 93.7] | 94.1 [93.2, 94.9] | 94.4 [93.5, 95.2] | 95.87 | 96.77 |
+| **mean** | 70.0 | 53.2 | 90.4 | 89.6 | 91.4 | 92.6 | 93.98 | 94.54 |
 
 In brackets: 95% bootstrap intervals that resample records, computed once per side of the
 pair; the outer limits are shown. They cover the choice of test pairs, not of training
@@ -43,7 +43,7 @@ Totals of all splits, compared with its Table 1:
 
 ## Precision, recall and chosen settings
 
-`Chosen F1` is on the pairs used to choose: train and valid for the first three methods,
+`Chosen F1` is on the pairs used to choose: train and valid for the first four methods,
 valid for the two learned ones. An address cutoff of -1 calls every pair a match: no real
 cutoff had a better F1.
 
@@ -52,41 +52,49 @@ cutoff had a better F1.
 | osm_fsq/edi | name | 77.9 [74.9, 80.9] | 76.2 [73.5, 79.0] | 77.9 | similarity weighted | 90.3 |
 | osm_fsq/edi | address | 79.3 [75.6, 82.8] | 45.3 [42.2, 48.5] | 57.6 | similarity token_set | 69 |
 | osm_fsq/edi | name+distance | 93.2 [91.5, 94.8] | 92.4 [90.7, 94.0] | 93.3 | similarity weighted, metres_per_point 10.0 | 74.6 |
+| osm_fsq/edi | langres | 92.7 [90.9, 94.3] | 90.5 [88.5, 92.4] | 92.5 | algorithm token_sort_ratio, scale_metres 50.0, distance_weight 1.0 | 0.5 |
 | osm_fsq/edi | logistic | 92.2 [90.4, 93.8] | 95.4 [94.0, 96.7] | 94.9 | defaults | 0.38 |
 | osm_fsq/edi | trees | 94.8 [93.4, 96.1] | 93.7 [92.1, 95.2] | 95.4 | max_leaf_nodes 15, learning_rate 0.03 | 0.559 |
 | osm_fsq/pit | name | 76.3 [72.1, 80.5] | 80.3 [76.2, 84.3] | 77.9 | similarity ratio | 79.6 |
 | osm_fsq/pit | address | 29.1 [26.6, 31.7] | 100.0 [100.0, 100.0] | 45.0 | similarity ratio | -1 |
 | osm_fsq/pit | name+distance | 88.6 [85.0, 91.9] | 89.0 [85.9, 92.0] | 89.1 | similarity token_sort, metres_per_point 5.0 | 52.4 |
+| osm_fsq/pit | langres | 89.0 [85.6, 92.3] | 90.6 [87.7, 93.4] | 90.1 | algorithm token_sort_ratio, scale_metres 200.0, distance_weight 0.5 | 0.694 |
 | osm_fsq/pit | logistic | 90.2 [86.9, 93.4] | 91.1 [88.2, 93.8] | 92.5 | defaults | 0.519 |
 | osm_fsq/pit | trees | 91.3 [88.3, 94.0] | 93.1 [90.5, 95.5] | 93.8 | max_leaf_nodes 7, learning_rate 0.1 | 0.478 |
 | osm_fsq/sin | name | 62.5 [58.0, 67.0] | 73.9 [70.5, 77.5] | 67.2 | similarity weighted | 90.3 |
 | osm_fsq/sin | address | 50.3 [45.0, 55.6] | 30.3 [26.7, 34.1] | 38.7 | similarity token_set | 73.7 |
 | osm_fsq/sin | name+distance | 84.1 [81.0, 87.0] | 80.4 [77.2, 83.6] | 82.1 | similarity weighted, metres_per_point 40.0 | 88.2 |
+| osm_fsq/sin | langres | 81.1 [78.0, 84.2] | 80.1 [77.0, 83.2] | 83.8 | algorithm ratio, scale_metres 100.0, distance_weight 0.5 | 0.669 |
 | osm_fsq/sin | logistic | 85.6 [82.7, 88.3] | 78.7 [75.4, 82.0] | 86.2 | defaults | 0.503 |
 | osm_fsq/sin | trees | 85.3 [82.4, 88.1] | 84.1 [81.1, 87.0] | 88.1 | max_leaf_nodes 7, learning_rate 0.1 | 0.427 |
 | osm_fsq/tor | name | 50.1 [46.6, 53.6] | 81.9 [79.6, 84.1] | 62.3 | similarity weighted | 90.2 |
 | osm_fsq/tor | address | 64.6 [60.8, 68.7] | 32.7 [30.0, 35.5] | 43.0 | similarity token_set | 59.6 |
 | osm_fsq/tor | name+distance | 93.0 [91.4, 94.6] | 88.6 [86.7, 90.4] | 91.8 | similarity token_sort, metres_per_point 5.0 | 57.4 |
+| osm_fsq/tor | langres | 93.6 [92.1, 95.2] | 88.3 [86.3, 90.1] | 91.9 | algorithm token_sort_ratio, scale_metres 400.0, distance_weight 1.0 | 0.786 |
 | osm_fsq/tor | logistic | 91.6 [90.0, 93.2] | 92.8 [91.2, 94.3] | 92.7 | defaults | 0.344 |
 | osm_fsq/tor | trees | 94.7 [93.4, 96.1] | 91.9 [90.3, 93.5] | 93.9 | max_leaf_nodes 31, learning_rate 0.1 | 0.497 |
 | osm_yelp/edi | name | 63.0 [59.1, 67.5] | 78.2 [75.1, 81.3] | 70.3 | similarity weighted | 90.9 |
 | osm_yelp/edi | address | 85.9 [82.8, 89.0] | 75.6 [72.4, 78.9] | 79.6 | similarity token_set | 85.1 |
 | osm_yelp/edi | name+distance | 93.4 [91.4, 95.2] | 93.8 [91.8, 95.5] | 94.6 | similarity weighted, metres_per_point 10.0 | 78.1 |
+| osm_yelp/edi | langres | 93.8 [91.8, 95.5] | 93.1 [91.1, 94.9] | 93.2 | algorithm token_set_ratio, scale_metres 800.0, distance_weight 1.0 | 0.896 |
 | osm_yelp/edi | logistic | 94.6 [92.8, 96.2] | 95.4 [93.7, 96.9] | 96.5 | defaults | 0.398 |
 | osm_yelp/edi | trees | 96.6 [95.2, 97.9] | 94.5 [92.7, 96.2] | 96.9 | max_leaf_nodes 7, learning_rate 0.03 | 0.648 |
 | osm_yelp/pit | name | 72.0 [67.6, 76.5] | 91.8 [89.2, 94.3] | 81.8 | similarity weighted | 86.8 |
 | osm_yelp/pit | address | 84.2 [79.2, 88.8] | 38.2 [33.7, 42.7] | 53.6 | similarity token_set | 73.3 |
 | osm_yelp/pit | name+distance | 93.2 [90.7, 95.5] | 93.4 [91.1, 95.5] | 95.1 | similarity weighted, metres_per_point 10.0 | 71.7 |
+| osm_yelp/pit | langres | 92.0 [89.2, 94.5] | 91.6 [89.1, 94.0] | 94.2 | algorithm token_set_ratio, scale_metres 400.0, distance_weight 0.5 | 0.833 |
 | osm_yelp/pit | logistic | 97.3 [95.8, 98.7] | 90.3 [87.5, 92.9] | 96.2 | defaults | 0.709 |
 | osm_yelp/pit | trees | 96.0 [93.9, 97.9] | 93.8 [91.6, 95.9] | 95.8 | max_leaf_nodes 7, learning_rate 0.1 | 0.663 |
 | osm_yelp/sin | name | 53.6 [49.5, 57.6] | 75.3 [72.4, 78.2] | 65.0 | similarity weighted | 90.5 |
 | osm_yelp/sin | address | 59.8 [55.7, 63.9] | 44.3 [40.8, 47.7] | 52.3 | similarity token_set | 74.1 |
 | osm_yelp/sin | name+distance | 90.3 [88.0, 92.5] | 86.3 [83.9, 88.6] | 88.4 | similarity jaro_winkler, metres_per_point 10.0 | 79.2 |
+| osm_yelp/sin | langres | 85.3 [82.8, 87.8] | 87.1 [84.9, 89.3] | 86.4 | algorithm ratio, scale_metres 50.0, distance_weight 1.0 | 0.501 |
 | osm_yelp/sin | logistic | 93.3 [91.4, 95.0] | 86.7 [84.4, 89.1] | 90.6 | defaults | 0.603 |
 | osm_yelp/sin | trees | 91.6 [89.6, 93.5] | 90.7 [88.6, 92.6] | 90.9 | max_leaf_nodes 15, learning_rate 0.03 | 0.464 |
 | osm_yelp/tor | name | 49.7 [46.7, 52.7] | 82.1 [80.1, 84.0] | 61.8 | similarity jaro_winkler | 91.3 |
 | osm_yelp/tor | address | 74.2 [71.2, 76.9] | 47.2 [44.7, 49.8] | 55.8 | similarity token_set | 78.8 |
 | osm_yelp/tor | name+distance | 91.4 [90.0, 92.8] | 95.8 [94.8, 96.8] | 94.9 | similarity weighted, metres_per_point 10.0 | 75 |
+| osm_yelp/tor | langres | 90.5 [89.0, 91.8] | 95.2 [94.1, 96.3] | 94.1 | algorithm token_sort_ratio, scale_metres 100.0, distance_weight 1.0 | 0.55 |
 | osm_yelp/tor | logistic | 93.2 [91.9, 94.4] | 95.0 [93.8, 96.1] | 95.6 | defaults | 0.45 |
 | osm_yelp/tor | trees | 93.2 [91.8, 94.4] | 95.6 [94.6, 96.6] | 95.9 | max_leaf_nodes 15, learning_rate 0.1 | 0.426 |
 

@@ -36,13 +36,29 @@
   merge from happening again unless you pass `keep_apart=False`. See
   `examples/golden_records.py`. It also works on the `log` of a store with an
   `AssignPolicy`.
+- **Train a small matcher on your own labelled pairs:**
+  `langres.core.matchers.sequence_classifier.SequenceClassifierMatcher` trains GPT-2 (or
+  another Hugging Face model) to say whether two records are the same. It reads values and
+  not column names, so one matcher can learn from several datasets and be used on records
+  with other columns. `langres.training.anymatch.anymatch_pairs` builds the training pairs
+  of the [AnyMatch paper](https://arxiv.org/abs/2409.04073) from your records and labels.
+  Needs `langres[semantic,trained]`.
+- `langres.data.pairs_from_labels` turns records and labels into training pairs without a
+  candidate search. `langres.data.value_pairs` makes pairs of single values from them.
 - **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
 - **A benchmark for matching places:** `langres.data.geoer` reads the GeoER pairs from
   OpenStreetMap, Foursquare and Yelp. The data has no licence, so it is not shipped;
   `examples/research/geoer_baselines.py` downloads it and scores free baselines. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#6-match-places).
 - **`langres.core.geo.haversine_metres`** gives the distance in metres between
-  coordinates, for numbers or arrays.
+  coordinates, for numbers or arrays. `point_distance_metres` does the same for one pair,
+  much faster.
+- **Distance as a field:** `FuzzyString(extra_features=[FeatureSpec(name="distance",
+  kind="geo", latitude_field="lat", longitude_field="lon")])` compares places by distance
+  as well as text. `Resolver.from_schema` and `StringComparator.from_schema` take
+  `extra_features` too. Nothing changes without it, and models that compare only text are
+  saved exactly as before. See
+  [Distance as a field](https://github.com/fxd24/langres/blob/main/docs/DX_RESOLVER.md#distance-as-a-field).
 
 ### Changed
 
@@ -58,12 +74,37 @@
 
 ### Fixed
 
+- **A second `dedupe` or `compare` no longer fails on records with numbers.** Without
+  `schema=`, the first call turns every value into text, but later calls on the same model
+  did not and raised a `ValidationError`. All later calls now convert the same way,
+  including `resolve`, `predict`, `fit` and `assign`. A schema you pass keeps its own
+  rules.
 - **`Canonicalizer.enrich` could pick the wrong value** when a golden record was built up
   one record at a time, because it no longer knows the values that lost. This affects
   `most_complete` (the default), `most_frequent` and `most_recent`. Pass the source
   records as `members=` to get the same result as merging them all together. Calls
   without `members` return what they did before, and now give a `UserWarning` when the
   two records disagree on a field that uses one of these rules.
+- **A saved fine-tuned pipeline now contains its trained weights.** After
+  `fit(method=QLoRA(...))`, `save` stored only the path of a temporary folder, so the
+  pipeline broke when that folder was cleaned or the pipeline was moved. `save` now
+  copies the adapter (or merged model) into the saved folder. A pipeline saved earlier
+  still loads, but still points to the old path: load it while that folder exists, set
+  `model.module.save_weights = True` and save it again. A model folder you chose
+  yourself is still saved as a path; `LLMMatcher(save_weights=True)` copies it too.
+  `save_pretrained` and `push_to_hub` now refuse a fine-tuned pipeline instead of
+  publishing the temporary path.
+- **`fit(split=...)` and `align_pairs(split=...)` now warn when nothing was held out.**
+  Before, `fit` trained on every pair and only the report showed that quality was not
+  measured. The warning names the reason and what to do.
+- **`split=` no longer holds out far more than you asked for.** Labels often connect most
+  records into one giant group, and `fit(split=...)` and `align_pairs(split=...)` could
+  move that whole group to the held-out side: with `split=0.2` on the bundled
+  `amazon_google` labels, about 95% of the pairs were held out and `fit` trained on the
+  rest. A group that does not fit is now skipped. If no group fits, the smallest one is
+  held out, at most half of the pairs. You get a warning when less than half of what you
+  asked for, or more than 1.5 times it, is held out. **The same `split` and `seed` can now give a different split, so
+  trained models, derived thresholds and held-out metrics can change.**
 
 ## [0.4.0] - release candidate (0.4.0rc1)
 

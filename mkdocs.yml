@@ -102,6 +102,7 @@ nav:
   - Model Resources: RESOURCE_API.md
   - Experiments: EXPERIMENTS.md
   - Reproducibility: REPRODUCIBILITY.md
+  - Rented GPUs and TPUs: RENTED_GPUS.md
   - Hugging Face: HUGGING_FACE.md
   - Benchmarks: BENCHMARKS.md
   - Adding a Resource or Architecture: ADDING_A_METHOD.md

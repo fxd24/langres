@@ -235,7 +235,9 @@ class ModelPersistence(ModelState):
         :class:`~langres.core.serialization.SerializableState`, a sidecar state
         directory named after the slot. The manifest records, per slot, the
         component ``type_name`` and config (the embedder persists by
-        ``model_name`` only — no model bytes), plus this class's registered
+        ``model_name`` only — no model bytes; the exception is an ``LLMMatcher``
+        with ``save_weights=True``, which ``fit(method=QLoRA(...))`` installs: its
+        trained weights are copied into the sidecar), plus this class's registered
         ``model_class`` when it has one, so :meth:`load` can rebuild the same
         architecture rather than a plain ``Resolver``.
 

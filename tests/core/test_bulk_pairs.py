@@ -5,6 +5,7 @@ where that is guaranteed? The second is answered by counting ``PairRow`` constru
 (one per pair that gets built), never by timing.
 """
 
+import json
 import math
 import random
 from collections.abc import Callable, Iterator
@@ -64,10 +65,11 @@ def make_model(
     weights: dict[str, float] | None = None,
     algorithm: Any = "token_sort_ratio",
     clusterer: Clusterer | None = None,
+    extra_features: list[FeatureSpec] | None = None,
     **slots: Any,
 ) -> ERModel:
     comparator: StringComparator[Any] = StringComparator.from_schema(
-        schema, weights=weights, algorithm=algorithm
+        schema, weights=weights, algorithm=algorithm, extra_features=extra_features
     )
     return ERModel(
         **{
@@ -131,6 +133,32 @@ def _random_text(rng: random.Random) -> str | None:
     return text
 
 
+def _add_position(rng: random.Random, record: dict[str, Any]) -> None:
+    """Often identical or a few metres apart; sometimes a pole or the date line."""
+    latitude, longitude = rng.choice(
+        [(47.37, 8.54), (47.37, 8.54), (90.0, 12.0), (-90.0, -70.0), (0.0, 180.0), (0.0, -180.0)]
+    )
+    if rng.random() < 0.6:
+        latitude = max(-90.0, min(90.0, latitude + rng.gauss(0, 0.001)))
+        longitude = max(-180.0, min(180.0, longitude + rng.gauss(0, 0.001)))
+    write = rng.choice([float, str, lambda value: f" {value} "])
+    record["lat"] = rng.choice([None, "", math.nan]) if rng.random() < 0.15 else write(latitude)
+    if rng.random() < 0.9:
+        record["lon"] = write(longitude)
+
+
+def _geo(**values: Any) -> FeatureSpec:
+    return FeatureSpec(
+        **{
+            "name": "distance",
+            "kind": "geo",
+            "latitude_field": "lat",
+            "longitude_field": "lon",
+            **values,
+        }
+    )
+
+
 def _random_case(seed: int) -> tuple[Callable[[float], ERModel], list[dict[str, Any]], Any]:
     rng = random.Random(seed)
     names = [f"f{i}" for i in range(rng.randint(1, 5))]
@@ -146,6 +174,12 @@ def _random_case(seed: int) -> tuple[Callable[[float], ERModel], list[dict[str, 
         # A lone feature sitting exactly on the evidence floor of 0.5.
         weights = dict.fromkeys(names, 0.0) | dict.fromkeys(names[:2], 1.0)
     cluster_type = rng.choice([Clusterer, CorrelationClusterer])
+    extra = []
+    if seed % 2:
+        scale = rng.choice([1e-320, 1e-9, 1.0, 50.0, 100.0, 1e5, 1e12])
+        extra = [_geo(weight=rng.choice([0.0, 0.5, 1.0, 1e-9]), scale_metres=scale)]
+        for record in records:
+            _add_position(rng, record)
 
     if rng.random() < 0.3:
         used = {name for record in records for name in record}
@@ -153,12 +187,17 @@ def _random_case(seed: int) -> tuple[Callable[[float], ERModel], list[dict[str, 
 
         def inferred(threshold: float) -> ERModel:
             return FuzzyString(
-                threshold=threshold, weights=inferred_weights, clusterer=cluster_type()
+                threshold=threshold,
+                weights=inferred_weights,
+                clusterer=cluster_type(),
+                extra_features=extra,
             )
 
         return inferred, records, rng
 
     fields: dict[str, Any] = {"id": (str, ...), **{name: (str | None, None) for name in names}}
+    if extra:
+        fields |= {"lat": (Any, None), "lon": (Any, None)}
     schema = create_model(f"BulkCase{seed}", **fields)
     algorithm = rng.choice(["ratio", "token_sort_ratio", "token_set_ratio"])
 
@@ -168,6 +207,7 @@ def _random_case(seed: int) -> tuple[Callable[[float], ERModel], list[dict[str, 
             weights=weights,
             algorithm=algorithm,
             clusterer=cluster_type(threshold=threshold),
+            extra_features=extra,
         )
 
     return declared, records, rng
@@ -253,6 +293,96 @@ def test_spec_changes_after_construction_are_seen(built: list[int]) -> None:
     model.clusterer.threshold = 1.0
     assert model.resolve(PEOPLE) == [{"0", "1"}]  # same city, and only city counts
     assert len(built) == 1
+
+
+# ---------------------------------------------------------------------------
+# Distance
+# ---------------------------------------------------------------------------
+
+
+class Place(BaseModel):
+    id: str
+    name: str | None = None
+    lat: float | str | None = None
+    lon: float | str | None = None
+
+
+#: Ten places called the same, 1.1 km apart, except that 0 and 1 are 11 m apart.
+PLACES = [
+    {"id": str(i), "name": "Moon Cafe", "lat": 47.0001 if i == 1 else 47 + i / 100, "lon": 8.5}
+    for i in range(10)
+]
+
+
+def test_the_bulk_path_is_taken_with_a_geo_feature(built: list[int]) -> None:
+    model = make_model(Place, extra_features=[_geo()])
+    assert model.resolve(PLACES) == [{"0", "1"}]
+    assert len(built) == 1
+    assert FuzzyString(threshold=0.8, extra_features=[_geo()]).dedupe(PLACES) == [{"0", "1"}]
+    assert len(built) == 2
+
+
+@pytest.mark.parametrize("weight", [0.0, 1.0])
+def test_a_bad_coordinate_raises_the_same_error_without_building_pairs(
+    weight: float, built: list[int]
+) -> None:
+    """Two bad records: the one the ordinary path meets first must be named."""
+    second = _geo(name="again", latitude_field="lon", longitude_field="lat")
+    records = [dict(place) for place in PLACES]
+    records[7]["lat"] = "north"
+    records[4]["lon"] = 999
+    model = make_model(Place, extra_features=[_geo(weight=weight), second])
+    with ordinary_path():
+        expected = outcome(lambda: model.resolve(records))
+    assert expected[0] is ValueError
+    assert "'lon' of record '4'" in expected[1]
+    built.clear()
+    assert outcome(lambda: model.resolve(records)) == expected
+    assert built == []
+
+
+def test_no_pair_means_no_coordinate_error(built: list[int]) -> None:
+    model = make_model(Place, extra_features=[_geo()])
+    assert model.resolve([]) == []
+    assert model.resolve([{"id": "1", "lat": "north", "lon": 1}]) == []
+
+
+def test_a_saved_model_keeps_its_geo_feature(tmp_path: Path, built: list[int]) -> None:
+    spec = _geo(weight=2.0, scale_metres=250.0)
+    model = FuzzyString(schema=Place, threshold=0.8, extra_features=[spec])
+    assert model.extra_features == [spec]
+    expected = outcome(lambda: model.dedupe(PLACES))
+    model.save(tmp_path / "model")
+    loaded = FuzzyString.load(tmp_path / "model")
+    assert loaded.comparator is not None
+    assert loaded.comparator.feature_specs == [FeatureSpec(name="name"), spec]
+    built.clear()
+    assert outcome(lambda: loaded.dedupe(PLACES)) == expected
+    assert len(built) == 1
+
+
+def test_a_text_only_model_is_saved_as_before(tmp_path: Path) -> None:
+    make_model().save(tmp_path / "model")
+    saved = json.loads((tmp_path / "model" / "resolver.json").read_text())
+    text = [
+        {"name": "name", "kind": "string", "weight": 1.0, "is_anchor": False},
+        {"name": "city", "kind": "string", "weight": 1.0, "is_anchor": False},
+    ]
+    found = [
+        component["config"]["feature_specs"]
+        for component in _dicts(saved)
+        if isinstance(component.get("config"), dict) and "feature_specs" in component["config"]
+    ]
+    assert found == [text, text]  # comparator and matcher
+
+
+def _dicts(value: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(value, dict):
+        yield value
+        value = list(value.values())
+    if isinstance(value, list):
+        for item in value:
+            yield from _dicts(item)
 
 
 # ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from langres.core.geo import EARTH_RADIUS_METRES, haversine_metres
+from langres.core.geo import EARTH_RADIUS_METRES, haversine_metres, point_distance_metres
 
 
 def test_one_degree_of_latitude_and_of_longitude_at_sixty_degrees() -> None:
@@ -45,3 +45,28 @@ def test_latitude_out_of_range_is_an_error(point: tuple[float, float]) -> None:
 def test_longitude_out_of_range_is_an_error() -> None:
     with pytest.raises(ValueError, match="longitude must be between -180 and 180"):
         haversine_metres([0, 0], [0, 181], 0, 0)
+
+
+def test_one_pair_gives_the_same_distance_as_arrays() -> None:
+    rng = np.random.default_rng(0)
+    corners = [(lat, lon) for lat in (-90, -45.5, 0, 90) for lon in (-180, -0.001, 0, 77, 180)]
+    points = [*corners, *zip(rng.uniform(-90, 90, 30), rng.uniform(-180, 180, 30), strict=True)]
+    points += [(lat + 1e-6, lon) for lat, lon in points[-10:]]
+    for a in points:
+        for b in points:
+            expected = float(haversine_metres(*a, *b))
+            # Opposite points are the ill-conditioned case: there a rounding error in
+            # the last digit is worth about 0.2 m.
+            near_opposite = expected > 0.999 * math.pi * EARTH_RADIUS_METRES
+            tolerance = {"abs": 0.5} if near_opposite else {"rel": 1e-9, "abs": 0.0}
+            assert point_distance_metres(*a, *b) == pytest.approx(expected, **tolerance)
+
+
+@pytest.mark.parametrize(
+    ("point", "message"),
+    [((91, 0), "latitude"), ((0, -181), "longitude"), ((math.nan, 0), "latitude")],
+)
+def test_one_pair_rejects_impossible_coordinates(point: tuple[float, float], message: str) -> None:
+    for a, b in ((point, (0, 0)), ((0, 0), point)):
+        with pytest.raises(ValueError, match=message):
+            point_distance_metres(*a, *b)

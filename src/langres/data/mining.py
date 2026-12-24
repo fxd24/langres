@@ -2,7 +2,8 @@
 
 A leaf module of small, composable functions over the pair currency
 :data:`~langres.training.finetune.LabeledCandidate` (``(ERCandidate, is_match)``) --
-the working shape both the ``fit`` surface and ``finetune`` consume. Each miner
+the working shape both the ``fit`` surface and ``finetune`` consume.
+:func:`pairs_from_labels` makes them from records and labels. Each miner
 takes labeled candidates in and returns labeled candidates out, so they compose
 freely and a Wave-B harness can chain them (mine hard positives, balance the
 negatives, augment, denoise) before one comparator pass over the assembled set.
@@ -14,8 +15,9 @@ They featurize each candidate with the *same* logic the served
 :class:`~langres.core.matchers.random_forest_judge.RandomForestMatcher` uses
 (a throwaway matcher is the single source of truth, so there is no drift), which
 means they require a ``comparison`` vector on every candidate and raise a clear
-:class:`ValueError` otherwise. The remaining three
-(:func:`sample_negative_pairs`, :func:`augment_by_attribute`, :func:`flip_pairs`)
+:class:`ValueError` otherwise. The remaining four
+(:func:`sample_negative_pairs`, :func:`augment_by_attribute`, :func:`value_pairs`,
+:func:`flip_pairs`)
 are pure record/label transforms and need no model.
 
 **Import-light by construction.** Module scope is numpy + stdlib + core data
@@ -27,13 +29,24 @@ langres`` / ``import langres.data`` stay sklearn-free (locked by
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import random
 from collections.abc import Sequence
+from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from pydantic import BaseModel, create_model
 
+from langres.core.blockers.all_pairs import schema_to_factory
+from langres.core.comparators.string import StringComparator
 from langres.core.feature import FeatureSpec
+from langres.core.inputs import check_no_duplicate_ids, normalize_records
+from langres.core.matchers.sequence_classifier import value_text
+from langres.core.models import ERCandidate
+from langres.curation.harvest import Correction, CorrectionLog, LabeledPair
 from langres.training.finetune import LabeledCandidate
 
 if TYPE_CHECKING:
@@ -155,6 +168,77 @@ def _oof_predictions(
     classifier = RandomForestClassifier(random_state=seed)
     predictions = cross_val_predict(classifier, x, y, cv=n_splits, method=method)
     return np.asarray(predictions)
+
+
+def named_rng(*parts: object) -> random.Random:
+    """A generator that depends on every part, the same in every process."""
+    digest = hashlib.sha256("|".join(map(str, parts)).encode()).digest()
+    return random.Random(int.from_bytes(digest[:8], "big"))
+
+
+# ---------------------------------------------------------------------------
+# Labels -> pairs
+# ---------------------------------------------------------------------------
+
+
+def pairs_from_labels(
+    records: Sequence[dict[str, Any] | BaseModel],
+    labels: str | Path | Sequence[LabeledPair] | Sequence[Correction],
+    *,
+    schema: type[BaseModel] | None = None,
+) -> list[LabeledCandidate]:
+    """One pair per label, looked up by record id. No candidate search runs.
+
+    So a labelled match that a search would miss is kept. To train on what a search proposes
+    instead, use :func:`~langres.curation.harvest.align_pairs`.
+
+    Args:
+        records: The records, as dictionaries or as instances of one schema.
+        labels: Labels by id, or a ``corrections.jsonl`` path. The last label of a pair counts.
+        schema: Schema for dictionaries. Without it every key becomes a text field, in
+            alphabetical order. Instances keep their own class.
+
+    Returns:
+        Labelled pairs in the order of the labels, with the comparison of all text fields.
+
+    Raises:
+        ValueError: If a label names an id that no record has, or an id is repeated.
+    """
+    if records and isinstance(records[0], BaseModel):
+        schema, entities = type(records[0]), list(records)
+    else:
+        schema, rows = normalize_records(records, schema)  # type: ignore[arg-type]
+        entities = list(map(schema_to_factory(schema), rows))
+    ids = [str(entity.id) for entity in entities]  # type: ignore[union-attr]
+    check_no_duplicate_ids(ids)
+    by_id: dict[str, Any] = dict(zip(ids, entities, strict=True))
+
+    given = CorrectionLog(labels).read() if isinstance(labels, (str, Path)) else labels
+    wanted: dict[frozenset[str], tuple[str, str, bool]] = {}
+    for item in given:
+        left, right = str(item.left_id), str(item.right_id)
+        wanted[frozenset({left, right})] = (left, right, bool(item.label))
+    unknown = [key for key in wanted if not key <= by_id.keys()]
+    if unknown:
+        missing = sorted({i for key in unknown for i in key if i not in by_id})
+        raise ValueError(
+            f"{len(unknown)} label(s) name records that are not there, for example "
+            f"{', '.join(map(repr, missing[:5]))}. Labels must use the ids of the records."
+        )
+
+    comparator: StringComparator[Any] = StringComparator.from_schema(schema)
+    return [
+        (
+            ERCandidate(
+                left=by_id[left],
+                right=by_id[right],
+                blocker_name="labels",
+                comparison=comparator.compare(by_id[left], by_id[right]),
+            ),
+            label,
+        )
+        for left, right, label in wanted.values()
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -378,7 +462,10 @@ def augment_by_attribute(
     cap: int = 800,
     seed: int = 0,
 ) -> list[LabeledCandidate]:
-    """AnyMatch attribute augmentation: for each positive, blank one attribute at a time.
+    """Teach a model to cope with missing fields: blank one attribute of a match at a time.
+
+    This is not the attribute step of the AnyMatch paper, which trains on pairs of single
+    values; that is :func:`value_pairs`.
 
     For every positive pair, emit new positive :data:`LabeledCandidate`\\ s each
     with a single string attribute blanked (set to ``""``) on **both** records --
@@ -440,6 +527,53 @@ def _nonempty_string_fields(record: Any) -> set[str]:
         for field, value in record.model_dump().items()
         if field != "id" and isinstance(value, str) and value.strip()
     }
+
+
+def value_pairs(
+    labeled: Sequence[LabeledCandidate],
+    *,
+    cap: int = 600,
+    seed: int = 0,
+) -> list[LabeledCandidate]:
+    """Pairs of single values, labelled like the records they come from (AnyMatch).
+
+    For each field name, over all schemas in ``labeled``: every pair whose records both have a
+    value gives one pair of records with that field alone. Matches and non-matches are balanced.
+    The records keep their ids, so a value pair can be traced to its record pair; ``comparison``
+    is ``None``.
+
+    Args:
+        labeled: Labelled pairs of records.
+        cap: Maximum number of pairs per field name.
+        seed: Sampling seed.
+    """
+    names = {name for c, _ in labeled for name in type(c.left).model_fields if name != "id"}
+    out: list[LabeledCandidate] = []
+    for name in sorted(names):
+        groups: dict[bool, list[LabeledCandidate]] = {False: [], True: []}
+        for candidate, label in labeled:
+            left = value_text(getattr(candidate.left, name, None))
+            right = value_text(getattr(candidate.right, name, None))
+            if left and right:
+                schema = _value_schema(name)
+                pair = ERCandidate(
+                    left=schema(id=str(candidate.left.id), **{name: left}),
+                    right=schema(id=str(candidate.right.id), **{name: right}),
+                    blocker_name="value_pairs",
+                )
+                groups[bool(label)].append((pair, bool(label)))
+        rng = named_rng("attribute", name, seed)
+        size = min(map(len, groups.values()))
+        balanced = rng.sample(groups[False], size) + rng.sample(groups[True], size)
+        out += balanced if len(balanced) <= cap else rng.sample(balanced, cap)
+    return out
+
+
+@cache
+def _value_schema(name: str) -> type[BaseModel]:
+    """A schema with an id and one text field."""
+    fields: dict[str, Any] = {"id": (str, ...), name: (str | None, None)}
+    return create_model(f"Value_{name}", **fields)
 
 
 def flip_pairs(pairs: Sequence[LabeledCandidate]) -> list[LabeledCandidate]:

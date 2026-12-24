@@ -13,6 +13,9 @@ dry-run in ``tests/core/test_finetune.py`` (the ``test-finetune`` job).
 
 from __future__ import annotations
 
+import json
+import shutil
+import warnings
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -22,6 +25,7 @@ from langres.core.blockers.all_pairs import AllPairsBlocker
 from langres.core.clusterer import Clusterer
 from langres.training.finetune import TrainOutcome
 from langres.curation.harvest import LabeledPair
+from langres.core.matchers.cascade_judge import CascadeMatcher
 from langres.core.matchers.llm_judge import LLMMatcher
 from langres.core.methods_api import Method
 from langres.core.models import CompanySchema, PairwiseJudgement
@@ -63,7 +67,13 @@ def fake_train_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         def train(
             self, base: str, conversations: list[Any], method: Any, output_dir: str
         ) -> TrainOutcome:
-            Path(output_dir).mkdir(parents=True, exist_ok=True)
+            out = Path(output_dir)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "adapter_config.json").write_text("{}")
+            (out / "adapter_model.safetensors").write_text(f"weights {len(calls)}")
+            # The real SFTTrainer leaves these next to the adapter.
+            (out / "checkpoint-1").mkdir()
+            (out / "checkpoint-1" / "optimizer.pt").write_text("optimizer state")
             calls.append({"base": base, "conversations": conversations, "output_dir": output_dir})
             return TrainOutcome(
                 adapter_dir=output_dir,
@@ -199,3 +209,236 @@ def test_neither_labels_nor_pairs_raises() -> None:
 
     with pytest.raises(ValueError, match="needs labeled supervision"):
         _resolver().fit([{"id": "a", "name": "A"}], method=QLoRA(base="tiny/model"))
+
+
+# --- save/load: the trained weights travel with the artifact ------------------
+
+TWO_RECORDS = [{"id": "a", "name": "Acme Corp"}, {"id": "b", "name": "Acme Corporation"}]
+
+
+def _finetuned() -> Resolver:
+    from langres.training.finetune import QLoRA
+
+    return _resolver().fit(TWO_RECORDS, labels=[True], method=QLoRA(base="tiny/model"))
+
+
+def _adapter(resolver: Resolver) -> Path:
+    adapter = resolver.module.model_ref.adapter  # type: ignore[attr-defined]
+    assert adapter is not None
+    return Path(adapter)
+
+
+def test_saved_finetune_survives_a_move_and_the_loss_of_the_training_folder(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """``save`` copies the adapter in; ``load`` finds it where the artifact is now."""
+    _finetuned().save(tmp_path / "saved")
+    shutil.rmtree(fake_train_calls[0]["output_dir"])
+    moved = (tmp_path / "saved").rename(tmp_path / "moved")
+
+    loaded = Resolver.load(moved)
+
+    adapter = _adapter(loaded)
+    assert adapter.is_relative_to(moved.resolve())
+    assert (adapter / "adapter_model.safetensors").read_text() == "weights 0"
+    assert loaded.module.model_ref.base == "tiny/model"  # type: ignore[attr-defined]
+    assert adapter.stat().st_mode == moved.stat().st_mode  # not private like a temp folder
+    # Optimizer state is only needed to resume training, so it is not shipped.
+    assert not (adapter / "checkpoint-1").exists()
+
+
+def test_loaded_finetune_can_be_saved_again(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """Saving a loaded pipeline works, both in place and to a new folder."""
+    _finetuned().save(tmp_path / "one")
+    shutil.rmtree(fake_train_calls[0]["output_dir"])
+    loaded = Resolver.load(tmp_path / "one")
+
+    loaded.save(tmp_path / "one")
+    loaded.save(tmp_path / "two")
+    shutil.rmtree(tmp_path / "one")
+
+    adapter = _adapter(Resolver.load(tmp_path / "two"))
+    assert (adapter / "adapter_model.safetensors").read_text() == "weights 0"
+
+
+def test_saving_a_new_finetune_over_an_old_one_replaces_the_weights(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """No file of the previous fine-tune is left behind in the artifact."""
+    _finetuned().save(tmp_path / "saved")
+    old = _adapter(Resolver.load(tmp_path / "saved"))
+    (old / "leftover.safetensors").write_text("old shard")
+
+    _finetuned().save(tmp_path / "saved")
+    shutil.rmtree(fake_train_calls[1]["output_dir"])
+
+    adapter = _adapter(Resolver.load(tmp_path / "saved"))
+    assert (adapter / "adapter_model.safetensors").read_text() == "weights 1"
+    assert not (adapter / "leftover.safetensors").exists()
+
+
+def test_an_artifact_saved_before_weights_were_copied_still_loads(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """An old artifact has neither the config key nor the folder: the path is kept."""
+    _finetuned().save(tmp_path / "saved")
+    manifest_path = tmp_path / "saved" / "resolver.json"
+    manifest = json.loads(manifest_path.read_text())
+    for component in manifest["components"]:
+        component["config"].pop("save_weights", None)
+    manifest_path.write_text(json.dumps(manifest))
+    shutil.rmtree(tmp_path / "saved" / "module", ignore_errors=True)
+
+    loaded = Resolver.load(tmp_path / "saved")
+
+    assert str(_adapter(loaded)) == fake_train_calls[0]["output_dir"]
+
+
+def test_finetuned_pipeline_is_refused_by_the_hub_bundle(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """A shareable bundle holds no weights, so it refuses instead of naming a temp path."""
+    from langres.hub import ArtifactEligibilityError, save_pretrained
+
+    with pytest.raises(ArtifactEligibilityError, match="state-free"):
+        save_pretrained(_finetuned(), tmp_path / "bundle", allow_sensitive_config=True)
+    assert not (tmp_path / "bundle").exists()
+
+
+# --- LLMMatcher(save_weights=...) on its own ----------------------------------
+
+
+def _with_matcher(**kwargs: Any) -> Resolver:
+    resolver = _resolver()
+    resolver.module = LLMMatcher(client=object(), **kwargs)
+    return resolver
+
+
+def test_merged_model_folder_is_saved_too(tmp_path: Path) -> None:
+    """A merged fine-tune has no adapter: the whole model folder is the weights."""
+    trained = tmp_path / "trained"
+    trained.mkdir()
+    (trained / "model.safetensors").write_text("merged")
+    _with_matcher(model=str(trained), save_weights=True).save(tmp_path / "saved")
+    shutil.rmtree(trained)
+
+    module = Resolver.load(tmp_path / "saved").module
+
+    assert isinstance(module, LLMMatcher)
+    assert module.model_ref.kind == "local"
+    assert module.model == module.model_ref.base
+    assert (Path(module.model) / "model.safetensors").read_text() == "merged"
+
+
+@pytest.mark.parametrize(
+    "ref",
+    ["gpt-5-mini", "org/model", {"base": "org/model", "adapter": "org/adapter"}, "./my-model"],
+)
+def test_a_reference_the_user_chose_is_saved_as_a_reference(ref: Any, tmp_path: Path) -> None:
+    """Without ``save_weights`` nothing is copied and the config has no new key."""
+    resolver = _with_matcher(model=ref)
+    resolver.save(tmp_path / "saved")
+
+    assert [p.name for p in (tmp_path / "saved").iterdir()] == ["resolver.json"]
+    assert "save_weights" not in (tmp_path / "saved" / "resolver.json").read_text()
+    loaded = Resolver.load(tmp_path / "saved")
+    assert loaded.module.model_ref == resolver.module.model_ref  # type: ignore[attr-defined]
+
+
+def test_leftover_weights_are_ignored_by_a_pipeline_that_does_not_use_them(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """Saving an API matcher over a fine-tuned artifact must not revive the adapter."""
+    _finetuned().save(tmp_path / "saved")
+    _with_matcher(model="gpt-5-mini").save(tmp_path / "saved")
+
+    loaded = Resolver.load(tmp_path / "saved")
+
+    assert loaded.module.model_ref.adapter is None  # type: ignore[attr-defined]
+    assert loaded.module.model == "gpt-5-mini"  # type: ignore[attr-defined]
+
+
+def test_saving_after_the_training_folder_is_gone_is_a_clear_error(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    resolver = _finetuned()
+    shutil.rmtree(fake_train_calls[0]["output_dir"])
+    with pytest.raises(FileNotFoundError, match="train again and save right after"):
+        resolver.save(tmp_path / "saved")
+
+
+def test_loading_an_artifact_without_its_weights_is_a_clear_error(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    _finetuned().save(tmp_path / "saved")
+    module_dir = tmp_path / "saved" / "module"
+    (module_dir / "adapter").rename(module_dir / "renamed")
+    with pytest.raises(FileNotFoundError, match="Copy the whole saved folder"):
+        Resolver.load(tmp_path / "saved")
+
+
+def test_using_a_pipeline_copied_without_its_weights_is_a_clear_error(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    """Only ``resolver.json`` was copied: fail with the reason, not in a Hub lookup."""
+    _finetuned().save(tmp_path / "saved")
+    shutil.rmtree(fake_train_calls[0]["output_dir"])
+    (tmp_path / "copy").mkdir()
+    shutil.copy(tmp_path / "saved" / "resolver.json", tmp_path / "copy")
+
+    loaded = Resolver.load(tmp_path / "copy")
+
+    with pytest.raises(FileNotFoundError, match="copy the whole saved folder"):
+        loaded.resolve(TWO_RECORDS)
+
+
+def test_a_finetuned_matcher_inside_a_cascade_keeps_its_weights(
+    fake_train_calls: list[dict[str, Any]], tmp_path: Path
+) -> None:
+    resolver = _finetuned()
+    resolver.module = CascadeMatcher(
+        student=resolver.module,
+        escalation=LLMMatcher(client=object(), model="gpt-5-mini"),
+        band=(0.3, 0.7),
+    )
+    resolver.save(tmp_path / "saved")
+    shutil.rmtree(fake_train_calls[0]["output_dir"])
+
+    module = Resolver.load(tmp_path / "saved").module
+
+    assert isinstance(module, CascadeMatcher)
+    student = module.student
+    assert isinstance(student, LLMMatcher) and student.model_ref.adapter is not None
+    weights = Path(student.model_ref.adapter) / "adapter_model.safetensors"
+    assert weights.read_text() == "weights 0"
+
+
+# --- an empty held-out split is announced -------------------------------------
+
+
+def test_split_that_holds_out_nothing_warns_once_and_still_trains(
+    fake_train_calls: list[dict[str, Any]],
+) -> None:
+    """Labels that connect every record leave nothing to hold out: say so, then train."""
+    from langres.training.finetune import QLoRA
+
+    pairs = [
+        LabeledPair(left_id=a, right_id=b, score=None, label=a == "a", source="correction")
+        for a, b in [("a", "b"), ("b", "c"), ("c", "d"), ("d", "e"), ("e", "f")]
+    ]
+    resolver = _resolver()
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        resolver.fit(RECORDS, pairs=pairs, split=0.2, method=QLoRA(base="tiny/model"))
+
+    held_out = [w for w in caught if "held out" in str(w.message)]
+    assert len(held_out) == 1
+    assert held_out[0].category is UserWarning
+    assert held_out[0].filename == __file__  # points at the caller, not into langres
+    report = resolver.fit_report_
+    assert report is not None
+    assert (report.n_train, report.n_valid, report.metrics) == (5, 0, None)
+    assert "quality was not measured" in report.to_markdown()

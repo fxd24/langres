@@ -36,7 +36,7 @@ from collections.abc import Collection, Sequence
 from hashlib import sha256
 from typing import Any
 
-from pydantic import BaseModel, create_model
+from pydantic import BaseModel, create_model, field_validator
 
 __all__ = ["check_no_duplicate_ids", "normalize_records"]
 
@@ -59,7 +59,7 @@ def _infer_schema(field_names: frozenset[str]) -> type[BaseModel]:
     fields: dict[str, Any] = {"id": (str, ...)}
     for name in sorted(field_names):
         fields[name] = (str | None, None)
-    schema: type[BaseModel] = create_model(_inferred_schema_name(field_names), **fields)
+    schema = create_model(_inferred_schema_name(field_names), __base__=_InferredRecord, **fields)
     _INFERRED_SCHEMA_CACHE[field_names] = schema
     return schema
 
@@ -89,6 +89,19 @@ def _coerce_scalar(value: Any) -> str | None:
             "how nested fields are compared."
         )
     return str(value)
+
+
+class _InferredRecord(BaseModel):
+    """Base of every inferred schema, and the only mark that a schema was inferred.
+
+    It converts values itself, because ``resolve``, ``predict``, ``fit`` and ``assign``
+    build entities from raw records without calling :func:`normalize_records`.
+    """
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _to_text(cls, value: Any) -> str | None:
+        return _coerce_scalar(value)
 
 
 def _field_union(records: Sequence[dict[str, Any]]) -> frozenset[str]:
@@ -158,21 +171,28 @@ def normalize_records(
         ``(schema, normalized_records)``. With an explicit ``schema`` the values
         are passed through untouched and only ids are resolved -- the caller's
         schema owns its own field semantics (that is the point of passing one).
-        With an inferred schema every value is coerced by :func:`_coerce_scalar`.
+        With an inferred schema every value is coerced by :func:`_coerce_scalar`,
+        also when a bound model passes in the schema that an earlier call inferred.
+        That schema stays fixed: a field it lacks is ignored later, and a field that
+        later records lack is ``None``.
 
     Raises:
         ValueError: On inconsistent id presence, or (inferred schema only) a
             nested ``list``/``dict`` value.
     """
     ids = _resolve_ids(records)
-    if schema is not None:
+    if schema is not None and issubclass(schema, _InferredRecord):
+        field_names = frozenset(schema.model_fields) - {"id"}
+    elif schema is not None:
         # Explicit schema: resolve ids via the SAME rule, so the caller's path
         # cannot mistake "no id" for "duplicate id" -- str(record.get("id")) on
         # two id-less records both read "None", a false collision.
         return schema, [{**record, "id": rid} for record, rid in zip(records, ids, strict=True)]
-    field_names = _field_union(records)
+    else:
+        field_names = _field_union(records)
+        schema = _infer_schema(field_names)
     coerced = [
         {"id": rid, **{name: _coerce_scalar(record.get(name)) for name in field_names}}
         for record, rid in zip(records, ids, strict=True)
     ]
-    return _infer_schema(field_names), coerced
+    return schema, coerced

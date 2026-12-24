@@ -38,7 +38,7 @@ langres/
 │   │   ├── resolver.py     # ERModel (aliased Resolver): the class + from_schema / fit / the anchor surface; no matcher="auto"
 │   │   ├── _model_state.py     # ERModel layer: what a model IS — slots, identity, the 3 construction doors, schema binding
 │   │   ├── _model_run.py       # ERModel layer: how it RUNS — block → (compare) → score → cluster; dedupe / compare
-│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
+│   │   ├── _bulk_pairs.py      # the fast path of resolve/dedupe for exactly AllPairsBlocker + StringComparator (text and kind="geo" features) + WeightedAverageMatcher: numpy skips pairs that cannot reach the cut, the ordinary stages score the rest. It mirrors StringComparator.compare + feature.combine_present: change them together
 │   │   ├── _model_persist.py   # ERModel layer: how it PERSISTS — the resolver.json manifest + per-slot sidecars (no pickle)
 │   │   ├── _artifacts.py       # component ⇄ ComponentSpec adapters (the leaf _model_persist serializes each slot with)
 │   │   ├── inputs.py       # normalize_records: raw dicts -> (schema, normalized records); schema inference for a schema-less dedupe()/compare()
@@ -47,9 +47,10 @@ langres/
 │   │   ├── method_registry.py  # ONE MethodSpec registry: judge/method name -> builder + identity (all three dispatch paths resolve here)
 │   │   ├── registry.py     # component config-registry (type_name -> class) for save/load
 │   │   ├── blocker.py, blockers/   # AllPairsBlocker, VectorBlocker
-│   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl)
-│   │   ├── geo.py                  # haversine_metres: distance between coordinates, numpy only; not re-exported from langres.core
+│   │   ├── comparator.py, comparators/  # Comparator ABC (contract) + StringComparator (impl; despite the name it also handles kind="geo" features, which read two fields, so FeatureSpec.name is then a label and not an entity attribute)
+│   │   ├── geo.py                  # haversine_metres (arrays, numpy) + point_distance_metres (one pair, math, much faster): distance between coordinates; change them together; not re-exported from langres.core
 │   │   ├── module.py, modules/, judges/  # Module (judge) ABC + LLMJudge, CascadeJudge, etc.
+│   │   ├── matchers/sequence_classifier.py  # SequenceClassifierMatcher: a yes/no classifier (GPT-2, ...) on the text of a pair; training loop + set_aside (pairs for early stopping). torch/transformers lazy ([semantic]); saves its weights in the sidecar. Override question() to change what is asked
 │   │   ├── clusterer.py            # Clusterer (transitive closure)
 │   │   ├── runs.py, judgement_log.py, trackers/  # → back-compat SHIMS; observability moved to langres.tracking (below). `# TEMPORARY: deleted by the W2 sweep`
 │   │   ├── calibration.py, finetune.py, fit_report.py, methods_prompt.py, methods_calibrate.py  # W2 back-compat shims → langres.training.* (real modules moved; marked `# TEMPORARY: deleted by the W2 sweep`)
@@ -97,10 +98,12 @@ langres/
 │   ├── training/       # fitting/calibrating a matcher (what PRODUCES a tuned model, NOT ER modelling — so it sits beside core, like report/). Imports core one-way; core → training is non-zero by design (resolver.fit + the _exports/_training surface), see tests/test_import_tangle.py
 │   │   ├── finetune.py         # QLoRA/LoRA training (run_finetune, QLoRA, LabeledCandidate); peft/trl/bitsandbytes/torch stay lazy inside QLoRATrainer.train ([finetune])
 │   │   ├── calibration.py      # derive_threshold + the Platt/isotonic Calibrator (sklearn at module scope, [trained])
+│   │   ├── anymatch.py         # anymatch_pairs: the AnyMatch training set from named, labelled datasets. Same names + seed = same pairs: the draws are part of a published comparison, so do not change named_rng or the order of steps
 │   │   ├── fit_report.py       # the FitReport fit digest (held on ERModel.fit_report_)
 │   │   ├── methods_prompt.py   # Bootstrap / MIPRO / GEPA — the prompt-optimize Method objects (dspy lazy)
 │   │   └── methods_calibrate.py # Platt / Isotonic — the score-calibrate Method objects
 │   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...)
+│       ├── mining.py       # training pairs: pairs_from_labels (records + labels, no candidate search), hard matches, negatives, value_pairs, flip, denoise
 │       ├── benchmark.py # the benchmark SPEC (a dataset IS a benchmark): the Benchmark protocol + PairTrack / gold_pairs_from_clusters / DEFAULT_PAIR_GRID a dataset carries. Import-light; the langres.benchmarks harness depends on it ONE-WAY (never data -> benchmarks)
 │       ├── profile_accretion.py # record STREAMS for incremental linking (arXiv 2611.22485): run_stream / score_stream (false merges, missed links) + the paper's prompt. Ships no data; not in registry.py
 │       ├── geoer.py        # GeoER place PAIRS (OSM vs Foursquare/Yelp) with the published split. Ships no data (no licence); no entity clusters, so registry.py lists it as external (loadable=False)

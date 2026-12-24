@@ -55,6 +55,8 @@ Two conventions input normalization relies on:
 - **Flat, scalar fields.** Inferred schemas coerce each value to `str | None`
   (and turn `NaN`/`None` into `None`, never the string `"nan"`). A nested
   `list`/`dict` value raises with guidance — pass an explicit schema for those.
+  The first call fixes the fields for the life of the model: later records are converted
+  the same way, but a field that the first ones did not have is ignored.
 
 ---
 
