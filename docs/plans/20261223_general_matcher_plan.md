@@ -306,3 +306,43 @@ such as `quantization="4bit"`, handled by transformers, saved with the model and
 measurements. Build it after question 1, so that the default rests on numbers. Not every method
 runs on every device, so an unsupported combination has to fail with a clear message instead
 of silently using full precision.
+
+## Research direction: looped transformers
+
+Added on 2026-12-24 at David's request, as something to try later. A looped transformer runs the
+same layers several times instead of having more layers. It gets more computing steps from the
+same number of weights.
+
+**Why it could suit matching**
+
+- The [Ouro paper](https://arxiv.org/abs/2510.25741) (1.4B and 2.6B parameters) reports that loops
+  do not add knowledge but help to combine facts in several steps. Our failure map points the same
+  way: models see how alike two records look, and miss which difference matters. Applying a rule
+  takes several steps: find the detail, compare it, ask the rule.
+- Fewer weights need less memory. Every loop still costs time.
+- The number of loops could follow the difficulty: one for a clear pair, more for an unclear one.
+  That is a cascade inside one model.
+
+**What we could use:** [Ouro-1.4B](https://huggingface.co/ByteDance/Ouro-1.4B) and
+[Ouro-2.6B](https://huggingface.co/ByteDance/Ouro-2.6B), open weights under Apache-2.0. Both run
+their own model code, which has to be read before it is run. Whether they fit on 8 GB has not
+been tried.
+
+**Known problems**
+
+- [A follow-up paper](https://arxiv.org/abs/2605.26733) reports that quality often peaks at some
+  number of loops and then drops sharply, above all in Ouro.
+- A first search found no test on entity matching, classification or reranking. That is not proof
+  that none exists.
+
+**Questions, cheapest first**
+
+1. **Do more loops help on the swapped-rule pairs?** Take one open looped model without training
+   and change only the number of loops. If more loops do not raise the share of followed rules,
+   the main idea is wrong for this model.
+2. **Do they help on hard pairs only?** Compare clear and unclear pairs of the failure map.
+3. **Trained for matching:** the AnyMatch recipe with a looped model and with an ordinary one of
+   the same number of weights, and one of the same computing time. Without the second comparison a
+   gain could simply come from more computing.
+
+Do this after the AnyMatch proof, because question 3 uses the same recipe.
