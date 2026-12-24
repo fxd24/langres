@@ -1,0 +1,102 @@
+{
+ "DBLP-ACM: conference against journal": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 1415,
+  "differ": 31,
+  "differ_and_labelled_match": 0,
+  "matches_that_state_it": 1348
+ },
+ "DBLP-ACM: another year": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 1905,
+  "differ": 190,
+  "differ_and_labelled_match": 0,
+  "matches_that_state_it": 1677
+ },
+ "DBLP-Scholar: conference against journal": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 1709,
+  "differ": 44,
+  "differ_and_labelled_match": 38,
+  "matches_that_state_it": 1692
+ },
+ "DBLP-Scholar: another year": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 2131,
+  "differ": 395,
+  "differ_and_labelled_match": 57,
+  "matches_that_state_it": 1749
+ },
+ "DBLP-ACM: exactly one year apart": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 96,
+  "differ": 96,
+  "differ_and_labelled_match": 0,
+  "matches_that_state_it": 0
+ },
+ "DBLP-Scholar: exactly one year apart": {
+  "condition": "titles at least 95% alike",
+  "both_state_it": 106,
+  "differ": 106,
+  "differ_and_labelled_match": 30,
+  "matches_that_state_it": 30
+ },
+ "Abt-Buy: another colour": {
+  "condition": "none",
+  "both_state_it": 1261,
+  "differ": 510,
+  "differ_and_labelled_match": 6,
+  "matches_that_state_it": 99
+ },
+ "Walmart-Amazon: another colour": {
+  "condition": "none",
+  "both_state_it": 2169,
+  "differ": 697,
+  "differ_and_labelled_match": 1,
+  "matches_that_state_it": 181
+ },
+ "Walmart-Amazon: another capacity": {
+  "condition": "none",
+  "both_state_it": 1155,
+  "differ": 695,
+  "differ_and_labelled_match": 4,
+  "matches_that_state_it": 67
+ },
+ "Amazon-Google: another version number": {
+  "condition": "none",
+  "both_state_it": 469,
+  "differ": 170,
+  "differ_and_labelled_match": 3,
+  "matches_that_state_it": 92
+ },
+ "FEBRL people: first name": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 326,
+  "differ": 49
+ },
+ "FEBRL people: surname": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 330,
+  "differ": 40
+ },
+ "FEBRL people: street": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 320,
+  "differ": 12
+ },
+ "FEBRL people: suburb": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 331,
+  "differ": 16
+ },
+ "FEBRL people: date of birth": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 322,
+  "differ": 3
+ },
+ "FEBRL people: identity number": {
+  "condition": "true matches only; differ = less than 50% alike",
+  "both_state_it": 337,
+  "differ": 11
+ }
+}
