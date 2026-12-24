@@ -13,7 +13,7 @@ our metric code. Only training or running a model ourselves tests the method.
 | [Han et al., *Growing Clusters Lower the Bar*](https://arxiv.org/abs/2611.22485) | Replayed their linker from saved scores | 45,944 of 46,296 decisions agree, 0 differ, 352 undecidable from rounded scores | Reproduced, no model run |
 | DeepBlocker and UniBlocker (blocking) | Rebuilt the candidate sets with our own embeddings | Same candidate counts; recall depends on gold pairs that we could not compare | Partly reproduced |
 | GeoER and Omni (places) | Compared free methods with their printed numbers | Our best free method 92.6; theirs 94.0 and 94.5 (mean of eight sets) | Baseline only, their models were not run |
-| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version from the paper | 79.35 against 81.96 (mean of nine sets, one seed of three) | **In progress** |
+| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version from the paper | 79.10 against 81.96 (mean of nine sets and three seeds) | **In progress** |
 
 Details: [LLM matching](BENCHMARKS.md#4-replicate-a-published-llm-benchmark-offline),
 [records that arrive one by one](BENCHMARKS.md#5-link-records-as-they-arrive),
@@ -29,8 +29,17 @@ seen. All F1 scores use the fixed cutoff 0.5. The protocol was fixed before any 
 | | ABT | AMGO | BEER | DBAC | DBGO | FOZA | ITAM | WAAM | WDC | Mean |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Paper | 86.05 | 55.08 | 96.55 | 93.61 | 90.59 | 100.00 | 90.91 | 61.51 | 63.31 | 81.96 |
-| Our version from the paper, seed 1 | 79.49 | 65.40 | 90.32 | 90.88 | 88.62 | 89.80 | 83.08 | 69.38 | 57.14 | 79.35 |
+| Our version from the paper, mean of three seeds | 81.99 | 61.93 | 90.39 | 92.18 | 88.64 | 90.42 | 83.33 | 65.27 | 57.79 | 79.10 |
+| Standard deviation over the seeds | 4.34 | 4.57 | 2.92 | 1.73 | 0.89 | 1.08 | 6.54 | 4.77 | 1.86 | 0.28 |
+| The same recipe trained with langres, seed 1 | 79.39 | 62.72 | | | | | | | | running |
 | Authors' code, run by us | | | | | | | | | | not run yet |
+
+The mean hardly moves between seeds (79.34, 79.17, 78.80), so the gap of 2.9 points to the paper is not
+luck with the seed. Single datasets do move a lot: Abt-Buy went from 79.5 to 87.0. **One run on one
+dataset therefore says little.** The paper does not say how many seeds its numbers come from.
+
+langres passed its first check against our own research run: 79.39 against 79.49 on ABT and 62.72
+against 65.40 on AMGO, both within the limits fixed before the run. Seven datasets are still open.
 
 ### Our test data was not the same as theirs
 
