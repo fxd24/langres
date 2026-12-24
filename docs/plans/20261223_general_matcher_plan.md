@@ -491,5 +491,12 @@ weights, a third more layers to compute.
   before relying on it.
 - For comparison: split questions gave +4.3 and the 9B +6.3 on the same data.
 
+*Rules* (`repeat_rules.py`, description only). With the repeated layers, Saif 2B follows the swapped
+rules on **92.5%** of the pairs instead of 81.2% (+11.3 [8.7, 13.8]); the 9B in 4 bits reaches 93.7%.
+Capacity rose from 46% to 86%. Unchanged copies and other records are still told apart (100% and
+98%). Most of the gain comes from "this may differ" pairs, which are now called the same (84% to
+97%). The measure without a cutoff was already high and rose only from 98.7 to 99.6, so on these easy
+pairs the repeated layers mainly put the scores on the right side of 0.5.
+
 If the gain holds, the next steps are to combine it with split questions, to try the 9B, and to train
 an adapter only for the repeated layers.

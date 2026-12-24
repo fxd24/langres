@@ -1,0 +1,15 @@
+model,detail,followed,different_if_it_matters,same_if_ignored,auc,auc_not_tone,copies_same,others_different
+unchanged,colour,79.0,100.0,79.0,99.9,100.0,100.0,100.0
+unchanged,capacity,46.0,99.0,46.0,98.4,98.8,100.0,91.7
+unchanged,licence,98.0,98.0,100.0,100.0,99.9,100.0,98.3
+unchanged,version,84.0,100.0,84.0,99.7,99.3,100.0,100.0
+unchanged,address,98.0,100.0,98.0,100.0,100.0,100.0,100.0
+unchanged,venue,82.0,86.0,96.0,94.2,100.0,100.0,81.7
+unchanged,all,81.2,97.2,83.8,98.7,99.7,100.0,95.3
+repeated,colour,99.0,100.0,99.0,100.0,100.0,100.0,98.3
+repeated,capacity,86.0,98.0,88.0,99.3,98.0,100.0,91.7
+repeated,licence,98.0,98.0,100.0,100.0,100.0,100.0,100.0
+repeated,version,91.0,97.0,94.0,99.1,96.3,100.0,100.0
+repeated,address,95.0,95.0,100.0,100.0,100.0,100.0,100.0
+repeated,venue,86.0,86.0,100.0,99.2,99.4,100.0,100.0
+repeated,all,92.5,95.7,96.8,99.6,98.9,100.0,98.3
