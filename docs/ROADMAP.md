@@ -434,6 +434,41 @@ persisted to a local `RunStore` JSONL.
 
 ---
 
+### Later: an agent that improves a matcher (our own "Autofit") — NOT BUILT
+
+**Goal:** give langres a dataset and some labels, and an AI agent improves the matcher step by step.
+The idea comes from [Autofit](https://github.com/PriorLabs/autofit), which does this for tables, and
+from the way we found our own results. Today `langres.optimize` only tries settings from a list
+that a person wrote, and only for finding candidate pairs.
+
+**One round:**
+
+1. Look at the mistakes and sort them by cause (the failure map).
+2. Propose one change: another question, a rule in words, split questions, a model, a blend, or
+   training data.
+3. Run it on the same fixed pairs, within a budget for time and money.
+4. Keep it only if the gain is larger than chance.
+5. Write down what was tried, what happened and what we learned, **including the failures**.
+
+**What makes it ours:** Autofit improves columns of a table. Our agent has to find out *which
+differences matter*, propose that as a rule in words, and let the user confirm or correct it.
+
+**Learning from our own process:** every run leaves a short lesson with its evidence. A person decides
+which lessons become general rules in [How we get better results](RESEARCH_PRINCIPLES.md), and the
+agent reads that page before it starts.
+
+**Rules it must not be able to break:** the metric and the pairs are locked; the final test pairs stay
+hidden from it; every trained model and every answer is kept; nothing paid and no data sent out
+without permission.
+
+**Order of work:**
+
+1. Do one full round by hand with the parts we have, and note every step that needed judgement.
+2. Let `langres.optimize` accept only gains larger than chance.
+3. Extend it from finding candidate pairs to matching.
+4. Only then add the agent, and compare it with the plain model and with a simple search on datasets
+   it has never seen. If it does not beat the simple search, we do not need it.
+
 ## 7. Mapping to the first production consumer
 
 | Consumer task | langres milestone |

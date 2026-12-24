@@ -59,6 +59,7 @@ cost us a mistake first. Add to this page when a project or a mistake teaches us
 | Standard first tests for a new dataset | Plain question, rule in the question, split questions, then the winners together | Only run by hand |
 | Check that a pair scores the same alone and in a batch | Rule 9 | Not built as a general check |
 | A fixed set of tasks to test the search itself | Autofit runs its agent on real Kaggle competitions and compares with the plain model | Idea |
+| Our own agent that improves a matcher | Combines these rules with the failure map; planned in the [roadmap](ROADMAP.md) | Future work |
 | TabPFN to combine the answers of split questions | It is made for small tables. Licence, price and where the data goes must be checked first | Idea |
 
 ## Who we learned from
