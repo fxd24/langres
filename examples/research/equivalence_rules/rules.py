@@ -199,11 +199,12 @@ def blocks(rules: list[Rule]) -> dict[str, str]:
         ],
     )
     by_id = {r.id: r for r in rules}
+    order = list(by_id)
     out["table conflicts"] = table(
         ["One rule", "Another rule"],
         [
             [f"{by_id[a].rule} (`{a}`)", f"{by_id[b].rule} (`{b}`)"]
-            for a, b in sorted(conflicts, key=lambda c: [r.id for r in rules].index(c[0]))
+            for a, b in sorted(conflicts, key=lambda c: (order.index(c[0]), order.index(c[1])))
         ],
     ).replace("---:", "---")
     return {k: str(v) for k, v in out.items()}
