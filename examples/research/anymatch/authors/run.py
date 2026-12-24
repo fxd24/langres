@@ -6,6 +6,9 @@
 wrapped, not edited, so that the best model is saved after training. ``--epochs`` shortens a run to
 measure speed and memory; such a run is not a result.
 
+Their batch of 64 needs more than 8 GB. Gradient checkpointing computes intermediate values twice
+instead of keeping them, with the same dropout masks, so it changes the time and not the method.
+
 Two runs with one seed will not give the same weights: their script creates the new classification
 layer before it sets the seed.
 """
@@ -39,10 +42,12 @@ def main() -> None:
         if epochs:
             kwargs["epochs"] = epochs
         kwargs["save_result_prefix"] = str(target_dir / "log")
+        args[1].gradient_checkpointing_enable()
         start = time.time()
         best = train(*args, **kwargs)
         print("SECONDS", round(time.time() - start), flush=True)
         print("PEAK_MIB", torch.cuda.max_memory_reserved() // 2**20, flush=True)
+        best.gradient_checkpointing_disable()
         best.save_pretrained(target_dir / "model")
         answers.clear()  # what follows is the test
         return best
