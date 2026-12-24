@@ -71,6 +71,9 @@
 
 ### Fixed
 
+- On macOS, running a torch model after a FAISS search crashed or hung forever, for example
+  when training a matcher in a pipeline with embedding search. langres now sets
+  `OMP_NUM_THREADS=1` on macOS when it loads FAISS, unless you have set it yourself.
 - **A model that inferred its schema now loads in a new process.** Without `schema=`,
   `save` stored only a generated schema name, so `load` raised `SchemaNotRegistered`
   anywhere else. It now also stores the field names, and `load` rebuilds the schema from
