@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-import tempfile
 import time
 from functools import cache
 from pathlib import Path
@@ -95,8 +94,10 @@ class History(NoOpTracker):
         print(self.run, self.epochs[-1], flush=True)
 
 
-def execute(run: str, value: dict[str, Any], tests: dict[str, Any], base: str) -> dict[str, Any]:
-    """Train, save, load, score."""
+def execute(
+    run: str, value: dict[str, Any], tests: dict[str, Any], base: str, models: Path
+) -> dict[str, Any]:
+    """Train, save to ``models/run``, load, score. The saved pipeline stays."""
     history = History(run)
     matcher: SequenceClassifierMatcher[Any] = SequenceClassifierMatcher(base)
     matcher.fit(
@@ -107,9 +108,11 @@ def execute(run: str, value: dict[str, Any], tests: dict[str, Any], base: str) -
         tracker=history,
     )
     schema = _schema(tuple(tests["test"][0][0]))
-    with tempfile.TemporaryDirectory() as folder:
-        Resolver.from_schema(schema, matcher=matcher, threshold=0.5).save(folder)
-        trained = Resolver.load(folder).module
+    folder = models / run
+    if folder.exists():  # left over from a run that did not finish
+        folder.rename(folder.with_name(f"{run}.unfinished-{int(time.time())}"))
+    Resolver.from_schema(schema, matcher=matcher, threshold=0.5).save(folder)
+    trained = Resolver.load(folder).module
     predictions = {
         name: {
             "ids": [r[3] for r in rows],
@@ -141,6 +144,7 @@ def main() -> None:
     parser.add_argument("run")
     parser.add_argument("--box", type=Path, default=Path("tmp/anymatch/library"))
     parser.add_argument("--out", type=Path, default=Path("out_library"))
+    parser.add_argument("--models", type=Path, default=Path("models"), help="trained pipelines")
     parser.add_argument("--check-only", action="store_true", help="stop before training")
     args = parser.parse_args()
     done = args.out / f"{args.run}.json"
@@ -158,7 +162,9 @@ def main() -> None:
     import torch
     from huggingface_hub import snapshot_download
 
-    result = execute(args.run, value, tests, snapshot_download(MODEL, revision=REVISION))
+    result = execute(
+        args.run, value, tests, snapshot_download(MODEL, revision=REVISION), args.models
+    )
     if torch.cuda.is_available():
         print(args.run, "peak MiB", torch.cuda.max_memory_allocated() // 2**20, flush=True)
     args.out.mkdir(parents=True, exist_ok=True)

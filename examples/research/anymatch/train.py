@@ -220,6 +220,9 @@ def main() -> int:
 
     # Only now, with the epoch chosen, is the target's file read, and only its test sets.
     model.load_state_dict(best["state"])
+    folder = args.out.parent / "models" / args.run  # training costs time and power: keep the result
+    model.save_pretrained(folder)
+    tokenizer.save_pretrained(folder)
     predictions = {}
     for name, rows in read(args.box / "pairs" / f"{target}.json.gz").items():
         if name == "valid":
