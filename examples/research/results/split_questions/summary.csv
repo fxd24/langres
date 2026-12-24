@@ -1,0 +1,7 @@
+model,comparison,mean_gain,low,high
+glide,split minus plain,2.6,0.7,4.5
+glide,split minus rule,3.8,1.9,5.7
+glide,fitted minus plain,4.7,2.6,6.7
+saif,split minus plain,4.3,2.6,5.9
+saif,split minus rule,0.5,-1.2,2.3
+saif,fitted minus plain,5.2,3.3,7.0

@@ -49,6 +49,24 @@ products, too few for people.
   evidence. The rule for publications says that versions of a paper differ. DBLP-Scholar
   labels some extended versions and reports as the same paper, which may be why it lost: a
   rule has to fit the labels of the dataset, not only the data type.
+- **Asking about each detail and applying the rule outside the model works for both models**
+  (2026-12-24, `split_questions.py`). The model says for each detail whether the two records state
+  a different one. The rule is a plain list of the details that count. Mean F1 over the eight
+  datasets, on the check half, each way with its own cutoff:
+
+  | | Glide 2B | Saif 2B |
+  |---|---:|---:|
+  | One plain question | 85.1 | 84.0 |
+  | One question that contains the rule | 83.8 | 87.8 |
+  | **Split questions, rule outside the model** | **87.6** | **88.3** |
+  | Split questions, weights learned from labels | 89.7 | 89.3 |
+  | Split minus plain, 95% interval | +2.6 [0.7, 4.5] | +4.3 [2.6, 5.9] |
+  | Split minus rule in the question | +3.8 [1.9, 5.7] | +0.5 [-1.2, 2.3] |
+
+  So for Saif it is as good as a rule in the question, and for Glide it is better. It costs
+  one extra question per detail (three to six). It lost on DBLP-Scholar with Saif (-5.9), the
+  dataset whose labels do not fit our rule for publications. The check half had been scored once
+  before, for the test above. The learned version needs labelled pairs.
 - Two small models and one analyst. The reasons have not been checked by a second reader.
 
 **What follows for langres:** the rule for "the same" should be something that a user
