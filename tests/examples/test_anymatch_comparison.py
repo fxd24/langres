@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -67,7 +68,7 @@ def test_other_pairs_or_labels_are_a_failure(change: dict[str, Any]) -> None:
 
 
 def test_a_run_trains_saves_loads_and_scores(
-    tiny_gpt2: str, monkeypatch: pytest.MonkeyPatch
+    tiny_gpt2: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from examples.research.anymatch.library_run import execute
     from langres.core.matchers import sequence_classifier
@@ -81,7 +82,11 @@ def test_a_run_trains_saves_loads_and_scores(
         for i in range(40)
     ]  # fmt: skip
     value = {"seed": 1, "train": rows, "valid": {"X": rows[:10]}}
-    result = execute("full__ABT__s1", value, {"test": rows[:8], "paper_test": rows[:4]}, tiny_gpt2)
+    tests = {"test": rows[:8], "paper_test": rows[:4]}
+    result = execute("full__ABT__s1", value, tests, tiny_gpt2, tmp_path)
+    assert list((tmp_path / "full__ABT__s1").rglob("*.safetensors"))  # the weights are kept
+    execute("full__ABT__s1", value, tests, tiny_gpt2, tmp_path)
+    assert len(list(tmp_path.iterdir())) == 2  # an earlier folder is moved aside, not replaced
     assert len(result["history"]) == 2 and result["best_epoch"] in (0, 1)
     assert result["predictions"]["paper_test"]["ids"] == ["0", "1", "2", "3"]
     assert result["predictions"]["paper_test"]["probabilities"] == pytest.approx(
