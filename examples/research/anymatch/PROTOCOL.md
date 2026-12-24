@@ -161,3 +161,10 @@ takes part in this work, other than the matcher itself.
   on the GPU box. The hard matches chosen there differ slightly from those chosen on the laptop
   (`results/platform_check.json`), so the library's training pairs will be built on the laptop, as
   the research texts were. The acceptance rule does not change.
+- 2026-12-24, 01:56, no test score of a trained model read, neither of the research runs nor of langres:
+  the comparison with langres is ready. `library_build.py` records what
+  `AnyMatch().fit_matcher(...)` hands to the classifier, `library_run.py` trains with it on the
+  GPU box and scores the test pairs after saving and loading the pipeline, `compare.py` applies
+  the rule of the plan, section 4, unchanged. Two details that the plan left open: both rules
+  use the test pairs of the paper (`paper_test`), and `s` uses the variance with n - 1, as in
+  `tolerance_check.py`. langres has no checkpoints, so one run keeps the GPU until it is done.
