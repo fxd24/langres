@@ -1,0 +1,56 @@
+{
+ "small": {
+  "correct library": {
+   "three seeds needed": 0.119,
+   "mean F1 passes": 0.934,
+   "decisions pass on every target": 0.997,
+   "accepted": 0.932,
+   "first check (ABT, AMGO) passes": 1.0,
+   "a given target is outside the lowest and highest seed": 0.495
+  },
+  "wrong library": {
+   "three seeds needed": 0.114,
+   "mean F1 passes": 0.0,
+   "decisions pass on every target": 0.001,
+   "accepted": 0.0,
+   "first check (ABT, AMGO) passes": 0.039,
+   "a given target is outside the lowest and highest seed": 1.0
+  }
+ },
+ "medium": {
+  "correct library": {
+   "three seeds needed": 0.891,
+   "mean F1 passes": 0.93,
+   "decisions pass on every target": 0.992,
+   "accepted": 0.923,
+   "first check (ABT, AMGO) passes": 0.998,
+   "a given target is outside the lowest and highest seed": 0.497
+  },
+  "wrong library": {
+   "three seeds needed": 0.901,
+   "mean F1 passes": 0.002,
+   "decisions pass on every target": 0.319,
+   "accepted": 0.001,
+   "first check (ABT, AMGO) passes": 0.638,
+   "a given target is outside the lowest and highest seed": 0.957
+  }
+ },
+ "large": {
+  "correct library": {
+   "three seeds needed": 1.0,
+   "mean F1 passes": 0.939,
+   "decisions pass on every target": 0.95,
+   "accepted": 0.898,
+   "first check (ABT, AMGO) passes": 0.987,
+   "a given target is outside the lowest and highest seed": 0.519
+  },
+  "wrong library": {
+   "three seeds needed": 0.999,
+   "mean F1 passes": 0.343,
+   "decisions pass on every target": 0.666,
+   "accepted": 0.278,
+   "first check (ABT, AMGO) passes": 0.877,
+   "a given target is outside the lowest and highest seed": 0.753
+  }
+ }
+}

@@ -1,0 +1,540 @@
+{
+ "datasets": {
+  "ABT": {
+   "sizes": {
+    "train": [
+     616,
+     5743
+    ],
+    "valid": [
+     206,
+     1916
+    ],
+    "test": [
+     206,
+     1916
+    ],
+    "paper_test": [
+     206,
+     1206
+    ]
+   },
+   "columns": {
+    "name": {
+     "equal_in_matches": 0.013,
+     "equal_in_non_matches": 0.0
+    },
+    "description": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "price": {
+     "equal_in_matches": 0.0162,
+     "equal_in_non_matches": 0.0004
+    }
+   },
+   "mining_seed_1": {
+    "matches": 616,
+    "matches_missed": 446,
+    "forest_f1_out_of_fold": 34.62
+   },
+   "string_sim_f1": 3.7037037037037033,
+   "string_sim_f1_with_label_columns": 3.7037037037037033
+  },
+  "AMGO": {
+   "sizes": {
+    "train": [
+     699,
+     6874
+    ],
+    "valid": [
+     234,
+     2293
+    ],
+    "test": [
+     234,
+     2293
+    ],
+    "paper_test": [
+     234,
+     1234
+    ]
+   },
+   "columns": {
+    "title": {
+     "equal_in_matches": 0.0343,
+     "equal_in_non_matches": 0.0052
+    },
+    "manufacturer": {
+     "equal_in_matches": 0.1116,
+     "equal_in_non_matches": 0.0185
+    },
+    "price": {
+     "equal_in_matches": 0.1016,
+     "equal_in_non_matches": 0.0185
+    }
+   },
+   "mining_seed_1": {
+    "matches": 699,
+    "matches_missed": 489,
+    "forest_f1_out_of_fold": 33.71
+   },
+   "string_sim_f1": 39.601990049751244,
+   "string_sim_f1_with_label_columns": 39.601990049751244
+  },
+  "BEER": {
+   "sizes": {
+    "train": [
+     40,
+     268
+    ],
+    "valid": [
+     14,
+     91
+    ],
+    "test": [
+     14,
+     91
+    ],
+    "paper_test": [
+     14,
+     91
+    ]
+   },
+   "columns": {
+    "Beer_Name": {
+     "equal_in_matches": 0.2,
+     "equal_in_non_matches": 0.0
+    },
+    "Brew_Factory_Name": {
+     "equal_in_matches": 0.375,
+     "equal_in_non_matches": 0.0044
+    },
+    "Style": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "ABV": {
+     "equal_in_matches": 0.4,
+     "equal_in_non_matches": 0.0263
+    }
+   },
+   "mining_seed_1": {
+    "matches": 40,
+    "matches_missed": 6,
+    "forest_f1_out_of_fold": 86.08
+   },
+   "string_sim_f1": 29.545454545454547,
+   "string_sim_f1_with_label_columns": 29.545454545454547
+  },
+  "DBAC": {
+   "sizes": {
+    "train": [
+     1332,
+     7417
+    ],
+    "valid": [
+     444,
+     2473
+    ],
+    "test": [
+     444,
+     2473
+    ],
+    "paper_test": [
+     250,
+     1250
+    ]
+   },
+   "columns": {
+    "title": {
+     "equal_in_matches": 0.8821,
+     "equal_in_non_matches": 0.0232
+    },
+    "authors": {
+     "equal_in_matches": 0.268,
+     "equal_in_non_matches": 0.0168
+    },
+    "venue": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "year": {
+     "equal_in_matches": 1.0,
+     "equal_in_non_matches": 0.1395
+    }
+   },
+   "mining_seed_1": {
+    "matches": 1332,
+    "matches_missed": 24,
+    "forest_f1_out_of_fold": 98.09
+   },
+   "string_sim_f1": 73.93939393939394,
+   "string_sim_f1_with_label_columns": 73.93939393939394
+  },
+  "DBGO": {
+   "sizes": {
+    "train": [
+     3207,
+     17223
+    ],
+    "valid": [
+     1070,
+     5742
+    ],
+    "test": [
+     1070,
+     5742
+    ],
+    "paper_test": [
+     250,
+     1250
+    ]
+   },
+   "columns": {
+    "title": {
+     "equal_in_matches": 0.4899,
+     "equal_in_non_matches": 0.0334
+    },
+    "authors": {
+     "equal_in_matches": 0.2725,
+     "equal_in_non_matches": 0.0096
+    },
+    "venue": {
+     "equal_in_matches": 0.0025,
+     "equal_in_non_matches": 0.0004
+    },
+    "year": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    }
+   },
+   "mining_seed_1": {
+    "matches": 3207,
+    "matches_missed": 382,
+    "forest_f1_out_of_fold": 89.54
+   },
+   "string_sim_f1": 59.43970767356882,
+   "string_sim_f1_with_label_columns": 59.43970767356882
+  },
+  "FOZA": {
+   "sizes": {
+    "train": [
+     66,
+     567
+    ],
+    "valid": [
+     22,
+     190
+    ],
+    "test": [
+     22,
+     189
+    ],
+    "paper_test": [
+     22,
+     189
+    ]
+   },
+   "columns": {
+    "name": {
+     "equal_in_matches": 0.7576,
+     "equal_in_non_matches": 0.002
+    },
+    "addr": {
+     "equal_in_matches": 0.6212,
+     "equal_in_non_matches": 0.006
+    },
+    "city": {
+     "equal_in_matches": 0.5606,
+     "equal_in_non_matches": 0.5689
+    },
+    "phone": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "type": {
+     "equal_in_matches": 0.2121,
+     "equal_in_non_matches": 0.0319
+    },
+    "class": {
+     "equal_in_matches": 1.0,
+     "equal_in_non_matches": 0.0
+    }
+   },
+   "mining_seed_1": {
+    "matches": 66,
+    "matches_missed": 7,
+    "forest_f1_out_of_fold": 92.19
+   },
+   "string_sim_f1": 21.782178217821784,
+   "string_sim_f1_with_label_columns": 22.0
+  },
+  "ITAM": {
+   "sizes": {
+    "train": [
+     78,
+     321
+    ],
+    "valid": [
+     27,
+     109
+    ],
+    "test": [
+     27,
+     109
+    ],
+    "paper_test": [
+     27,
+     109
+    ]
+   },
+   "columns": {
+    "Song_Name": {
+     "equal_in_matches": 0.4744,
+     "equal_in_non_matches": 0.0
+    },
+    "Artist_Name": {
+     "equal_in_matches": 0.9359,
+     "equal_in_non_matches": 0.7942
+    },
+    "Album_Name": {
+     "equal_in_matches": 0.4359,
+     "equal_in_non_matches": 0.0782
+    },
+    "Genre": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "Price": {
+     "equal_in_matches": 0.9231,
+     "equal_in_non_matches": 0.6543
+    },
+    "CopyRight": {
+     "equal_in_matches": 0.1026,
+     "equal_in_non_matches": 0.1152
+    },
+    "Time": {
+     "equal_in_matches": 0.7436,
+     "equal_in_non_matches": 0.0
+    },
+    "Released": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    }
+   },
+   "mining_seed_1": {
+    "matches": 78,
+    "matches_missed": 4,
+    "forest_f1_out_of_fold": 96.73
+   },
+   "string_sim_f1": 51.28205128205128,
+   "string_sim_f1_with_label_columns": 51.28205128205128
+  },
+  "WAAM": {
+   "sizes": {
+    "train": [
+     576,
+     6144
+    ],
+    "valid": [
+     193,
+     2049
+    ],
+    "test": [
+     193,
+     2049
+    ],
+    "paper_test": [
+     193,
+     1193
+    ]
+   },
+   "columns": {
+    "title": {
+     "equal_in_matches": 0.066,
+     "equal_in_non_matches": 0.0
+    },
+    "category": {
+     "equal_in_matches": 0.0434,
+     "equal_in_non_matches": 0.0523
+    },
+    "brand": {
+     "equal_in_matches": 0.809,
+     "equal_in_non_matches": 0.7315
+    },
+    "modelno": {
+     "equal_in_matches": 0.4392,
+     "equal_in_non_matches": 0.0
+    },
+    "price": {
+     "equal_in_matches": 0.0885,
+     "equal_in_non_matches": 0.0111
+    }
+   },
+   "mining_seed_1": {
+    "matches": 576,
+    "matches_missed": 245,
+    "forest_f1_out_of_fold": 69.83
+   },
+   "string_sim_f1": 29.017160686427456,
+   "string_sim_f1_with_label_columns": 29.017160686427456
+  },
+  "WDC": {
+   "sizes": {
+    "train": [
+     500,
+     2500
+    ],
+    "valid": [
+     500,
+     2500
+    ],
+    "test": [
+     500,
+     4500
+    ],
+    "paper_test": [
+     250,
+     1239
+    ]
+   },
+   "columns": {
+    "brand": {
+     "equal_in_matches": 0.086,
+     "equal_in_non_matches": 0.046
+    },
+    "title": {
+     "equal_in_matches": 0.0,
+     "equal_in_non_matches": 0.0
+    },
+    "description": {
+     "equal_in_matches": 0.002,
+     "equal_in_non_matches": 0.0015
+    },
+    "price": {
+     "equal_in_matches": 0.022,
+     "equal_in_non_matches": 0.0045
+    },
+    "priceCurrency": {
+     "equal_in_matches": 0.164,
+     "equal_in_non_matches": 0.1615
+    }
+   },
+   "mining_seed_1": {
+    "matches": 500,
+    "matches_missed": 385,
+    "forest_f1_out_of_fold": 28.93
+   },
+   "string_sim_f1": 13.98176291793313,
+   "string_sim_f1_with_label_columns": 13.98176291793313
+  }
+ },
+ "overlap": {
+  "ABT": {
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0008298755186721991,
+   "WDC": 0.0
+  },
+  "AMGO": {
+   "ABT": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.00076103500761035,
+   "WDC": 0.0
+  },
+  "BEER": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0,
+   "WDC": 0.0
+  },
+  "DBAC": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBGO": 0.962059620596206,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0,
+   "WDC": 0.0
+  },
+  "DBGO": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.4967447916666667,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0,
+   "WDC": 0.0
+  },
+  "FOZA": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0,
+   "WDC": 0.0
+  },
+  "ITAM": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "WAAM": 0.0,
+   "WDC": 0.0
+  },
+  "WAAM": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WDC": 0.0
+  },
+  "WDC": {
+   "ABT": 0.0,
+   "AMGO": 0.0,
+   "BEER": 0.0,
+   "DBAC": 0.0,
+   "DBGO": 0.0,
+   "FOZA": 0.0,
+   "ITAM": 0.0,
+   "WAAM": 0.0
+  }
+ },
+ "dropped": {
+  "ABT": [],
+  "AMGO": [],
+  "BEER": [],
+  "DBAC": [
+   "DBGO"
+  ],
+  "DBGO": [
+   "DBAC"
+  ],
+  "FOZA": [],
+  "ITAM": [],
+  "WAAM": [],
+  "WDC": []
+ }
+}
