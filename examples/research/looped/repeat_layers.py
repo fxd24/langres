@@ -18,6 +18,8 @@ variants.
 * **What counts.** Only the winner is run on all pairs. Mean weighted F1 on the check half, winner
   minus unchanged model, each with its own cutoffs from the analyst half. Repeating helps if the
   95% interval is above 0 (bootstrap over left records within datasets, 2,000 resamples, seed 0).
+* **Follow-up, planned after the gain on the datasets was known:** the swapped-rule pairs with the
+  same winner, ``winner 0 8 SWAP_DIR OUT swap``. Description only, no success criterion.
 * **Cost.** A gain has to be read against the extra layers, which also cost time.
 
 On the GPU machine, next to ``failure_map_gpu.py``: ``trace SWAP_DIR OUT``,
@@ -114,8 +116,12 @@ def screen(source: Path, target: Path) -> None:
     print("DONE screen", flush=True)
 
 
-def winner(start: int, length: int, source: str, target: str) -> None:
+def winner(start: int, length: int, source: str, target: str, mode: str = "plain") -> None:
     gpu = load()
+    if mode == "swap":
+        from rule_swap import question
+
+        gpu.question = question
     model = gpu._model.model.model
     repeat(gpu, (list(model.layers), list(model.config.layer_types)), start, length)
     sys.argv = [sys.argv[0], "saif", source, target]
@@ -262,7 +268,7 @@ def score(plain: Path, repeated: Path) -> None:
 if __name__ == "__main__":
     command, *rest = sys.argv[1:]
     if command == "winner":
-        winner(int(rest[0]), int(rest[1]), rest[2], rest[3])
+        winner(int(rest[0]), int(rest[1]), *rest[2:])
     else:
         {"build": build, "trace": trace, "screen": screen, "pick": pick, "score": score}[command](
             *map(Path, rest)

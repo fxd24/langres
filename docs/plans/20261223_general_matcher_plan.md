@@ -466,4 +466,24 @@ under 3B and harms those of 7B and more. We found nothing on matching. For Ouro,
 the search instead of repeating the first one. We know these papers from search summaries and have
 not read them in full.
 
-If a block helps, the next step is to train an adapter only for the repeated layers.
+**Results (2026-12-24), Saif 2B.**
+
+*Trace.* Up to layer 13 of 24, copying the state of the last word moves almost nothing of the answer
+(1% or less). Then it moves in jumps: 13% at layer 16, 47% at layer 20, 61% at layer 23 and, by
+construction, 100% at layer 24. Layers 4, 8, 12, 16, 20 and 24 are the only ones with full attention
+over the text. This shows when the last word receives the decision. It does not show where the model
+works it out, and the early layers may well do that in the states of the other words.
+
+*Repeat.* The best of 85 blocks was **layers 1 to 8, run twice**: mean AUC 0.985 against 0.979 on the
+pairs used for choosing. On the check half, the mean F1 over the eight datasets rose from 84.0 to
+**86.5: +2.4 [0.5, 4.2]**, which meets the criterion fixed before the run. No training, no extra
+weights, a third more layers to compute.
+
+- Most of it comes from Abt-Buy (+8.4), FEBRL people (+4.8) and Amazon-Google (+3.6). DBLP-Scholar
+  lost 1.2.
+- It is one model and one winner, and the interval nearly reaches 0. Repeat it on another model
+  before relying on it.
+- For comparison: split questions gave +4.3 and the 9B +6.3 on the same data.
+
+If the gain holds, the next steps are to combine it with split questions, to try the 9B, and to train
+an adapter only for the repeated layers.
