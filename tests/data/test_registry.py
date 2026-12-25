@@ -1,5 +1,6 @@
 """Tests for the import-light benchmark registry (Wave B)."""
 
+import ast
 import subprocess
 import sys
 from pathlib import Path
@@ -180,6 +181,39 @@ def test_external_only_entry_raises_actionable_error(monkeypatch: pytest.MonkeyP
     assert "external-only" in message
     assert "https://example.org/data" in message  # the fetch hint is surfaced
     assert "Licence of the data: not stated (https://example.org/about)" in message
+
+
+def test_licence_and_source_are_optional_for_your_own_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    own = BenchmarkEntry(
+        name="own",
+        task="linkage",
+        domain="product",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        fetch_hint="Ask me.",
+    )
+    monkeypatch.setitem(registry._BENCHMARKS, "own", own)
+    with pytest.raises(
+        ExternalBenchmarkError, match=r"Ask me\. Licence of the data: not stated\.$"
+    ):
+        get_benchmark("own")
+
+
+def test_every_built_in_entry_sets_licence_and_source_itself() -> None:
+    """A forgotten licence would silently read "not stated", so look at the source code."""
+    tree = ast.parse(Path(registry.__file__).read_text(encoding="utf-8"))
+    entries = [
+        {keyword.arg for keyword in node.keywords}
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "BenchmarkEntry"
+    ]
+    assert len(entries) == len(_EXPECTED_NAMES)
+    assert all({"license", "source_url"} <= keywords for keywords in entries)
 
 
 @pytest.mark.parametrize("entry", list_benchmarks(), ids=lambda entry: entry.name)

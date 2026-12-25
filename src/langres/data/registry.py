@@ -96,10 +96,11 @@ class BenchmarkEntry:
         loader_symbol: Attribute in ``module_path`` that is (or builds) the
             benchmark — a ``Benchmark`` **class** (instantiated with ``()``) or an
             already-built instance.
-        license: The licence of the data as its source states it, or ``"not stated"``.
-        source_url: The page that states it or, if none does, where the data comes from.
         fetch_hint: For ``loadable=False`` entries, where/how to obtain the data;
             surfaced in the external-only error. ``None`` for loadable entries.
+        license: The licence of the data as its source states it, or ``"not stated"``.
+        source_url: The page that states it or, if none does, where the data comes from.
+            Every entry in this module sets both.
     """
 
     name: str
@@ -108,9 +109,9 @@ class BenchmarkEntry:
     loadable: bool
     module_path: str
     loader_symbol: str
-    license: str
-    source_url: str
     fetch_hint: str | None = None
+    license: str = "not stated"
+    source_url: str = ""
 
 
 #: The static manifest. Populated by :func:`register` at module import; the
@@ -191,10 +192,11 @@ def get_benchmark(name: str) -> Benchmark[Any]:
     """
     entry = _get_entry(name)
     if not entry.loadable:
+        source = f" ({entry.source_url})" if entry.source_url else ""
         raise ExternalBenchmarkError(
             f"Benchmark {name!r} is external-only and cannot be auto-loaded; "
             f"fetch it manually: {entry.fetch_hint or entry.module_path} "
-            f"Licence of the data: {entry.license} ({entry.source_url})."
+            f"Licence of the data: {entry.license}{source}."
         )
     try:
         module = importlib.import_module(entry.module_path)

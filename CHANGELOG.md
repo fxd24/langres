@@ -61,7 +61,7 @@
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#9-german-and-english-offers).
 - **Every benchmark states the licence of its data:** `BenchmarkEntry.license` and
   `BenchmarkEntry.source_url`, also shown when you ask for a dataset that langres does not
-  ship. Both are required when you register your own entry. The notes on Walmart-Amazon and
+  ship. Both are optional for your own entries. The notes on Walmart-Amazon and
   WDC computers no longer claim CC-BY 4.0, because no source states it.
 - **`langres.core.geo.haversine_metres`** gives the distance in metres between
   coordinates, for numbers or arrays. `point_distance_metres` does the same for one pair,
