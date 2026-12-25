@@ -536,7 +536,7 @@ def percent(value: float | None) -> str:
     return "" if value is None else f"{100 * value:.1f}"
 
 
-def _table(head: Sequence[str], rows: Iterable[Sequence[object]]) -> list[str]:
+def markdown_table(head: Sequence[str], rows: Iterable[Sequence[object]]) -> list[str]:
     return [
         "| " + " | ".join(head) + " |",
         "|---|" + "---:|" * (len(head) - 1),
@@ -572,7 +572,7 @@ def render_report(results: dict[str, Any]) -> str:
         "The cutoffs see every pair of the dataset but one, so these values are for comparing",
         "datasets and not for reporting quality.",
         "",
-        *_table(
+        *markdown_table(
             (
                 "Dataset",
                 "Pairs",
@@ -600,7 +600,7 @@ def render_report(results: dict[str, Any]) -> str:
         "",
         "Test F1 where a split is published, with the cutoff chosen on train and valid:",
         "",
-        *_table(
+        *markdown_table(
             ("Dataset", "Train", "Valid", "Test", "Title", "All fields"),
             (
                 (
@@ -620,7 +620,7 @@ def render_report(results: dict[str, Any]) -> str:
         "`Repeated` pairs have the same two ids as an earlier row. `Contradicting` pairs have",
         "the same text on both sides but two different labels.",
         "",
-        *_table(
+        *markdown_table(
             ("Dataset", "No label", "Repeated", "Contradicting"),
             (
                 (n, f["unlabelled"], f["repeated_pairs"], f["contradicting_texts"])
@@ -636,7 +636,7 @@ def render_report(results: dict[str, Any]) -> str:
         "Found by rule, so a hint and not a verdict. A pair can count in several columns; `any`",
         "counts it once.",
         "",
-        *_table(
+        *markdown_table(
             ("Dataset", *DOUBTS.values(), "any"),
             (
                 (name, *(len(found["doubts"][r]) or "" for r in DOUBTS), flagged[name] or "")
@@ -650,7 +650,7 @@ def render_report(results: dict[str, Any]) -> str:
         "named field, as matches / non-matches. If the two columns differ clearly, the field is",
         "part of what the labels mean by `the same`.",
         "",
-        *_table(
+        *markdown_table(
             ("Dataset", "Field", "Field equal", "Field different"),
             (
                 (
@@ -674,7 +674,7 @@ def render_report(results: dict[str, Any]) -> str:
         "by the same key.",
         "Combinations that share nothing are left out, and so are those of two shipped datasets.",
         "",
-        *_table(
+        *markdown_table(
             ("Datasets", "Compared by", "Records of the first", "Records of the second")
             + ("Same pairs", "With other label"),
             (
