@@ -55,6 +55,10 @@
   three FlexER datasets, where a pair can be the same brand but not the same product. No data
   is shipped; `examples/research/flexer_audit.py` downloads and audits it. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#8-several-meanings-of-the-same).
+- **German product offers with an English translation:** `langres.data.billiger` reads the
+  recommended setting of Billiger.de Products. No data is shipped, because the source states no
+  licence; `examples/research/billiger_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#9-german-and-english-offers).
 - **Every benchmark states the licence of its data:** `BenchmarkEntry.license` and
   `BenchmarkEntry.source_url`, also shown when you ask for a dataset that langres does not
   ship. Both are required when you register your own entry. The notes on Walmart-Amazon and

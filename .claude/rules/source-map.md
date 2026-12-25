@@ -109,6 +109,7 @@ langres/
 │       ├── geoer.py        # GeoER place PAIRS (OSM vs Foursquare/Yelp) with the published split. Ships no data (no licence); no entity clusters, so registry.py lists it as external (loadable=False)
 │       ├── magellan_784.py # the 24 small Magellan "784" pair sets, one loader. Ships no data (no licence); published split only for restaurants2 and movies1; external in registry.py
 │       ├── flexer.py   # the 3 FlexER product pair sets, one label per meaning of "the same". Ships no data; external in registry.py
+│       ├── billiger.py # Billiger.de Products (German + English offers), recommended setting only. Ships no data (no licence); external in registry.py
 │       └── registry.py # name→benchmark manifest: list_benchmarks() / get_benchmark()
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)
