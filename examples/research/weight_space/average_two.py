@@ -7,24 +7,26 @@
 
 Fixed before the first run: one half and one half, cutoff 0.5, nothing chosen on test pairs.
 For comparison: each model alone, and the mean of the two answers (which needs both models).
-Pairs: the validation pairs (datasets seen in training) and the test pairs of the unseen dataset.
+Pairs: 400 validation pairs (datasets seen in training) and the test pairs of the unseen dataset.
 """
 
 from __future__ import annotations
 
 import json
+import random
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
 import torch
-from langres import Resolver
+from langres.core.matchers.sequence_classifier import SequenceClassifierMatcher
 from transformers import AutoModelForSequenceClassification
 
-from examples.research.anymatch.library_run import pair, read
+from examples.research.anymatch.library_run import MODEL, REVISION, pair, read
 
 Weights = dict[str, torch.Tensor]
+SEEN = 400  # a fixed sample; all of them take too long on a CPU
 
 
 def f1(probabilities: list[float], labels: list[int]) -> float:
@@ -58,14 +60,17 @@ def main() -> None:
     for target in sys.argv[4:]:
         start = time.time()
         folders = [models / f"full__{target}__s{s}" for s in (1, 2)]
-        matcher: Any = Resolver.load(folders[0]).module
+        matcher, other = SequenceClassifierMatcher[Any](), SequenceClassifierMatcher[Any]()
+        matcher.load_state(folders[0] / "module")
+        other.load_state(folders[1] / "module")
         one = {k: v.clone() for k, v in matcher._model.state_dict().items()}
-        two = Resolver.load(folders[1]).module._model.state_dict()  # type: ignore[attr-defined]
-        base = AutoModelForSequenceClassification.from_pretrained(matcher.base).state_dict()
+        two = other._model.state_dict()
+        gpt2 = AutoModelForSequenceClassification.from_pretrained(MODEL, revision=REVISION)
+        base = gpt2.state_dict()
         base = {k: v for k, v in base.items() if k != "score.weight"}  # new and random in each run
         valid = read(library / "runs" / f"full__{target}__s1.json.gz")["valid"]
         pairs = {
-            "seen": [r for rows in valid.values() for r in rows],
+            "seen": random.Random(0).sample([r for rows in valid.values() for r in rows], SEEN),
             "unseen": read(library / "tests" / f"{target}.json.gz")["paper_test"],
         }
         answers: dict[str, dict[str, list[float]]] = {}

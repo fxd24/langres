@@ -249,6 +249,40 @@ the ones written by hand, on new pairs.
 - **Can a rule be written into weights?** Try it on a tiny matcher first, such as one over
   the comparison scores of the fields, where every weight can be read.
 
+### Compare good and less good models of the same recipe
+
+David's idea of 2026-12-25. Our AnyMatch runs differ only in the seed, yet they differ by up to 13
+points on a dataset they have not seen (iTunes-Amazon 76.9 to 90.0, Abt-Buy 79.5 to 87.0). What is
+different in their weights, and can we use it to build one better model?
+
+**Why it may work.** [Juneja et al.](https://arxiv.org/abs/2205.12411) compared text classifiers
+that differ only in the seed. They fell into groups that behave differently on new kinds of data:
+one looks at shared words only, another also uses the structure of the sentence. Models of one group
+can be averaged, models of different groups cannot. That is close to our own finding: some models
+see how alike two records look, others may see which differences matter. Whether matchers fall into
+such groups is not known; a quick search found no such study for entity matching.
+
+| Step | What we do | What it tells us |
+|---|---|---|
+| 1. Average | Take the middle of two or three models of one recipe ([model soups](https://arxiv.org/abs/2203.05482)) | Whether they are close enough to be combined. Costs nothing at run time |
+| 2. Group | Average every pair of models; note which pairs break | Whether there are kinds of matchers, and whether one kind does better on new data |
+| 3. Locate | Swap one block at a time between a good and a less good model | Which blocks carry the difference |
+| 4. Improve | Move a model along the direction from less good to good; or train so that it lands in the good group | Whether the knowledge helps |
+
+**Traps.**
+
+- *Good* must be decided on other data than the final test. Choosing models or directions by the test
+  score of a dataset and reporting that same score proves nothing. Choose on some unseen datasets,
+  report on others.
+- Two or three models per dataset show a difference but not a cause. Steps 2 to 4 need about ten
+  models of one recipe with one held-out dataset (about half an hour each on our GPU).
+- Small test sets are useless for this: on Beer one pair moves the F1 by about 3 points. Use the
+  datasets with about 1,200 pairs.
+- Compare with the simple alternative: asking all models and taking the mean answer. If the averaged
+  model is not close to that, the ensemble or a distilled model is the better way.
+
+Script for step 1: `examples/research/weight_space/average_two.py`.
+
 ### Teach a model to follow a written rule
 
 David's idea of 2026-12-24, in two parts: collect the rules that real matching tasks use, then
