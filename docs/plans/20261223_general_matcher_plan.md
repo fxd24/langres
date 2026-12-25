@@ -130,6 +130,7 @@ Expect modest gains, and check them on enough pairs:
 - A licence check for each source before anything is released. GeoER has none, and
   OpenSanctions is CC BY-NC.
 - New test sets, set aside before the training data is built.
+- Candidates and what to check first: [Datasets we have and want](../DATASETS.md).
 
 Closest work: MERGED ([2609.01913](https://arxiv.org/abs/2609.01913), Amazon) trains a 7B
 image-and-text model with a written relation such as "exact" or "variant". It covers

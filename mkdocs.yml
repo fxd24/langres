@@ -106,6 +106,7 @@ nav:
   - Rented GPUs and TPUs: RENTED_GPUS.md
   - Hugging Face: HUGGING_FACE.md
   - Benchmarks: BENCHMARKS.md
+  - Datasets We Have and Want: DATASETS.md
   - Adding a Resource or Architecture: ADDING_A_METHOD.md
   - Use Cases: USE_CASES.md
   - Roadmap: ROADMAP.md
