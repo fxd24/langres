@@ -368,3 +368,21 @@ register(
         ),
     )
 )
+
+# One entry for all 24 datasets. They too have labelled pairs but no entities.
+register(
+    BenchmarkEntry(
+        name="magellan_784",
+        task="linkage",
+        domain="mixed",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        fetch_hint=(
+            "The 784 collection of the Magellan Data Repository (24 small datasets) states "
+            "no licence, so it is never vendored, and it labels pairs, not entities. "
+            "examples/research/magellan_784_audit.py downloads it; "
+            "langres.data.magellan_784.load_magellan_784 reads the pairs."
+        ),
+    )
+)
