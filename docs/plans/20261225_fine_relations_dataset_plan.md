@@ -1,7 +1,7 @@
 # A public dataset where the rule decides what "the same" means
 
-Status: idea, not approved as a project. Started 2026-12-25 from David's question whether we can derive a
-dataset from OpenAlex.
+Status: a great candidate to work on (David, 2026-12-25), on the roadmap, not started. It began with his
+question whether we can derive a dataset from OpenAlex.
 
 ## The gap
 

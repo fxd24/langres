@@ -434,6 +434,21 @@ persisted to a local `RunStore` JSONL.
 
 ---
 
+## Candidate: a public dataset where the rule decides — NOT BUILT
+
+Marked by David on 2026-12-25 as a great candidate to work on, also as a research contribution.
+
+No public dataset we found says *how* two real records are related at a fine level, such as "same work,
+other version". With the relation known, one pair gets different right answers under different rules, so a
+model has to read the rule and cannot rely on how alike the records look.
+
+- **Start with publications:** relations that publishers declare in Crossref (preprint, version, translation,
+  correction, review) and the groupings of OpenAlex, which are open (CC0).
+- **First step:** 2,000 pairs, 200 of them checked by hand, and today's models asked under two rules.
+- **Stop** if today's models or a plain comparison of titles already solve it.
+
+Plan and first numbers: [A dataset where the rule decides](plans/20261225_fine_relations_dataset_plan.md).
+
 ### Later: an agent that improves a matcher (our own "Autofit") — NOT BUILT
 
 **Goal:** give langres a dataset and some labels, and an AI agent improves the matcher step by step.
