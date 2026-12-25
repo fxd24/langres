@@ -33,8 +33,9 @@ A model that only looks at similarity cannot get this right. That is the test we
 | is version of | 180,789 |
 | corrects or updates | 495,984 |
 | is review of | 1,429,778 |
+| is translation of | 81,968 |
 
-Translations and a few rarer relations are still to be counted.
+These are what the publishers say; how clean each one is has not been checked.
 
 **What OpenAlex adds.** 301 million works under CC0, of which 104 million are found in more than one place,
 and 11.4 million authors with an ORCID. It has already grouped the versions of a work, so its current
@@ -44,6 +45,7 @@ labels can be used directly for scale.
 (`examples/research/fine_relations/openalex_check.py`; one sample, so roughly plus or minus 7 points):
 
 - 85 are merged into one work, 8 are two separate works, 7 could not be decided.
+- A second sample of 39 pairs gave the same picture: 31 merged, 2 separate, 6 undecided.
 - 56 have the same title, 36 a similar one, and 8 a clearly different one. Those 8 are the interesting ones.
 
 **The trap: OpenAlex's labels are partly the output of a matching program.** A model trained on them learns
