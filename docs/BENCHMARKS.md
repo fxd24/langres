@@ -538,8 +538,11 @@ Once downloaded, read a dataset with
 `langres.data.flexer.load_flexer(Path("tmp/flexer/data"), "wdc")`. Each pair has `labels`, for
 example `{"equivalence": False, "same_category": True, "same_general_category": True}`.
 
-- **Licence: Apache-2.0 for the repository.** It does not mention the data, which comes from
-  Amazon, Walmart and other web shops, so no data is shipped. Do not pass the files on.
+- **Licence: Apache-2.0 for the repository.** That covers what its authors own, such as the
+  labels, but not necessarily the product texts from Amazon, Walmart and other web shops, which
+  the repository does not mention. The WDC offers come from the Common Crawl, whose
+  [terms of use](https://commoncrawl.org/terms-of-use) apply. So no data is shipped. Do not pass
+  the files on.
 - **The files only number the meanings, they do not name them.** Our names follow the
   order in the paper. For `walmart_amazon` and `wdc` the share of positive labels equals the
   paper's. For `amazon_mi` it differs by up to 3 points, and by about 15 for the last meaning,

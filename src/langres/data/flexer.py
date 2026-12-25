@@ -5,9 +5,10 @@ arXiv 2209.07569) label the same pair several times: is it the same product, the
 the same category? The paper calls such a meaning an intent. The three datasets are AmazonMI
 (product titles from Amazon), Walmart-Amazon and WDC (offers from many web shops).
 
-Licence of the data: the repository https://github.com/BarGenossar/FlexER is Apache-2.0 and
-says nothing about the data itself, which comes from Amazon, Walmart and other web shops. So
-no data is shipped. The download and the audit live in ``examples/research/flexer_audit.py``.
+Licence of the data: the repository https://github.com/BarGenossar/FlexER is Apache-2.0. That
+covers what its authors own, such as the labels, but not necessarily the product texts, which
+come from Amazon, Walmart and other web shops; the repository says nothing about them. The WDC
+offers come from the Common Crawl, whose terms of use apply. So no data is shipped. The download and the audit live in ``examples/research/flexer_audit.py``.
 
 Know this before using the data (counts are in the generated report):
 
