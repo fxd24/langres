@@ -27,6 +27,31 @@ Both come from the "784" collection below, as `restaurants2` and `movies1`. The
 [study's repository](https://github.com/Jantory/cross-dataset-em-study) splits them into train,
 validation and test. The test parts hold 21 and 38 matches, so single scores will jump.
 
+## Newer and bigger, best first
+
+Searched on 2026-12-25. Sizes and licences are what the sources state; we have not opened the data yet,
+except where noted.
+
+| Dataset | What it holds | Size | Licence | Use for us |
+|---|---|---:|---|---|
+| [FlexER / AmazonMI](https://github.com/BarGenossar/FlexER) (2023) | Products. **The same pair judged under several meanings of "the same"**: same product, same brand, same category | 15,404 pairs with 5 meanings; also Walmart-Amazon with 4 and WDC with 3 | Repository Apache-2.0; terms of the Amazon source open | Closest to our main idea: test whether a model follows the rule. The meanings are broad, none is about details such as colour or size |
+| [WDC product corpus](https://webdatacommons.org/largescaleproductcorpus/v2/) (2017 crawl) | Offers from 79,000 shops, grouped by product numbers | 26 million offers, 16 million groups | Common Crawl terms | Training in bulk. Labels come from product numbers, so they contain mistakes |
+| [GLAMI](https://huggingface.co/datasets/zidcenek/GLAMI-Entity-Matching-Dataset) | Fashion in 8 languages, **with images** | about 1.3 million images | Apache-2.0 | Images and languages. The page says "TODO" where the origin of the labels should stand |
+| [Billiger.de Products](https://github.com/wbsg-uni-mannheim/billiger-de-products) (2026) | Offers from a German price comparison site, German and English | 13,568 offers, 2,168 products | None stated; released with the owner's permission | A hard, new test with controlled difficulty, also across languages |
+| [S2AND](https://github.com/allenai/S2AND) | Authors of papers: same name, same person? | about 10 GB | ODC-BY for the data | A new kind of question: names are equal, the rest decides |
+| [OpenSanctions Pairs](https://arxiv.org/abs/2603.11051) (2026) | People and companies, many languages and scripts, judged by analysts | 755,540 pairs | CC BY-NC | Testing only, or a model that is not for commercial use |
+| [Shopping Queries (ESCI)](https://github.com/amazon-science/esci-data) | Search text and product: exact, substitute, complement, irrelevant | 2.6 million judgements | Apache-2.0 | Levels of fit, but between a search and a product, not two records |
+| [Retail-786k](https://github.com/retail786k/retail786k-dataset) | Product images from leaflets | 786,000 images, 3,298 products | Not stated on GitHub | Images only |
+| [Turkish products](https://huggingface.co/datasets/opdullah/turkish-product-matching-706k) | Offers in Turkish | 706,000 by its name | Research only | Labels made by a program, not for release |
+| Amazon ML Challenge 2026 | Company records, US and India | about 26 million records | Unclear: copies by participants, one behind a login | Look for the official terms first |
+| [MaChAmp](https://github.com/megagonlabs/machamp) (2021) | Tables against free text | 7 tasks | Differs per source | Mostly our datasets in another form |
+
+**What nobody has published, as far as we found:** pairs of real records with fine-grained relations, such
+as "same model, other colour" or "same work, other edition". A 2024 paper on product variants
+[says the same](https://arxiv.org/abs/2410.02779), and MERGED (Amazon, 2026), which trains on exactly such
+relations, states: "Our dataset is proprietary and is not released". It does publish its prompts. That gap
+is what our own dataset should fill.
+
 ## The "784" collection
 
 [24 small datasets](https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository)
@@ -58,11 +83,9 @@ Not checked for licence, size or labels unless stated.
 
 | Source | Records | What it would add |
 |---|---|---|
-| OpenAlex authors, S2AND | people in science | Same name, different person |
+| OpenAlex authors | people in science | Same name, different person |
 | GeoER | places | Used for tests already; no licence, so not for release |
 | Overture, OpenStreetMap | places, addresses | Large and open, but needs labels |
-| OpenSanctions Pairs | people, companies | 755,540 labelled pairs in many languages; CC BY-NC, so not for a model under a free licence |
 | GLEIF, ROR | companies, organisations | Mergers, renaming, branch or parent |
 | MusicBrainz | music | Levels: song, recording, release |
 | Chemistry (UniChem, PubChem) | compounds | Levels with exact labels from the structure |
-| MERGED | products with images | Written relation per pair; data not released |
