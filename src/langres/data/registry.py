@@ -437,3 +437,22 @@ register(
         ),
     )
 )
+
+register(
+    BenchmarkEntry(
+        name="billiger",
+        task="linkage",
+        domain="product",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        license="not stated",
+        source_url="https://github.com/wbsg-uni-mannheim/billiger-de-products",
+        fetch_hint=(
+            "Billiger.de Products is released with the permission of solute GmbH but states no "
+            "licence, so it is never vendored, and its test set labels pairs, not entities. "
+            "examples/research/billiger_audit.py downloads it; "
+            "langres.data.billiger.load_billiger reads the pairs."
+        ),
+    )
+)

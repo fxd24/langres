@@ -46,7 +46,7 @@ bench = get_benchmark("dblp_acm")         # imports ONLY the selected loader, la
 `get_benchmark(name)` returns a ready benchmark conforming to
 `langres.core.benchmark.Benchmark` (and the `langres.methods.BlockingBenchmark`
 contract), so it drops straight into the race harness. A non-loadable entry
-(`opensanctions`, `geoer`, `magellan_784` and `flexer`, below) raises a clear external-only
+(`opensanctions`, `geoer`, `magellan_784`, `flexer` and `billiger`, below) raises a clear external-only
 error instead of a broken load.
 
 **Race the whole portfolio** with the offline, zero-spend methods via
@@ -78,7 +78,7 @@ Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
 does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER,
-Magellan 784 and FlexER. The licence is what the source states, also in
+Magellan 784, FlexER and Billiger.de Products. The licence is what the source states, also in
 `entry.license` and `entry.source_url`; `not stated` means we found none.
 
 | Benchmark | Task | Domain | Licence of the data | Why it's in the portfolio |
@@ -96,6 +96,7 @@ Magellan 784 and FlexER. The licence is what the source states, also in
 | `geoer` | linkage | place | [not stated](https://github.com/PasqualeTurin/Geo-ER) | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
 | `magellan_784` | linkage | mixed | [not stated](https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository) | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
 | `flexer` | linkage | product | [Apache-2.0 (repository; data not mentioned)](https://github.com/BarGenossar/FlexER) | **External, pairs only — not bundled.** 56,319 product pairs in three datasets, each pair with one label per meaning of "the same" (same product, same brand, same category). Read them with `langres.data.flexer`; see [Several meanings of "the same"](#8-several-meanings-of-the-same). |
+| `billiger` | linkage | product | [not stated](https://github.com/wbsg-uni-mannheim/billiger-de-products) | **External, pairs only — not bundled.** German product offers with an English translation; half of the test products do not occur in training. Read them with `langres.data.billiger`; see [German and English offers](#9-german-and-english-offers). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -549,3 +550,30 @@ example `{"equivalence": False, "same_category": True, "same_general_category": 
   valid. 388 pairs in the dataset compare a text with itself and are labelled as different.
 - **`walmart_amazon` is not new data.** All its matches are in the `walmart_amazon` benchmark that
   langres ships; only the brand and category labels are new.
+
+## 9. German and English offers
+
+[Billiger.de Products](https://arxiv.org/abs/2609.37713) (Steiner et al., 2026) has product
+offers from the German price comparison site billiger.de and an English translation of each.
+`langres.data.billiger` reads the setting the authors recommend: 80% corner cases, tested on
+the Half-Seen test set (4,427 pairs, 339 matches), where half of the products are not in train.
+
+```bash
+uv run python examples/research/billiger_audit.py     # downloads ~55 MB once, no model calls
+```
+
+Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/billiger/report.md).
+Once downloaded, read it with
+`langres.data.billiger.load_billiger(Path("tmp/billiger/data"), language="de", size="large")`.
+
+- **Licence: not stated.** The authors release the data with the permission of solute GmbH, the
+  operator of billiger.de. That is not a licence for others, so no data is shipped. Do not pass
+  the files on.
+- **Train and test labels follow different rules.** In train and valid, the same product id means
+  match. In test the authors corrected labels by hand: 117 of the 444 pairs with the same
+  product id are non-matches there. So train probably has wrong matches too; we found no count.
+- **The corrections may favour GPT models.** The authors reviewed the test pairs where a GPT
+  matcher disagreed with the label. Keep that in mind when you compare with their GPT-5.2 values.
+- **`pair.products` almost gives away the label.** Never show it to a matcher.
+- **The rest of the benchmark is not read:** the 20% and 50% corner-case sets, the Seen and
+  Unseen test sets, and the test set with one German and one English offer per pair.

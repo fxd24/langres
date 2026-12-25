@@ -34,7 +34,7 @@ _LOADABLE_NAMES = {
     "wdc_computers",
 }
 #: External-only entries (loadable=False; fetched manually, never vendored).
-_EXTERNAL_NAMES = {"flexer", "geoer", "magellan_784", "opensanctions"}
+_EXTERNAL_NAMES = {"billiger", "flexer", "geoer", "magellan_784", "opensanctions"}
 #: The full manifest = loadable + external-only.
 _EXPECTED_NAMES = _LOADABLE_NAMES | _EXTERNAL_NAMES
 
