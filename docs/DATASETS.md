@@ -20,8 +20,8 @@ What ships with langres is described in [Benchmarks](BENCHMARKS.md).
 
 | Dataset | Records | Labelled pairs (matches) | Why | Status |
 |---|---|---:|---|---|
-| Zomato-Yelp | restaurants | 444 (90) | In the later AnyMatch study (`ZOYE`), so we can compare | wanted, not built |
-| RottenTomatoes-IMDB | movies | 600 (190) | The same (`ROIM`); first film data | wanted, not built |
+| Zomato-Yelp | restaurants | 444 (90) | In the later AnyMatch study (`ZOYE`), so we can compare | loader in review |
+| RottenTomatoes-IMDB | movies | 600 (190) | The same (`ROIM`); first film data, but too easy | loader in review |
 
 Both come from the "784" collection below, as `restaurants2` and `movies1`. The
 [study's repository](https://github.com/Jantory/cross-dataset-em-study) splits them into train,
@@ -78,6 +78,17 @@ websites. Counted by us on 2026-12-25 from the files with the labels:
 `music` and `beer` are the source of iTunes-Amazon and Beer, which we already use. The labels were made
 by students for a class, and several sets share a website (IMDB, Amazon, Yelp), so check labels and
 overlap first.
+
+**Checked on 2026-12-26** (loader and audit on the branch `feat/magellan-784`):
+
+- **Leave out `electronics`:** about 47 of its 58 matches are similar but different products.
+- **Too easy:** a comparison of titles alone reaches an F1 above 97 on `anime`, `ebooks2`, `movies1`,
+  `movies2` and `movies3`. RottenTomatoes-IMDB (`movies1`) therefore hardly tells good matchers apart.
+- **Hard for simple rules:** `baby_products`, `cosmetics`, `bikes`.
+- **The rule differs between sets of one kind:** in `books3` and `books5` another edition is another book;
+  in `books2` and `books4` it is sometimes the same. These four are the closest thing to pairs with
+  different rules that we have, once their labels are checked.
+- **Shared records:** `movies1` with `movies2`, `ebooks1` with `ebooks2`, `restaurants1` with `restaurants2`.
 
 ## Other candidates
 
