@@ -29,8 +29,8 @@ validation and test. The test parts hold 21 and 38 matches, so single scores wil
 
 ## Newer and bigger, best first
 
-Searched on 2026-12-25. Sizes and licences are what the sources state; we have not opened the data yet,
-except where noted.
+Searched on 2026-12-25. Sizes and licences are what the sources state. FlexER and Billiger.de
+are audited below; we have not opened the others.
 
 | Dataset | What it holds | Size | Licence | Use for us |
 |---|---|---:|---|---|
@@ -45,6 +45,18 @@ except where noted.
 | [Turkish products](https://huggingface.co/datasets/opdullah/turkish-product-matching-706k) | Offers in Turkish | 706,000 by its name | Research only | Labels made by a program, not for release |
 | Amazon ML Challenge 2026 | Company records, US and India | about 26 million records | Unclear: copies by participants, one behind a login | Look for the official terms first |
 | [MaChAmp](https://github.com/megagonlabs/machamp) (2021) | Tables against free text | 7 tasks | Differs per source | Mostly our datasets in another form |
+
+**Opened and audited on 2026-12-26** (loaders on the branch `feat/magellan-784`):
+
+- **FlexER:** the counts match the paper. AmazonMI is inconsistent: 240 of 2,730 "same product" pairs are
+  labelled as different brands, and size, colour or flavour sometimes counts and sometimes does not. In WDC,
+  1,382 of 6,137 test pairs also occur in train or valid. Its Walmart-Amazon is the set we already have,
+  with brand and category labels added. Good for asking whether a model follows a broad rule ("same brand"),
+  not for fine details or as a clean score.
+- **Billiger.de:** really hard. Name similarity reaches an F1 of 24.7, the best trained model of the paper
+  58.0, GPT-5.2 with rules 78.0 (German). The authors corrected test labels only where a GPT matcher
+  disagreed, which may favour GPT models, and left the training labels as they were: of the test pairs with
+  equal product numbers, 117 of 444 turned out to be different products.
 
 **What nobody has published, as far as we found:** pairs of real records with fine-grained relations, such
 as "same model, other colour" or "same work, other edition". A 2024 paper on product variants
