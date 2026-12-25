@@ -33,6 +33,8 @@ The Fodors-Zagat benchmark itself originates from the restaurant-matching
 dataset long used by the database / record-linkage community (e.g. the RIDDLE
 repository and subsequent ER literature).
 
+License: **not stated**. The DeepER repository has none (checked 2026-12-25).
+
 ## Usage note
 
 Vendored **for research and benchmarking use only**, to validate langres

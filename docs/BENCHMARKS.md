@@ -78,22 +78,23 @@ Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
 does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER and
-Magellan 784.
+Magellan 784. The licence is what the source states, also in
+`entry.license` and `entry.source_url`; `not stated` means we found none.
 
-| Benchmark | Task | Domain | Why it's in the portfolio |
-| --- | --- | --- | --- |
-| `febrl_dedup` | **dedup** | person | **The deduplication target (FEBRL3).** The only **single-source** entry: one 5000-record table, 2000 entities, clusters of size 1–6 (835 singletons). Other benchmarks also have clusters > 2 (`dblp_scholar` reaches 37, `amazon_google` 6), but theirs come from the transitive closure of a cross-source link file; here gold is entity **membership** read directly from the generator, so the multi-record clusters are real entities rather than closure artifacts. Blocking PC 0.9552 at the pinned `k=50`. **Caveat:** synthetic (ANU generator + injected corruptions), so its corruptions are typo/OCR/field-swap shaped and do not stand in for real-world messiness; and the entity/record ratio puts the all-singletons sanity floor at BCubed F1 0.5721 — read `delta_above_floor`, not the raw BCubed. |
-| `fodors_zagat` | linkage | restaurant | **Saturated regression guard.** Tiny, easy, blocking Pair-Completeness ≥ 0.99 — the "nothing should ever regress here" floor. |
-| `abt_buy` | linkage | product | **Product regression guard.** Short, noisy product titles; a standard DeepMatcher band to hold the line against. |
-| `amazon_google` | linkage | product | **Hard product guard.** Unsaturated — blocking PC ~0.84 caps recall, so it separates weak from strong scorers (used as the discrimination check). |
-| `dblp_acm` | linkage | bibliographic | **Clean, 1:1, gate-passing.** High-quality bibliographic records; blocking PC saturates early. The "does the honest pipeline pass a clean gate" check. |
-| `dblp_scholar` | linkage | bibliographic | **Many-to-many bibliographic.** Match graph has clusters > 2 records. **Caveat:** ~60% of gold pairs are *intra-source*, so the cross-source blocking PC reads ~0.39 — a many-to-many closure artifact, **not** a blocking failure (true cross-source recall is ~0.99). Read the loader header before concluding "blocking is bad". |
-| `walmart_amazon` | linkage | product | **Harder product.** Long, structured product records; blocking honestly *misses* — highest measured PC ~0.877 (gate not met), recorded in `WALMART_AMAZON_ACHIEVED_PC`. A dataset where the ceiling is a real, documented shortfall. |
-| `wdc_computers` | linkage | product | **Title-only, textually hard** — each record is one noisy free-text `title` blob (specs + brand + multilingual retailer fragments). Also exposes a derived **seen/unseen slice** (`wdc_slice_map`) to demonstrate the honest seen → unseen F1 drop at a fixed threshold. |
-| `febrl_person` | linkage | person | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
-| `opensanctions` | linkage | person/org | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
-| `geoer` | linkage | place | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
-| `magellan_784` | linkage | mixed | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
+| Benchmark | Task | Domain | Licence of the data | Why it's in the portfolio |
+| --- | --- | --- | --- | --- |
+| `febrl_dedup` | **dedup** | person | [ANUOS License 1.1](https://github.com/J535D165/recordlinkage) | **The deduplication target (FEBRL3).** The only **single-source** entry: one 5000-record table, 2000 entities, clusters of size 1–6 (835 singletons). Other benchmarks also have clusters > 2 (`dblp_scholar` reaches 37, `amazon_google` 6), but theirs come from the transitive closure of a cross-source link file; here gold is entity **membership** read directly from the generator, so the multi-record clusters are real entities rather than closure artifacts. Blocking PC 0.9552 at the pinned `k=50`. **Caveat:** synthetic (ANU generator + injected corruptions), so its corruptions are typo/OCR/field-swap shaped and do not stand in for real-world messiness; and the entity/record ratio puts the all-singletons sanity floor at BCubed F1 0.5721 — read `delta_above_floor`, not the raw BCubed. |
+| `fodors_zagat` | linkage | restaurant | [not stated](https://github.com/qcri/DeepER) | **Saturated regression guard.** Tiny, easy, blocking Pair-Completeness ≥ 0.99 — the "nothing should ever regress here" floor. |
+| `abt_buy` | linkage | product | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Product regression guard.** Short, noisy product titles; a standard DeepMatcher band to hold the line against. |
+| `amazon_google` | linkage | product | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Hard product guard.** Unsaturated — blocking PC ~0.84 caps recall, so it separates weak from strong scorers (used as the discrimination check). |
+| `dblp_acm` | linkage | bibliographic | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Clean, 1:1, gate-passing.** High-quality bibliographic records; blocking PC saturates early. The "does the honest pipeline pass a clean gate" check. |
+| `dblp_scholar` | linkage | bibliographic | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Many-to-many bibliographic.** Match graph has clusters > 2 records. **Caveat:** ~60% of gold pairs are *intra-source*, so the cross-source blocking PC reads ~0.39 — a many-to-many closure artifact, **not** a blocking failure (true cross-source recall is ~0.99). Read the loader header before concluding "blocking is bad". |
+| `walmart_amazon` | linkage | product | [not stated](https://huggingface.co/datasets/matchbench/Walmart-Amazon) | **Harder product.** Long, structured product records; blocking honestly *misses* — highest measured PC ~0.877 (gate not met), recorded in `WALMART_AMAZON_ACHIEVED_PC`. A dataset where the ceiling is a real, documented shortfall. |
+| `wdc_computers` | linkage | product | [not stated](https://huggingface.co/datasets/matchbench/WDC-computers) | **Title-only, textually hard** — each record is one noisy free-text `title` blob (specs + brand + multilingual retailer fragments). Also exposes a derived **seen/unseen slice** (`wdc_slice_map`) to demonstrate the honest seen → unseen F1 drop at a fixed threshold. |
+| `febrl_person` | linkage | person | [ANUOS License 1.1](https://github.com/J535D165/recordlinkage) | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
+| `opensanctions` | linkage | person/org | [CC BY-NC 4.0](https://www.opensanctions.org/licensing/) | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
+| `geoer` | linkage | place | [not stated](https://github.com/PasqualeTurin/Geo-ER) | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
+| `magellan_784` | linkage | mixed | [not stated](https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository) | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -403,6 +404,10 @@ uv sync
 uv run python examples/research/profile_accretion_replication.py     # downloads ~28 MB once
 ```
 
+Licence of the data, as [the repository](https://github.com/xuemian168/profile-accretion)
+states it: the records are from FOPPA (CC BY 4.0) and the TED CSV dataset (EU reuse policy),
+the authors' own tables are CC BY 4.0.
+
 The script replays the paper's online linker from the authors' archived scores,
 rebuilds their prompts, recomputes the false-match, recall and online-linking tables,
 and scores the $0 baselines. A successful run exits 0. Any mismatch, unexpected skip
@@ -467,7 +472,7 @@ Once downloaded, read the pairs with `langres.data.geoer.load_geoer(data_dir, "o
 where `data_dir` is the `data/train_valid_test` folder below `tmp/geoer/`.
 `langres.core.geo.haversine_metres` gives the distance in metres for numbers or arrays.
 
-- **No data is shipped.** The source repository has no licence. The files are downloaded
+- **Licence: not stated**, so no data is shipped. The files are downloaded
   from a pinned commit into the gitignored `tmp/` and hash-checked. Do not pass them on.
 - **There are only pair labels.** Joining the matches into clusters contradicts some
   labelled non-matches, so `get_benchmark("geoer")` raises instead of inventing entities.
@@ -492,7 +497,7 @@ The script checks the files, audits the labels and scores free rules. Results:
 Once downloaded, read a dataset with
 `langres.data.magellan_784.load_magellan_784(Path("tmp/magellan_784"), "restaurants2")`.
 
-- **No data is shipped.** The source states no licence. The files stay in the gitignored
+- **Licence: not stated**, so no data is shipped. This holds for the source and for the study. The files stay in the gitignored
   `tmp/` and are hash-checked. Do not pass them on.
 - **Two datasets have a published split:** `restaurants2` and `movies1`, called `zomato_yelp`
   and `rotten_imdb` in the

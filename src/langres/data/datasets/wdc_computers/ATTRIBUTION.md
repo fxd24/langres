@@ -72,7 +72,9 @@ group, UW-Madison):
   SIGMOD 2018.
 - <https://github.com/anhaidgroup/deepmatcher>
 
-License: **CC-BY 4.0** (as redistributed via the matchbench Hugging Face mirror).
+License: **not stated**. The matchbench mirror has no license, and none was found at the
+original source (checked 2026-12-25). An earlier version of this file said CC-BY 4.0
+via matchbench, which the mirror does not support.
 
 ## Usage note
 

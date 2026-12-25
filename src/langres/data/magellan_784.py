@@ -5,7 +5,9 @@ sites each and labelled 373 to 600 pairs of records (Das et al., The Magellan Da
 Repository). The topics are restaurants, movies, books, e-books, music, anime, beer,
 bikes, citations, cosmetics, electronics and baby products.
 
-No data is shipped, because the source states no licence. The download and the audit live in
+Licence of the data: not stated
+(https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository, nor in
+the repository of the later study), so no data is shipped. The download and the audit live in
 ``examples/research/magellan_784_audit.py``.
 
 Know this before using the data (counts are in the generated report):

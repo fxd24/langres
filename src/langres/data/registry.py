@@ -96,6 +96,8 @@ class BenchmarkEntry:
         loader_symbol: Attribute in ``module_path`` that is (or builds) the
             benchmark — a ``Benchmark`` **class** (instantiated with ``()``) or an
             already-built instance.
+        license: The licence of the data as its source states it, or ``"not stated"``.
+        source_url: The page that states it or, if none does, where the data comes from.
         fetch_hint: For ``loadable=False`` entries, where/how to obtain the data;
             surfaced in the external-only error. ``None`` for loadable entries.
     """
@@ -106,6 +108,8 @@ class BenchmarkEntry:
     loadable: bool
     module_path: str
     loader_symbol: str
+    license: str
+    source_url: str
     fetch_hint: str | None = None
 
 
@@ -189,7 +193,8 @@ def get_benchmark(name: str) -> Benchmark[Any]:
     if not entry.loadable:
         raise ExternalBenchmarkError(
             f"Benchmark {name!r} is external-only and cannot be auto-loaded; "
-            f"fetch it manually: {entry.fetch_hint or entry.module_path}"
+            f"fetch it manually: {entry.fetch_hint or entry.module_path} "
+            f"Licence of the data: {entry.license} ({entry.source_url})."
         )
     try:
         module = importlib.import_module(entry.module_path)
@@ -220,6 +225,8 @@ register(
         loadable=True,
         module_path="langres.data.er_benchmarks",
         loader_symbol="FodorsZagatBenchmark",
+        license="not stated",
+        source_url="https://github.com/qcri/DeepER",
     )
 )
 register(
@@ -230,6 +237,8 @@ register(
         loadable=True,
         module_path="langres.data.amazon_google",
         loader_symbol="AmazonGoogleBenchmark",
+        license="CC BY 4.0",
+        source_url="https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution",
     )
 )
 register(
@@ -240,6 +249,8 @@ register(
         loadable=True,
         module_path="langres.data.abt_buy",
         loader_symbol="AbtBuyBenchmark",
+        license="CC BY 4.0",
+        source_url="https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution",
     )
 )
 register(
@@ -250,6 +261,8 @@ register(
         loadable=True,
         module_path="langres.data.febrl_person",
         loader_symbol="FebrlPersonBenchmark",
+        license="ANUOS License 1.1",
+        source_url="https://github.com/J535D165/recordlinkage",
     )
 )
 register(
@@ -260,6 +273,8 @@ register(
         loadable=True,
         module_path="langres.data.tiny_fixture",
         loader_symbol="TinyFixtureBenchmark",
+        license="Apache-2.0",
+        source_url="https://github.com/fxd24/langres",
     )
 )
 
@@ -278,6 +293,8 @@ register(
         loadable=True,
         module_path="langres.data.dblp_acm",
         loader_symbol="DblpAcmBenchmark",
+        license="CC BY 4.0",
+        source_url="https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution",
     )
 )
 register(
@@ -288,6 +305,8 @@ register(
         loadable=True,
         module_path="langres.data.dblp_scholar",
         loader_symbol="DblpScholarBenchmark",
+        license="CC BY 4.0",
+        source_url="https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution",
     )
 )
 register(
@@ -298,6 +317,8 @@ register(
         loadable=True,
         module_path="langres.data.walmart_amazon",
         loader_symbol="WalmartAmazonBenchmark",
+        license="not stated",
+        source_url="https://huggingface.co/datasets/matchbench/Walmart-Amazon",
     )
 )
 register(
@@ -308,6 +329,8 @@ register(
         loadable=True,
         module_path="langres.data.wdc_computers",
         loader_symbol="WdcComputersBenchmark",
+        license="not stated",
+        source_url="https://huggingface.co/datasets/matchbench/WDC-computers",
     )
 )
 # ---------------------------------------------------------------------------
@@ -328,6 +351,8 @@ register(
         loadable=True,
         module_path="langres.data.febrl_dedup",
         loader_symbol="FebrlDedupBenchmark",
+        license="ANUOS License 1.1",
+        source_url="https://github.com/J535D165/recordlinkage",
     )
 )
 
@@ -339,6 +364,8 @@ register(
         loadable=False,
         module_path="",
         loader_symbol="",
+        license="CC BY-NC 4.0",
+        source_url="https://www.opensanctions.org/licensing/",
         fetch_hint=(
             "OpenSanctions is CC-BY-NC 4.0 — incompatible with langres's Apache-2.0 "
             "license, so it is never vendored. Fetch the entity-matching data from "
@@ -360,6 +387,8 @@ register(
         loadable=False,
         module_path="",
         loader_symbol="",
+        license="not stated",
+        source_url="https://github.com/PasqualeTurin/Geo-ER",
         fetch_hint=(
             "GeoER (github.com/PasqualeTurin/Geo-ER) has no licence, so it is never "
             "vendored, and it labels pairs, not entities. "
@@ -378,6 +407,8 @@ register(
         loadable=False,
         module_path="",
         loader_symbol="",
+        license="not stated",
+        source_url="https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository",
         fetch_hint=(
             "The 784 collection of the Magellan Data Repository (24 small datasets) states "
             "no licence, so it is never vendored, and it labels pairs, not entities. "

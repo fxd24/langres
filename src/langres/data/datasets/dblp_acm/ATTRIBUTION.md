@@ -46,7 +46,9 @@ UW-Madison and the Leipzig DB group:
   SIGMOD 2018.
 - <https://github.com/anhaidgroup/deepmatcher>
 
-License: **CC-BY 4.0**, via the matchbench redistribution.
+License: **CC BY 4.0**, stated by the original authors, the database group at Leipzig
+University: <https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution>
+(read in the Internet Archive's copy of 2024-03-13). The matchbench mirror states none.
 
 ## Usage note
 

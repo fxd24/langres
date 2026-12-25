@@ -116,6 +116,8 @@ def _register_local_benchmarks() -> None:
             loadable=True,
             module_path="_research_foundation",
             loader_symbol="LocalCompaniesBenchmark",
+            license="Apache-2.0",
+            source_url="https://github.com/fxd24/langres",
         ),
         BenchmarkEntry(
             name=LocalProductsBenchmark.name,
@@ -124,6 +126,8 @@ def _register_local_benchmarks() -> None:
             loadable=True,
             module_path="_research_foundation",
             loader_symbol="LocalProductsBenchmark",
+            license="Apache-2.0",
+            source_url="https://github.com/fxd24/langres",
         ),
     ):
         if entry.name not in existing:

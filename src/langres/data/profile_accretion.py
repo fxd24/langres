@@ -15,7 +15,9 @@ This module holds the reusable half of the reproduction:
 The linker, the download and the comparison with the published values live in
 ``examples/research/profile_accretion_replication.py``.
 
-No data is shipped: some record strings contain people's names. Records hide their
+Licence of the data, as the repo states it: the source records are from FOPPA (CC BY 4.0)
+and the TED CSV dataset (EU reuse policy), and the authors' own tables are CC BY 4.0
+(https://github.com/xuemian168/profile-accretion). No data is shipped: some record strings contain people's names. Records hide their
 text and registry number from ``repr`` and from the message of a validation error, and
 :func:`load_blocks` reports invalid data by field name only. A ``ValidationError`` from
 building a record directly still holds the input in ``errors()`` and ``json()``. The

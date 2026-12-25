@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -167,6 +168,8 @@ def test_external_only_entry_raises_actionable_error(monkeypatch: pytest.MonkeyP
         loadable=False,
         module_path="langres.data.fake_external",
         loader_symbol="FakeExternalBenchmark",
+        license="not stated",
+        source_url="https://example.org/about",
         fetch_hint="download from https://example.org/data and place in data/external/",
     )
     monkeypatch.setitem(registry._BENCHMARKS, "fake_external", fake)
@@ -176,6 +179,17 @@ def test_external_only_entry_raises_actionable_error(monkeypatch: pytest.MonkeyP
     message = str(exc.value)
     assert "external-only" in message
     assert "https://example.org/data" in message  # the fetch hint is surfaced
+    assert "Licence of the data: not stated (https://example.org/about)" in message
+
+
+@pytest.mark.parametrize("entry", list_benchmarks(), ids=lambda entry: entry.name)
+def test_every_entry_states_its_licence_as_the_docs_do(entry: BenchmarkEntry) -> None:
+    assert entry.license
+    assert entry.source_url.startswith("https://")
+    if entry.name != "tiny_fixture":  # langres's own test data, not in the table
+        docs = Path(__file__).parents[2] / "docs" / "BENCHMARKS.md"
+        row = next(r for r in docs.read_text().splitlines() if r.startswith(f"| `{entry.name}` |"))
+        assert f"[{entry.license}]({entry.source_url})" in row
 
 
 def test_missing_semantic_extra_raises_pip_hint(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -208,6 +222,8 @@ def test_register_rejects_duplicate_names(monkeypatch: pytest.MonkeyPatch) -> No
         loadable=True,
         module_path="langres.data.abt_buy",
         loader_symbol="AbtBuyBenchmark",
+        license="not stated",
+        source_url="https://example.org",
     )
     with pytest.raises(ValueError, match="already registered"):
         register(dup)
