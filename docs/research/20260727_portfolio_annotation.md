@@ -47,6 +47,7 @@ metric (see §4) — which is exactly why the verdict has to name its metric.
 | `opensanctions` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | † 98.95 (GPT-4o, 0–100) | **?** | external-only (CC-BY-NC) |
 | `geoer` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | not recorded | **?** | external-only (no licence; pair labels, no entities) |
 | `magellan_784` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | not recorded | **?** | external-only (no licence; 24 datasets, pair labels, no entities) |
+| `flexer` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | not recorded | **?** | external-only (licence does not mention the data; 3 datasets, several labels per pair, no entities) |
 
 **`febrl_dedup` was added after this document's first publication** (2026-07-28);
 its row is rendered from the same regenerated `portfolio_profile.json`. Its four
@@ -60,7 +61,8 @@ loadable. Its published F1 values are for eight separate sub-datasets, so they a
 
 **`magellan_784` was added on 2026-12-25** as one row for 24 datasets. Its row in
 `portfolio_profile.json` was made with `--only` and merged; the other rows are unchanged. Its
-numbers are in `examples/research/results/magellan_784/report.md`.
+numbers are in `examples/research/results/magellan_784/report.md`. **`flexer` was added on
+2026-12-26** in the same way; see `examples/research/results/flexer/report.md`.
 
 **† = written by hand, not produced by the harness.** Four cells, and they are
 marked because everything else in this table is a rendering of

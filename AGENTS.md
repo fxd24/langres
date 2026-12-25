@@ -103,7 +103,7 @@ langres/
 │   ├── clients/        # OpenRouter client, SpendMonitor, pricing
 │   ├── metrics/        # ER metrics + diagnostics (metrics/analysis/debugging/diagnostics) — they SCORE a resolution, not the modelling contract, so beside core; public via langres.eval, back-compat shims at core.metrics/.analysis/.debugging/.diagnostics
 │   ├── benchmarks/     # ER benchmark HARNESS (internal plumbing) — runner.py (run_method(s)→BenchmarkTable) + judge_eval.py (evaluate/evaluate_judge_on_candidates, BudgetedModuleRunner). __init__ exports NOTHING (import-light). Reached ONLY via langres.data.get_benchmark(...) + langres.eval.evaluate(...); depends ONE-WAY on the benchmark SPEC in data/benchmark.py. Old core.benchmark path = TEMPORARY W2-sweep shim
-│   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...); benchmark.py = the benchmark SPEC (Benchmark protocol + PairTrack/gold_pairs_from_clusters a dataset carries; import-light, the langres.benchmarks harness depends on it one-way); geoer.py = GeoER place pairs and magellan_784.py = 24 small pair sets (both ship no data, external entries in registry.py)
+│   └── data/           # benchmark dataset loaders (FZ, Amazon-Google, ...); benchmark.py = the benchmark SPEC (Benchmark protocol + PairTrack/gold_pairs_from_clusters a dataset carries; import-light, the langres.benchmarks harness depends on it one-way); geoer.py = GeoER place pairs and magellan_784.py = 24 small pair sets and flexer.py = product pairs with several labels each (none of them ships data, external entries in registry.py)
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)
 └── docs/               # Documentation

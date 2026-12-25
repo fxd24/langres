@@ -51,6 +51,10 @@
   collection of the Magellan Data Repository. No data is shipped, because the source states no
   licence; `examples/research/magellan_784_audit.py` downloads and audits it. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#7-24-small-datasets-on-many-topics).
+- **Product pairs with one label per meaning of "the same":** `langres.data.flexer` reads the
+  three FlexER datasets, where a pair can be the same brand but not the same product. No data
+  is shipped; `examples/research/flexer_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#8-several-meanings-of-the-same).
 - **Every benchmark states the licence of its data:** `BenchmarkEntry.license` and
   `BenchmarkEntry.source_url`, also shown when you ask for a dataset that langres does not
   ship. Both are required when you register your own entry. The notes on Walmart-Amazon and
