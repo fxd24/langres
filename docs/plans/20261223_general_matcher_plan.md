@@ -283,6 +283,29 @@ such groups is not known; a quick search found no such study for entity matching
 
 Script for step 1: `examples/research/weight_space/average_two.py`.
 
+**Step 1, first look (2026-12-25).** Two langres models per dataset, seeds 1 and 2, F1 in percent on
+the unseen dataset at cutoff 0.5, computed on the CPU:
+
+| Dataset | Model 1 | Model 2 | Average of the weights | Both asked, mean answer |
+|---|---:|---:|---:|---:|
+| Abt-Buy (1,206 pairs) | 81.37 | 84.13 | 78.06 | 84.80 |
+| Amazon-Google (1,234) | 59.79 | 60.87 | 58.09 | 63.60 |
+| Beer (91, too small to judge) | 90.32 | 84.85 | 87.50 | 90.32 |
+
+- **The averaged model still works, but it is no better.** On Abt-Buy it is worse than both models
+  (95% intervals from resampled test pairs: -3.3 [-6.7, -0.2] and -6.1 [-10.0, -2.3]); on
+  Amazon-Google the difference is not clear.
+- **Asking both is better than averaging the weights** on both larger datasets, by 6.7 [3.6, 10.3]
+  and 5.5 [3.0, 8.0]. Against the better single model the gain is not clear (0.7 [-1.4, 2.9] and
+  2.7 [-0.2, 6.0]). It needs two models at run time.
+- **The models agree more in the first half than in the second.** The directions in which training
+  moved them away from GPT-2 have a similarity of 0.21 to 0.28 in blocks 0 to 5 and 0.06 to 0.16 in
+  blocks 6 to 11, on all three datasets. This says where they differ, not that it matters for F1.
+- The two models disagree on 46 of 1,206 and 185 of 1,234 pairs.
+
+Two models per dataset, one pair of seeds: enough to say that simple averaging is no free gain here,
+not enough to find groups.
+
 ### Teach a model to follow a written rule
 
 David's idea of 2026-12-24, in two parts: collect the rules that real matching tasks use, then
