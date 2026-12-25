@@ -13,7 +13,7 @@ our metric code. Only training or running a model ourselves tests the method.
 | [Han et al., *Growing Clusters Lower the Bar*](https://arxiv.org/abs/2611.22485) | Replayed their linker from saved scores | 45,944 of 46,296 decisions agree, 0 differ, 352 undecidable from rounded scores | Reproduced, no model run |
 | DeepBlocker and UniBlocker (blocking) | Rebuilt the candidate sets with our own embeddings | Same candidate counts; recall depends on gold pairs that we could not compare | Partly reproduced |
 | GeoER and Omni (places) | Compared free methods with their printed numbers | Our best free method 92.6; theirs 94.0 and 94.5 (mean of eight sets) | Baseline only, their models were not run |
-| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version from the paper | 79.10 against 81.96 (mean of nine sets and three seeds) | **In progress** |
+| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version from the paper (three seeds) and ran the authors' code (one seed) | 79.10 and 79.30 against 81.96 (mean of nine sets) | **In progress** |
 
 Details: [LLM matching](BENCHMARKS.md#4-replicate-a-published-llm-benchmark-offline),
 [records that arrive one by one](BENCHMARKS.md#5-link-records-as-they-arrive),
@@ -32,11 +32,24 @@ seen. All F1 scores use the fixed cutoff 0.5. The protocol was fixed before any 
 | Our version from the paper, mean of three seeds | 81.99 | 61.93 | 90.39 | 92.18 | 88.64 | 90.42 | 83.33 | 65.27 | 57.79 | 79.10 |
 | Standard deviation over the seeds | 4.34 | 4.57 | 2.92 | 1.73 | 0.89 | 1.08 | 6.54 | 4.77 | 1.86 | 0.28 |
 | The same recipe trained with langres, seed 1 | 79.39 | 62.72 | | | | | | | | running |
-| Authors' code, run by us | | | | | | | | | | not run yet |
+| Authors' code, run by us, seed 42 | 79.03 | 53.13 | 90.32 | 93.96 | 87.50 | 95.65 | 81.36 | 67.06 | 65.70 | 79.30 |
 
 The mean hardly moves between seeds (79.34, 79.17, 78.80), so the gap of 2.9 points to the paper is not
 luck with the seed. Single datasets do move a lot: Abt-Buy went from 79.5 to 87.0. **One run on one
 dataset therefore says little.** The paper does not say how many seeds its numbers come from.
+
+**The authors' own code does not reach the paper's mean either, in the one run we made** (79.30 against
+81.96, finished 2026-12-25). Its mean is almost the same as ours. So our rewrite is probably not what
+causes the gap. The two are still not the same matcher: ours is about 9 points better on AMGO, theirs
+about 8 on WDC and 5 on FOZA.
+
+- **Three small test sets cause most of the gap.** Beer, FOZA and ITAM are short by 20 F1 points
+  together, of 24 over all nine. In pairs: 3 mistakes against 1, 2 against 0, and 11 against 5 (the
+  paper's mistakes are worked out from its F1).
+- **Not explained yet:** luck with the seed, the number of runs behind the paper's scores (not
+  stated), the hard matches that we had to select again with their code, or the software versions.
+- **What we changed to fit 8 GB:** intermediate values are computed twice instead of kept, and an
+  unused cache is off. The training method is the same.
 
 langres passed its first check against our own research run: 79.39 against 79.49 on ABT and 62.72
 against 65.40 on AMGO, both within the limits fixed before the run. Seven datasets are still open.
@@ -47,7 +60,7 @@ One mean score is not the whole paper. These are its main claims and where we st
 
 | Claim in the paper | How we test it | Verdict so far |
 |---|---|---|
-| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Open: our version reaches 79.10, the authors' code is running |
+| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Not reached in our runs: 79.10 with our version, 79.30 with the authors' code (one seed). A second seed is needed before a verdict |
 | 2. Second-best F1 of 14 methods, within 4.4% of MatchGPT with GPT-4 | Follows from claim 1; we take the other methods' scores from the paper | Open |
 | 3. Every design choice helps: changing one costs up to 3.19 points | Leave out one part at a time | Not tested |
 | 4. 3,899 times cheaper than GPT-4 per 1,000 tokens | Repeat the calculation, and measure speed on our own GPU | Not tested |
