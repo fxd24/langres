@@ -46,8 +46,8 @@ bench = get_benchmark("dblp_acm")         # imports ONLY the selected loader, la
 `get_benchmark(name)` returns a ready benchmark conforming to
 `langres.core.benchmark.Benchmark` (and the `langres.methods.BlockingBenchmark`
 contract), so it drops straight into the race harness. A non-loadable entry
-(`opensanctions`, `geoer` and `magellan_784`, below) raises a clear external-only error instead of a broken
-load.
+(`opensanctions`, `geoer`, `magellan_784` and `flexer`, below) raises a clear external-only
+error instead of a broken load.
 
 **Race the whole portfolio** with the offline, zero-spend methods via
 [`examples/research/portfolio_race.py`](https://github.com/fxd24/langres/blob/main/examples/research/portfolio_race.py) —
@@ -77,8 +77,8 @@ uv run python examples/research/portfolio_race.py --fast --paid --budget 5   # +
 Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
-does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER and
-Magellan 784. The licence is what the source states, also in
+does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER,
+Magellan 784 and FlexER. The licence is what the source states, also in
 `entry.license` and `entry.source_url`; `not stated` means we found none.
 
 | Benchmark | Task | Domain | Licence of the data | Why it's in the portfolio |
@@ -95,6 +95,7 @@ Magellan 784. The licence is what the source states, also in
 | `opensanctions` | linkage | person/org | [CC BY-NC 4.0](https://www.opensanctions.org/licensing/) | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
 | `geoer` | linkage | place | [not stated](https://github.com/PasqualeTurin/Geo-ER) | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
 | `magellan_784` | linkage | mixed | [not stated](https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository) | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
+| `flexer` | linkage | product | [Apache-2.0 (repository; data not mentioned)](https://github.com/BarGenossar/FlexER) | **External, pairs only — not bundled.** 56,319 product pairs in three datasets, each pair with one label per meaning of "the same" (same product, same brand, same category). Read them with `langres.data.flexer`; see [Several meanings of "the same"](#8-several-meanings-of-the-same). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -514,3 +515,37 @@ Once downloaded, read a dataset with
   `movies1`, `movies2` and `movies3`.
 - **The datasets overlap.** The movie sets share films, `ebooks1` and `ebooks2` share books, and
   `restaurants1` and `restaurants2` share restaurants. Remove shared records before you train on one and test on another.
+
+## 8. Several meanings of "the same"
+
+[FlexER](https://arxiv.org/abs/2209.07569) (Genossar et al., SIGMOD 2023) labels the same pair
+of products several times. Two shoes can be the same brand but not the same product; which of
+the two counts depends on the task.
+
+| Dataset | Pairs | Meanings, in the order of `labels` |
+| --- | --- | --- |
+| `amazon_mi` | 15,404 | `equivalence`, `same_brand`, `similar_category_set`, `same_main_category`, `same_main_category_and_similar_category_set` |
+| `walmart_amazon` | 10,242 | `equivalence`, `same_brand`, `same_main_category`, `same_general_category` |
+| `wdc` | 30,673 | `equivalence`, `same_category`, `same_general_category` |
+
+```bash
+uv run python examples/research/flexer_audit.py     # downloads ~33 MB once, no model calls
+```
+
+Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/flexer/report.md).
+Once downloaded, read a dataset with
+`langres.data.flexer.load_flexer(Path("tmp/flexer/data"), "wdc")`. Each pair has `labels`, for
+example `{"equivalence": False, "same_category": True, "same_general_category": True}`.
+
+- **Licence: Apache-2.0 for the repository.** It does not mention the data, which comes from
+  Amazon, Walmart and other web shops, so no data is shipped. Do not pass the files on.
+- **The files only number the meanings, they do not name them.** Our names follow the
+  order in the paper. For `walmart_amazon` and `wdc` the share of positive labels equals the
+  paper's. For `amazon_mi` it differs by up to 3 points, and by about 15 for the last meaning,
+  whose labels are stricter than the paper's definition.
+- **In `amazon_mi`, `equivalence` includes variants.** Different sizes, colours and flavours are
+  often labelled equivalent, and in other pairs they are not.
+- **Do not trust the test split of `wdc`.** 1,382 of its 6,137 test pairs also occur in train or
+  valid. 388 pairs in the dataset compare a text with itself and are labelled as different.
+- **`walmart_amazon` is not new data.** All its matches are in the `walmart_amazon` benchmark that
+  langres ships; only the brand and category labels are new.

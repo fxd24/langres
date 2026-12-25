@@ -417,3 +417,23 @@ register(
         ),
     )
 )
+
+# One entry for the three FlexER datasets: pairs with several labels each, no entities.
+register(
+    BenchmarkEntry(
+        name="flexer",
+        task="linkage",
+        domain="product",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        license="Apache-2.0 (repository; data not mentioned)",
+        source_url="https://github.com/BarGenossar/FlexER",
+        fetch_hint=(
+            "FlexER has one label per meaning of 'the same' for each pair, not entities, and "
+            "its licence does not mention the data, which comes from web shops, so it is "
+            "never vendored. examples/research/flexer_audit.py downloads it; "
+            "langres.data.flexer.load_flexer reads the pairs."
+        ),
+    )
+)
