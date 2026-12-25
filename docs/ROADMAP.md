@@ -434,7 +434,7 @@ persisted to a local `RunStore` JSONL.
 
 ---
 
-## Candidate: a public dataset where the rule decides — NOT BUILT
+### Candidate: a public dataset where the rule decides — NOT BUILT
 
 Marked by David on 2026-12-25 as a great candidate to work on, also as a research contribution.
 
