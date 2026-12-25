@@ -47,6 +47,10 @@
   OpenStreetMap, Foursquare and Yelp. The data has no licence, so it is not shipped;
   `examples/research/geoer_baselines.py` downloads it and scores free baselines. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#6-match-places).
+- **24 small labelled datasets on many topics:** `langres.data.magellan_784` reads the "784"
+  collection of the Magellan Data Repository. No data is shipped, because the source states no
+  licence; `examples/research/magellan_784_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#7-24-small-datasets-on-many-topics).
 - **`langres.core.geo.haversine_metres`** gives the distance in metres between
   coordinates, for numbers or arrays. `point_distance_metres` does the same for one pair,
   much faster.

@@ -107,6 +107,7 @@ langres/
 │       ├── benchmark.py # the benchmark SPEC (a dataset IS a benchmark): the Benchmark protocol + PairTrack / gold_pairs_from_clusters / DEFAULT_PAIR_GRID a dataset carries. Import-light; the langres.benchmarks harness depends on it ONE-WAY (never data -> benchmarks)
 │       ├── profile_accretion.py # record STREAMS for incremental linking (arXiv 2611.22485): run_stream / score_stream (false merges, missed links) + the paper's prompt. Ships no data; not in registry.py
 │       ├── geoer.py        # GeoER place PAIRS (OSM vs Foursquare/Yelp) with the published split. Ships no data (no licence); no entity clusters, so registry.py lists it as external (loadable=False)
+│       ├── magellan_784.py # the 24 small Magellan "784" pair sets, one loader. Ships no data (no licence); published split only for restaurants2 and movies1; external in registry.py
 │       └── registry.py # name→benchmark manifest: list_benchmarks() / get_benchmark()
 ├── tests/              # Test suite
 ├── examples/           # Usage examples (quickstart_models.py is the offline quickstart)

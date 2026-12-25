@@ -46,6 +46,7 @@ metric (see §4) — which is exactly why the verdict has to name its metric.
 | `febrl_dedup` | **dedup** | **yes** | 5,000 | 6,538 | 5.23e-04 | 6 | 1.000 | n/a | n/a | n/a — single source | no literature split | not recorded | **?** | — |
 | `opensanctions` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | † 98.95 (GPT-4o, 0–100) | **?** | external-only (CC-BY-NC) |
 | `geoer` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | not recorded | **?** | external-only (no licence; pair labels, no entities) |
+| `magellan_784` | linkage | not vendored | — | — | — | — | — | — | — | — | not loadable | not recorded | **?** | external-only (no licence; 24 datasets, pair labels, no entities) |
 
 **`febrl_dedup` was added after this document's first publication** (2026-07-28);
 its row is rendered from the same regenerated `portfolio_profile.json`. Its four
@@ -56,6 +57,10 @@ benchmark has one. See §7.
 **`geoer` was added on 2026-12-23**, also from the regenerated file. It is listed but not
 loadable. Its published F1 values are for eight separate sub-datasets, so they are in
 `examples/research/results/geoer/report.md` and not in this table.
+
+**`magellan_784` was added on 2026-12-25** as one row for 24 datasets. Its row in
+`portfolio_profile.json` was made with `--only` and merged; the other rows are unchanged. Its
+numbers are in `examples/research/results/magellan_784/report.md`.
 
 **† = written by hand, not produced by the harness.** Four cells, and they are
 marked because everything else in this table is a rendering of

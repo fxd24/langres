@@ -46,7 +46,7 @@ bench = get_benchmark("dblp_acm")         # imports ONLY the selected loader, la
 `get_benchmark(name)` returns a ready benchmark conforming to
 `langres.core.benchmark.Benchmark` (and the `langres.methods.BlockingBenchmark`
 contract), so it drops straight into the race harness. A non-loadable entry
-(`opensanctions` and `geoer`, below) raises a clear external-only error instead of a broken
+(`opensanctions`, `geoer` and `magellan_784`, below) raises a clear external-only error instead of a broken
 load.
 
 **Race the whole portfolio** with the offline, zero-spend methods via
@@ -77,7 +77,8 @@ uv run python examples/research/portfolio_race.py --fast --paid --budget 5   # +
 Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
-does). All ship in-repo (`loadable=True`) except OpenSanctions and GeoER.
+does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER and
+Magellan 784.
 
 | Benchmark | Task | Domain | Why it's in the portfolio |
 | --- | --- | --- | --- |
@@ -92,6 +93,7 @@ does). All ship in-repo (`loadable=True`) except OpenSanctions and GeoER.
 | `febrl_person` | linkage | person | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
 | `opensanctions` | linkage | person/org | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
 | `geoer` | linkage | place | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
+| `magellan_784` | linkage | mixed | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -474,3 +476,36 @@ where `data_dir` is the `data/train_valid_test` folder below `tmp/geoer/`.
   comparable, but a model that remembers records could profit from it.
 - **The published values may be for other test pairs.** That paper does not say that it
   used the split files as published.
+
+## 7. 24 small datasets on many topics
+
+The "784" collection of the Magellan Data Repository (University of Wisconsin-Madison, 2015)
+holds 24 datasets of 373 to 600 labelled pairs each: restaurants, movies, books, e-books,
+music, anime, beer, bikes, citations, cosmetics, electronics and baby products.
+
+```bash
+uv run python examples/research/magellan_784_audit.py     # downloads ~12 MB once, no model calls
+```
+
+The script checks the files, audits the labels and scores free rules. Results:
+[`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/magellan_784/report.md).
+Once downloaded, read a dataset with
+`langres.data.magellan_784.load_magellan_784(Path("tmp/magellan_784"), "restaurants2")`.
+
+- **No data is shipped.** The source states no licence. The files stay in the gitignored
+  `tmp/` and are hash-checked. Do not pass them on.
+- **Two datasets have a published split:** `restaurants2` and `movies1`, called `zomato_yelp`
+  and `rotten_imdb` in the
+  [study that split them](https://github.com/Jantory/cross-dataset-em-study). Use
+  `dataset.split` to compare with it. For the others `dataset.split` is `None`: if you split
+  them, say how, and keep in mind that records occur in several pairs.
+- **"The same" means something else in each dataset.** In `books3` and `books5` two editions of
+  a book are different; in `books2` and `books4` they are sometimes a match. In `citations`,
+  records of the same paper with different types, such as conference paper and article, are
+  mostly labelled as non-matches.
+- **Do not use `electronics` to measure quality.** Claude read all 58 matches: about 47 are
+  similar but different products, for example two laptop bags of different brands.
+- **Some are too easy.** Title similarity alone reaches an F1 above 97% on `anime`, `ebooks2`,
+  `movies1`, `movies2` and `movies3`.
+- **The datasets overlap.** The movie sets share films, `ebooks1` and `ebooks2` share books, and
+  `restaurants1` and `restaurants2` share restaurants. Remove shared records before you train on one and test on another.
