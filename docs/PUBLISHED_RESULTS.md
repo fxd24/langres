@@ -33,6 +33,7 @@ seen. All F1 scores use the fixed cutoff 0.5. The protocol was fixed before any 
 | Standard deviation over the seeds | 4.34 | 4.57 | 2.92 | 1.73 | 0.89 | 1.08 | 6.54 | 4.77 | 1.86 | 0.28 |
 | The same recipe trained with langres, seed 1 | 79.39 | 62.72 | | | | | | | | running |
 | Authors' code, run by us, seed 42 | 79.03 | 53.13 | 90.32 | 93.96 | 87.50 | 95.65 | 81.36 | 67.06 | 65.70 | 79.30 |
+| The authors' later study, mean of five seeds | 76.5 | 55.9 | 91.2 | 95.2 | 85.7 | 96.4 | 85.0 | 66.0 | 60.3 | 79.13 |
 
 The mean hardly moves between seeds (79.34, 79.17, 78.80), so the gap of 2.9 points to the paper is not
 luck with the seed. Single datasets do move a lot: Abt-Buy went from 79.5 to 87.0. **One run on one
@@ -43,11 +44,22 @@ dataset therefore says little.** The paper does not say how many seeds its numbe
 causes the gap. The two are still not the same matcher: ours is about 9 points better on AMGO, theirs
 about 8 on WDC and 5 on FOZA.
 
+**The authors' own later study gives the same answer.** The AnyMatch paper names no number of seeds or runs;
+its code uses seed 42 by default. In [A Deep Dive Into Cross-Dataset Entity Matching](https://pure.uva.nl/ws/files/331179344/A_Deep_Dive_Into_Cross-Dataset_Entity_Matching_with_Large_and_Small_Language_Models.pdf)
+(EDBT 2025, Table 3) the same group trained AnyMatch with GPT-2 again, with five
+seeds. Over our nine datasets that table gives a mean of **79.13** (computed by us; they print 81.5 ± 1.4
+for their eleven datasets). Two things differ from the first paper: they train on ten datasets instead of
+eight, and they shuffle the columns with each seed. So about 79 is what this recipe usually gives, and
+81.96 is a high result. We do not know how the 81.96 came about.
+
+The same table shows what helps more than the recipe: with LLaMA 3.2 (1.3 billion weights), without the
+selection of hard matches and without the single-value pairs, the mean over our nine is 85.41.
+
 - **Three small test sets cause most of the gap.** Beer, FOZA and ITAM are short by 20 F1 points
   together, of 24 over all nine. In pairs: 3 mistakes against 1, 2 against 0, and 11 against 5 (the
   paper's mistakes are worked out from its F1).
-- **Not explained yet:** luck with the seed, the number of runs behind the paper's scores (not
-  stated), the hard matches that we had to select again with their code, or the software versions.
+- **Not separated:** luck with the seed, the hard matches that we had to select again with their code,
+  and the software versions.
 - **What we changed to fit 8 GB:** intermediate values are computed twice instead of kept, and an
   unused cache is off. The training method is the same.
 
@@ -60,7 +72,7 @@ One mean score is not the whole paper. These are its main claims and where we st
 
 | Claim in the paper | How we test it | Verdict so far |
 |---|---|---|
-| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Not reached in our runs: 79.10 with our version, 79.30 with the authors' code (one seed). A second seed is needed before a verdict |
+| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Not reached in our runs: 79.10 with our version, 79.30 with the authors' code (one seed), 79.13 in the authors' later study (five seeds). 81.96 is not the typical result |
 | 2. Second-best F1 of 14 methods, within 4.4% of MatchGPT with GPT-4 | Follows from claim 1; we take the other methods' scores from the paper | Open |
 | 3. Every design choice helps: changing one costs up to 3.19 points | Leave out one part at a time | Not tested |
 | 4. 3,899 times cheaper than GPT-4 per 1,000 tokens | Repeat the calculation, and measure speed on our own GPU | Not tested |
@@ -79,7 +91,8 @@ are the same. We ran the authors' own preparation code on the public files:
 | Authors' preparation, run by us | 32.19 | 36.43 | 29.55 | 73.94 | 60.10 | 22.00 | 51.28 | 27.98 | 32.52 |
 | Our version | 3.70 | 39.60 | 29.55 | 73.94 | 59.44 | 21.78 | 51.28 | 29.02 | 13.98 |
 
-Eight of nine now agree to two decimals. WDC does not, and we do not know why.
+Eight of nine now agree to two decimals. Their WDC file seems to have changed since the paper:
+the later study also prints 32.5.
 
 **So our higher scores on AMGO and WAAM are no proof of a better matcher.** On both, our model reads
 more columns than theirs.
