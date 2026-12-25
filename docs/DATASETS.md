@@ -51,6 +51,8 @@ as "same model, other colour" or "same work, other edition". A 2024 paper on pro
 [says the same](https://arxiv.org/abs/2410.02779), and MERGED (Amazon, 2026), which trains on exactly such
 relations, states: "Our dataset is proprietary and is not released". It does publish its prompts. That gap
 is what our own dataset should fill.
+First plan, starting with publications from Crossref and OpenAlex:
+[A dataset where the rule decides](plans/20261225_fine_relations_dataset_plan.md).
 
 ## The "784" collection
 
