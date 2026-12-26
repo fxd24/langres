@@ -13,7 +13,7 @@ our metric code. Only training or running a model ourselves tests the method.
 | [Han et al., *Growing Clusters Lower the Bar*](https://arxiv.org/abs/2611.22485) | Replayed their linker from saved scores | 45,944 of 46,296 decisions agree, 0 differ, 352 undecidable from rounded scores | Reproduced, no model run |
 | DeepBlocker and UniBlocker (blocking) | Rebuilt the candidate sets with our own embeddings | Same candidate counts; recall depends on gold pairs that we could not compare | Partly reproduced |
 | GeoER and Omni (places) | Compared free methods with their printed numbers | Our best free method 92.6; theirs 94.0 and 94.5 (mean of eight sets) | Baseline only, their models were not run |
-| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version from the paper (three seeds) and ran the authors' code (one seed) | 79.10 and 79.30 against 81.96 (mean of nine sets) | **In progress** |
+| [Zhang et al., *AnyMatch*](https://arxiv.org/abs/2409.04073) | Trained our own version (three seeds), the same recipe with langres (three seeds), and ran the authors' code (one seed) | 79.10, 78.13 and 79.30 against 81.96 (mean of nine sets) | **In progress** |
 
 Details: [LLM matching](BENCHMARKS.md#4-replicate-a-published-llm-benchmark-offline),
 [records that arrive one by one](BENCHMARKS.md#5-link-records-as-they-arrive),
@@ -31,7 +31,8 @@ seen. All F1 scores use the fixed cutoff 0.5. The protocol was fixed before any 
 | Paper | 86.05 | 55.08 | 96.55 | 93.61 | 90.59 | 100.00 | 90.91 | 61.51 | 63.31 | 81.96 |
 | Our version from the paper, mean of three seeds | 81.99 | 61.93 | 90.39 | 92.18 | 88.64 | 90.42 | 83.33 | 65.27 | 57.79 | 79.10 |
 | Standard deviation over the seeds | 4.34 | 4.57 | 2.92 | 1.73 | 0.89 | 1.08 | 6.54 | 4.77 | 1.86 | 0.28 |
-| The same recipe trained with langres, seed 1 | 79.39 | 62.72 | | | | | | | | running |
+| The same recipe trained with langres, mean of three seeds | 82.02 | 60.96 | 87.22 | 92.56 | 87.77 | 94.32 | 76.70 | 61.90 | 59.68 | 78.13 |
+| Standard deviation over the seeds | 2.41 | 1.70 | 0.48 | 0.17 | 1.94 | 2.30 | 1.53 | 3.46 | 0.54 | 0.41 |
 | Authors' code, run by us, seed 42 | 79.03 | 53.13 | 90.32 | 93.96 | 87.50 | 95.65 | 81.36 | 67.06 | 65.70 | 79.30 |
 | The authors' later study, mean of five seeds | 76.5 | 55.9 | 91.2 | 95.2 | 85.7 | 96.4 | 85.0 | 66.0 | 60.3 | 79.13 |
 
@@ -63,8 +64,11 @@ selection of hard matches and without the single-value pairs, the mean over our 
 - **What we changed to fit 8 GB:** intermediate values are computed twice instead of kept, and an
   unused cache is off. The training method is the same.
 
-langres passed its first check against our own research run: 79.39 against 79.49 on ABT and 62.72
-against 65.40 on AMGO, both within the limits fixed before the run. Seven datasets are still open.
+**langres passes the comparison with our research run** (2026-12-26, three seeds each, limits fixed before the
+runs). On every dataset the two decide differently on fewer pairs than allowed, and the means differ by
+0.98 points (allowed: 2.01). langres is the lower one in all three seeds, so a small real difference is
+possible. The largest gap is ITAM (76.70 against 83.33), which has only 27 matches: there, single
+pairs move the score by points, and our research seeds alone range from 76.9 to 90.0.
 
 ### Claim by claim
 
@@ -72,9 +76,9 @@ One mean score is not the whole paper. These are its main claims and where we st
 
 | Claim in the paper | How we test it | Verdict so far |
 |---|---|---|
-| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Not reached in our runs: 79.10 with our version, 79.30 with the authors' code (one seed), 79.13 in the authors' later study (five seeds). 81.96 is not the typical result |
+| 1. Mean F1 of 81.96 on nine unseen datasets | Our version, the authors' code, and langres | Not reached in our runs: 79.10 with our version, 78.13 with langres, 79.30 with the authors' code (one seed), 79.13 in the authors' later study (five seeds). 81.96 is not the typical result |
 | 2. Second-best F1 of 14 methods, within 4.4% of MatchGPT with GPT-4 | Follows from claim 1; we take the other methods' scores from the paper | Open |
-| 3. Every design choice helps: changing one costs up to 3.19 points | Leave out one part at a time | Not tested |
+| 3. Every design choice helps: changing one costs up to 3.19 points | Leave out one part at a time | Not tested; on hold |
 | 4. 3,899 times cheaper than GPT-4 per 1,000 tokens | Repeat the calculation, and measure speed on our own GPU | Not tested |
 
 Our gap in claim 1 (2.9 points) is about as large as the biggest effect in claim 3. Until we can
