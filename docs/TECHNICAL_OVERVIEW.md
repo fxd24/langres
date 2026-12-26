@@ -589,7 +589,7 @@ golden = canon.enrich(golden, new_mention)       # fold in a linked sparse menti
 bundled entity-resolution benchmark loaders that the eval harness runs against.
 (There is no synthetic-data generator; `SyntheticGenerator` was never built.)
 
-- `list_benchmarks() -> list[BenchmarkEntry]` returns each registered benchmark's metadata (name, task, domain, `loadable`) **without importing any loader**.
+- `list_benchmarks() -> list[BenchmarkEntry]` returns each registered benchmark's metadata (name, task, domain, `loadable`, and `license` with `source_url`) **without importing any loader**.
 - `get_benchmark(name)` imports only the selected loader lazily and returns a ready `Benchmark` (records + gold clusters).
 
 ```python

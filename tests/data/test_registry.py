@@ -1,7 +1,9 @@
 """Tests for the import-light benchmark registry (Wave B)."""
 
+import ast
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -33,7 +35,7 @@ _LOADABLE_NAMES = {
     "wdc_computers",
 }
 #: External-only entries (loadable=False; fetched manually, never vendored).
-_EXTERNAL_NAMES = {"geoer", "opensanctions"}
+_EXTERNAL_NAMES = {"billiger", "flexer", "geoer", "magellan_784", "opensanctions"}
 #: The full manifest = loadable + external-only.
 _EXPECTED_NAMES = _LOADABLE_NAMES | _EXTERNAL_NAMES
 
@@ -137,6 +139,11 @@ def test_get_benchmark_geoer_is_external_only() -> None:
         get_benchmark("geoer")
 
 
+def test_get_benchmark_magellan_784_is_external_only() -> None:
+    with pytest.raises(ExternalBenchmarkError, match="load_magellan_784"):
+        get_benchmark("magellan_784")
+
+
 def test_unknown_name_raises_with_did_you_mean() -> None:
     with pytest.raises(UnknownBenchmark) as exc:
         get_benchmark("amazon-google")  # hyphen typo
@@ -162,6 +169,8 @@ def test_external_only_entry_raises_actionable_error(monkeypatch: pytest.MonkeyP
         loadable=False,
         module_path="langres.data.fake_external",
         loader_symbol="FakeExternalBenchmark",
+        license="not stated",
+        source_url="https://example.org/about",
         fetch_hint="download from https://example.org/data and place in data/external/",
     )
     monkeypatch.setitem(registry._BENCHMARKS, "fake_external", fake)
@@ -171,6 +180,50 @@ def test_external_only_entry_raises_actionable_error(monkeypatch: pytest.MonkeyP
     message = str(exc.value)
     assert "external-only" in message
     assert "https://example.org/data" in message  # the fetch hint is surfaced
+    assert "Licence of the data: not stated (https://example.org/about)" in message
+
+
+def test_licence_and_source_are_optional_for_your_own_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    own = BenchmarkEntry(
+        name="own",
+        task="linkage",
+        domain="product",
+        loadable=False,
+        module_path="",
+        loader_symbol="",
+        fetch_hint="Ask me.",
+    )
+    monkeypatch.setitem(registry._BENCHMARKS, "own", own)
+    with pytest.raises(
+        ExternalBenchmarkError, match=r"Ask me\. Licence of the data: not stated\.$"
+    ):
+        get_benchmark("own")
+
+
+def test_every_built_in_entry_sets_licence_and_source_itself() -> None:
+    """A forgotten licence would silently read "not stated", so look at the source code."""
+    tree = ast.parse(Path(registry.__file__).read_text(encoding="utf-8"))
+    entries = [
+        {keyword.arg for keyword in node.keywords}
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "BenchmarkEntry"
+    ]
+    assert len(entries) == len(_EXPECTED_NAMES)
+    assert all({"license", "source_url"} <= keywords for keywords in entries)
+
+
+@pytest.mark.parametrize("entry", list_benchmarks(), ids=lambda entry: entry.name)
+def test_every_entry_states_its_licence_as_the_docs_do(entry: BenchmarkEntry) -> None:
+    assert entry.license
+    assert entry.source_url.startswith("https://")
+    if entry.name != "tiny_fixture":  # langres's own test data, not in the table
+        docs = Path(__file__).parents[2] / "docs" / "BENCHMARKS.md"
+        row = next(r for r in docs.read_text().splitlines() if r.startswith(f"| `{entry.name}` |"))
+        assert f"[{entry.license}]({entry.source_url})" in row
 
 
 def test_missing_semantic_extra_raises_pip_hint(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -203,6 +256,8 @@ def test_register_rejects_duplicate_names(monkeypatch: pytest.MonkeyPatch) -> No
         loadable=True,
         module_path="langres.data.abt_buy",
         loader_symbol="AbtBuyBenchmark",
+        license="not stated",
+        source_url="https://example.org",
     )
     with pytest.raises(ValueError, match="already registered"):
         register(dup)

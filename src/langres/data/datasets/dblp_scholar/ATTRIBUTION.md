@@ -70,7 +70,6 @@ which redistributes the benchmark for entity-resolution research:
 
 - Source: <https://huggingface.co/datasets/matchbench/DBLP-Scholar> —
   `{tableA.csv, tableB.csv, train.csv, valid.csv, test.csv}`
-- License: **CC-BY 4.0** (as redistributed via matchbench).
 
 The DBLP-Scholar benchmark itself originates from the **Magellan / DeepMatcher**
 entity-matching benchmark suite (the "Structured/DBLP-GoogleScholar" task),
@@ -80,6 +79,10 @@ at UW-Madison:
 - Mudgal et al., "Deep Learning for Entity Matching: A Design Space Exploration,"
   SIGMOD 2018.
 - <https://github.com/anhaidgroup/deepmatcher>
+
+License: **CC BY 4.0**, stated by the original authors, the database group at Leipzig
+University: <https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution>
+(read in the Internet Archive's copy of 2024-03-13). The matchbench mirror states none.
 
 ## Usage note
 
