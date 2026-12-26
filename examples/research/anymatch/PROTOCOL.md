@@ -182,3 +182,10 @@ takes part in this work, other than the matcher itself.
   points, so by the rule langres also runs seeds 2 and 3 (`seeds23.sh`, directly after seed 1).
   `no_overlap` and the ablations are on hold until it is decided which of them are worth
   running. From `full__DBGO__s1` of langres on, every run keeps its weights.
+- 2026-12-26, 10:10: all 27 langres runs had finished (05:00) and seeds 2 and 3 were read together. By the
+  rule fixed on 2026-12-23, **langres is accepted**: all nine targets are within their limits, and the
+  means of three seeds differ by -0.98 points (langres 78.13, research 79.10; allowed 2.01). langres
+  is lower in each of the three seeds. The rule allows that; it does not show that the two are equal.
+- 2026-12-26, correction: the text above says the authors' repository "was not opened for this work". This is
+  true for the code here, but the notes of July that it follows were partly taken from the
+  authors' code (their section 2 says so). So this is not a reproduction from the paper alone.
