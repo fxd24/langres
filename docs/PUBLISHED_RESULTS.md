@@ -64,11 +64,19 @@ selection of hard matches and without the single-value pairs, the mean over our 
 - **What we changed to fit 8 GB:** intermediate values are computed twice instead of kept, and an
   unused cache is off. The training method is the same.
 
-**langres passes the comparison with our research run** (2026-12-26, three seeds each, limits fixed before the
-runs). On every dataset the two decide differently on fewer pairs than allowed, and the means differ by
-0.98 points (allowed: 2.01). langres is the lower one in all three seeds, so a small real difference is
-possible. The largest gap is ITAM (76.70 against 83.33), which has only 27 matches: there, single
-pairs move the score by points, and our research seeds alone range from 76.9 to 90.0.
+**langres trains the same model as our research program** (2026-12-26). With the GPU set to repeatable
+arithmetic, both programs were trained to the end on ITAM with seed 3: the saved weights are identical
+byte for byte, and so are the answers to all 109 test pairs. ITAM with seed 3 had shown the largest gap.
+This was checked in full for one dataset and one seed, and for the first 150 steps on ABT.
+
+**Why the scores above still differ, even with the same seed.** In its normal mode the GPU does not
+repeat its arithmetic exactly, and training enlarges the tiny differences. The same program run twice
+with one seed has different weights from the second to sixth step on. On ITAM, seed 3 has given 90.0, 78.0 and
+75.0. The mean gap over nine datasets is 0.98 points and comes mostly from ITAM (27 matches); without
+it, it is 0.27. Relabelling the 27 pairs of runs at random gives a gap this large in 22% of cases.
+
+The limits we had fixed before the runs (means within 2.01 points) are also met, but we chose them
+ourselves and they are loose. The identical weights are the evidence that counts.
 
 ### Claim by claim
 
