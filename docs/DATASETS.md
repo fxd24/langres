@@ -46,7 +46,7 @@ are audited below; we have not opened the others.
 | Amazon ML Challenge 2026 | Company records, US and India | about 26 million records | Unclear: copies by participants, one behind a login | Look for the official terms first |
 | [MaChAmp](https://github.com/megagonlabs/machamp) (2021) | Tables against free text | 7 tasks | Differs per source | Mostly our datasets in another form |
 
-**Opened and audited on 2026-12-26** (loaders on the branch `feat/magellan-784`):
+**Opened and audited on 2026-12-26** (loaders merged in #290):
 
 - **FlexER:** the counts match the paper. AmazonMI is inconsistent: 240 of 2,730 "same product" pairs are
   labelled as different brands, and size, colour or flavour sometimes counts and sometimes does not. In WDC,
@@ -91,7 +91,7 @@ websites. Counted by us on 2026-12-25 from the files with the labels:
 by students for a class, and several sets share a website (IMDB, Amazon, Yelp), so check labels and
 overlap first.
 
-**Checked on 2026-12-26** (loader and audit on the branch `feat/magellan-784`):
+**Checked on 2026-12-26** (loader and audit merged in #290):
 
 - **Leave out `electronics`:** about 47 of its 58 matches are similar but different products.
 - **Too easy:** a comparison of titles alone reaches an F1 above 97 on `anime`, `ebooks2`, `movies1`,
