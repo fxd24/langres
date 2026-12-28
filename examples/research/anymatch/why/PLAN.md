@@ -42,10 +42,10 @@ langres, seed 1, exact mode, both from the same training (`results/epochs_*`):
 | WDC | 57.71 | 56.63 | -1.08 |
 | **Mean** | **80.31** | **78.43** | **-1.88** |
 
-The averaged model is steadier (from the third epoch on, its F1 varies by 1.5 points instead of 2.7,
-standard deviation) and a little better in a typical epoch (77.97 against 77.04). But it also loses
-the good epochs, and the recipe finds those: the epoch chosen by validation F1 is 3.2 points better
-than the mean epoch (second epoch on; two-sided sign-flip test over nine targets, p = 0.016). So
+The averaged model is steadier (from the third epoch on, the
+standard deviation of its F1 is 1.5 points instead of 2.8) and a little better on average over those epochs (77.97 against
+77.04). But it also loses
+the good epochs, and the recipe finds those: the epoch chosen by validation F1 is 3.2 points better than the mean epoch (here from the second epoch on; two-sided sign-flip test over nine targets, p = 0.016). So
 choosing the epoch on the other eight datasets does work on average, though not on every target.
 
 The 80.31 is one seed. Seed 1 gave 78.52 in normal mode with the same program, so 80.31 is

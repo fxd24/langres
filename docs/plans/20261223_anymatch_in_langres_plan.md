@@ -1,6 +1,7 @@
 # AnyMatch in langres: train your own matcher on your own data
 
-**Status: design, reviewed 2026-12-23. David approved option A and PR 1. The changes from the
+**Status: built and compared (finished 2026-12-26, results in
+[Published results](../PUBLISHED_RESULTS.md#anymatch)). The text below is the design as reviewed on 2026-12-23. David approved option A and PR 1. The changes from the
 review are listed in section 10.** Names marked *new* do not exist yet. Claims marked ✔ were run; the outputs are
 `design_probe.json`, `speed_probe.json`,
 `speed_gpu.json` and `tolerance_check.json` in `examples/research/anymatch/results/`. Times

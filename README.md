@@ -432,6 +432,11 @@ pairs agreed with the authors' archived per-pair answers on **99.25%** of pairs
 are committed under [`examples/research/results/peeters`](examples/research/results/peeters).
 See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and [`examples/research/`](examples/research/).
 
+**AnyMatch** ([arXiv 2409.04073](https://arxiv.org/abs/2409.04073)), a small model tested on datasets it has
+never seen, was trained three ways. The paper's mean F1 of 81.96 was not reached: langres got 78.13 and our
+separate research version 79.10 (three seeds each), and the authors' own code 79.30 (one seed).
+[All papers and verdicts](docs/PUBLISHED_RESULTS.md).
+
 ---
 
 ## Why langres?

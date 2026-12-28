@@ -189,3 +189,6 @@ takes part in this work, other than the matcher itself.
 - 2026-12-26, correction: the text above says the authors' repository "was not opened for this work". This is
   true for the code here, but the notes of July that it follows were partly taken from the
   authors' code (their section 2 says so). So this is not a reproduction from the paper alone.
+- 2026-12-29: **the study is closed.** `no_overlap` and the ablations were not run, so the second half of the
+  question above (which part of the recipe carries the result) stays unanswered. The limits of the
+  comparison were chosen by us and are loose; the stronger evidence is `why/PLAN.md`, result 1.

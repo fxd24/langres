@@ -104,6 +104,7 @@ nav:
   - Reproducibility: REPRODUCIBILITY.md
   - Hugging Face: HUGGING_FACE.md
   - Benchmarks: BENCHMARKS.md
+  - Published results: PUBLISHED_RESULTS.md
   - Adding a Resource or Architecture: ADDING_A_METHOD.md
   - Use Cases: USE_CASES.md
   - Roadmap: ROADMAP.md

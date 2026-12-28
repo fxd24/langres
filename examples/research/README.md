@@ -11,6 +11,19 @@ examples/research/<script>.py`; the ML-heavy ones want the OpenMP remedy
 pipeline (per stage) and a pipeline with a stubbed matcher. $0, about 90 seconds. Results:
 [`results/pipeline_speed/report.md`](results/pipeline_speed/report.md).
 
+## AnyMatch: a finished study, not for normal use
+
+[`anymatch/`](anymatch) holds the evidence for the AnyMatch results in
+[Published results](../../docs/PUBLISHED_RESULTS.md#anymatch). **To train your own model, use
+`langres.AnyMatch`, not this folder.** It contains:
+
+- our first version, from the paper and notes that were partly taken from the authors' code, with [its protocol](anymatch/PROTOCOL.md), and the runs of the same recipe with
+  langres (`library_*.py`);
+- [`authors/`](anymatch/authors): our scripts that run the authors' code from a copy you download
+  yourself. Their repository has no licence, so none of it is here;
+- [`why/`](anymatch/why/PLAN.md): why trainings with one seed differ, and the test of averaged weights;
+- `results/`: every answer of every run as pair ids and probabilities, without the text of a record.
+
 ## Autoresearch: the propose→run→eval→keep loop (epic #145)
 
 **`blocking_recall_autoresearch.py`** — the E1 **proof that the loop closes**.
