@@ -1,0 +1,43 @@
+{
+ "split when labels connect all records": {
+  "labels": 780,
+  "train": 780,
+  "held_out": 0
+ },
+ "miners on aligned pairs": {
+  "hard matches, cap 5": 5,
+  "non-matches at 2:1": 40,
+  "flipped": 780
+ },
+ "fit with another fine-tuning method": "ModuleNotFoundError: No module named 'litellm'",
+ "saved, loaded, used with another schema": {
+  "files": [
+   "module/weights.json",
+   "resolver.json"
+  ],
+  "clusters": [
+   [
+    "1",
+    "2"
+   ]
+  ]
+ },
+ "all-pairs blocking, records": {
+  "100": {
+   "pairs": 4950,
+   "seconds": 0.1
+  },
+  "200": {
+   "pairs": 19900,
+   "seconds": 0.3
+  },
+  "400": {
+   "pairs": 79800,
+   "seconds": 1.6
+  },
+  "800": {
+   "pairs": 319600,
+   "seconds": 7.7
+  }
+ }
+}

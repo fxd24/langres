@@ -1,0 +1,213 @@
+{
+ "training sets": {
+  "ABT__s1": {
+   "examples": 22736,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "AMGO__s1": {
+   "examples": 23006,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "BEER__s1": {
+   "examples": 24772,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "DBAC__s1": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "DBGO__s1": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "FOZA__s1": {
+   "examples": 23966,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "ITAM__s1": {
+   "examples": 23740,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "WAAM__s1": {
+   "examples": 21562,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "WDC__s1": {
+   "examples": 22628,
+   "training texts, labels and order": true,
+   "validation texts": true,
+   "token ids": true,
+   "batches of the first epoch": true,
+   "starting weights": true,
+   "training constants": true
+  },
+  "ABT__s2": {
+   "examples": 22736,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "AMGO__s2": {
+   "examples": 23006,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "BEER__s2": {
+   "examples": 24772,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "DBAC__s2": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "DBGO__s2": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "FOZA__s2": {
+   "examples": 23966,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "ITAM__s2": {
+   "examples": 23740,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "WAAM__s2": {
+   "examples": 21562,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "WDC__s2": {
+   "examples": 22628,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "ABT__s3": {
+   "examples": 22736,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "AMGO__s3": {
+   "examples": 23006,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "BEER__s3": {
+   "examples": 24772,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "DBAC__s3": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "DBGO__s3": {
+   "examples": 23228,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "FOZA__s3": {
+   "examples": 23966,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "ITAM__s3": {
+   "examples": 23740,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "WAAM__s3": {
+   "examples": 21562,
+   "training texts, labels and order": true,
+   "validation texts": true
+  },
+  "WDC__s3": {
+   "examples": 22628,
+   "training texts, labels and order": true,
+   "validation texts": true
+  }
+ },
+ "test sets": {
+  "ABT": {
+   "test": true,
+   "paper_test": true
+  },
+  "AMGO": {
+   "test": true,
+   "paper_test": true
+  },
+  "BEER": {
+   "test": true,
+   "paper_test": true
+  },
+  "DBAC": {
+   "test": true,
+   "paper_test": true
+  },
+  "DBGO": {
+   "test": true,
+   "paper_test": true
+  },
+  "FOZA": {
+   "test": true,
+   "paper_test": true
+  },
+  "ITAM": {
+   "test": true,
+   "paper_test": true
+  },
+  "WAAM": {
+   "test": true,
+   "paper_test": true
+  },
+  "WDC": {
+   "test": true,
+   "paper_test": true
+  }
+ }
+}

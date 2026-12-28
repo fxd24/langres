@@ -1,0 +1,19 @@
+{
+ "Beer/tableA.csv": "abb02b749152dc62b49fe01b928ca5fde49b9b29a27be5beaacab1511d7f9051",
+ "Beer/tableB.csv": "c842548a980906fcd5863e80b184c1ec7e594f31b8221d21e0a372ce74fc44d4",
+ "Beer/test.csv": "545440994ad998ab96b230f1bbbc240af8b72ee55aa1dbbc583b751859615a5c",
+ "Beer/train.csv": "d5b10d02b1ec9453de0637d56210cb0ef4acbd1c99634ed2082d7d99db9d93d4",
+ "Beer/valid.csv": "b8aead98d2e80a2ed978f7e3c8949294a13df38cc62b3c8926b584b9a1742c10",
+ "Fodors-Zagats/tableA.csv": "dae8867efd8da4cc0ce729d08b506f4c37a9d106b977fa75929618c2a311a356",
+ "Fodors-Zagats/tableB.csv": "d31e7dfa7fe363c594bf8ebe4eaaf5018e11362125edd49042271d2aae7a1d37",
+ "Fodors-Zagats/test.csv": "20b066790d1a5982a360c99c88af6e58ebf13f8d3150b7ff8172720c72f07a24",
+ "Fodors-Zagats/train.csv": "fda195b062d7becc9abb941daef30c97aa22c4914330c3dac15e675353c52d2c",
+ "Fodors-Zagats/valid.csv": "7d0b35d5e5e90defb7c88a6bd5d359057fd8919a7d36321f6dc8087ab66939e3",
+ "iTunes-Amazon/tableA.csv": "cc4fd3ca8847ce51a58070749643feed1442ba57acb6aa992081917b125e652e",
+ "iTunes-Amazon/tableB.csv": "c3bbfe708d9162cd7deda0acc18538bcbfd6c0e56b83a5ad96e89eded1eaa742",
+ "iTunes-Amazon/test.csv": "7706d834c698c9acb4c975c7ba103ffa9363c04cbd05848da06299ddbbbaab3c",
+ "iTunes-Amazon/train.csv": "f0bcdf2f9b2022d973a71138ab8f18bc85d184947d16f2008bc4abd471c39685",
+ "iTunes-Amazon/valid.csv": "3afcfd8d8203c69ea7b70ec0be855b4bfec6511ad5a7ee8d62985b390bb65b44",
+ "matchgpt_answers.zip": "57650ec225d056b37db10c6b48630ac9e9f64324de91acdcd98c6effbf050b72",
+ "wdc_80pair.zip": "b2044939cee5ea6f12148a2f3551508de3cb77660dfc91767c44daaf9d8a9c4a"
+}
