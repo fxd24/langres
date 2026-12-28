@@ -16,12 +16,12 @@ What ships with langres is described in [Benchmarks](BENCHMARKS.md).
 5. **A fixed test part**, set aside before anything is trained.
 6. **Size.** With fewer than about 100 matches in the test, one pair moves the score visibly.
 
-## To add next
+## Added on 2026-12-26
 
 | Dataset | Records | Labelled pairs (matches) | Why | Status |
 |---|---|---:|---|---|
-| Zomato-Yelp | restaurants | 444 (90) | In the later AnyMatch study (`ZOYE`), so we can compare | loader in review |
-| RottenTomatoes-IMDB | movies | 600 (190) | The same (`ROIM`); first film data, but too easy | loader in review |
+| Zomato-Yelp | restaurants | 444 (90) | In the later AnyMatch study (`ZOYE`), so we can compare | loader merged (#290) |
+| RottenTomatoes-IMDB | movies | 600 (190) | The same (`ROIM`); first film data, but too easy | loader merged (#290) |
 
 Both come from the "784" collection below, as `restaurants2` and `movies1`. The
 [study's repository](https://github.com/Jantory/cross-dataset-em-study) splits them into train,

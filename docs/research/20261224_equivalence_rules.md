@@ -27,8 +27,8 @@ use them as training labels.**
    <!-- check DBLP-ACM: conference against journal -->0 of 31<!-- / --> as a match, DBLP-Scholar
    <!-- check DBLP-Scholar: conference against journal -->38 of 44<!-- / -->. Our written rule for
    publications says that the two versions differ. So it fits one benchmark and contradicts the
-   other. This may be why the rule cost the two Saif
-   models 6.7 and 5.2 F1 points on DBLP-Scholar. We have not tested that.
+   other. This may be why the rule cost
+   Glide 2B and Saif 2B 6.7 and 5.2 F1 points on DBLP-Scholar. We have not tested that.
 3. **The nine draft kinds were not enough.** We added five: written differently, enough together, in
    doubt, rule for a group, and needs a judgement.
 4. **Official sources choose opposite answers when in doubt.** The library network OCLC says: use

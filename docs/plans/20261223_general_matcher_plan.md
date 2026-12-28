@@ -1,8 +1,12 @@
 # From a failure map to a general matcher
 
 **Status: agreed on 2026-12-23.** Order: understand the failures, tune prompts, build a
-dataset that covers what is left, then train and release a model. The AnyMatch
-reimplementation starts alongside step 1. Nothing here is built unless it says so.
+dataset that covers what is left, then train and release a model. Nothing here is built unless it
+says so.
+
+**Where it stands on 2026-12-29:** step 1 is done. AnyMatch is built into langres and the study is
+finished ([results](https://github.com/fxd24/langres/blob/main/docs/PUBLISHED_RESULTS.md#anymatch)). A larger model for it (1.3 billion weights) is not planned.
+Steps 2 to 4 have not started, apart from the first tests reported below.
 
 ## The main finding: which differences matter
 
@@ -97,15 +101,15 @@ On Singapore places, untrained Glide 2B and Saif 2B reach a best validation F1 o
 against 87 to 89 on Abt-Buy. A longer question that explained the matching rule lowered it
 by 4 to 22 points.
 
-## Step 1: the failure map
+## Step 1: the failure map (done)
 
 - Run the free models on products, software, publications, people and places. Read
   **validation pairs only**, so that the test sets stay unread.
-- Give every mistake a reason. `profile_failure_mode` slices by score, empty fields and
-  source only, so it cannot see "the colour differs". It needs reasons as a slice.
-- **Show it:** a page with each wrong pair side by side, the differing words marked, and
+- Give every mistake a reason. `profile_failure_mode(reasons=...)` counts the
+  errors per reason, such as "the colour differs", in a table of its own.
+- **Show it** (`failure_pairs(...).to_html()`): a page with each wrong pair side by side, the differing words marked, and
   filters by reason and model.
-- **A strong model as analyst:** give it the wrong pairs with an equal number of correct
+- **A strong model as analyst** (`to_analyst_prompt()` writes the text, langres sends nothing): give it the wrong pairs with an equal number of correct
   ones. It proposes reasons and a change to try. A proposal counts only after it wins on
   pairs that the analyst never saw.
 
@@ -147,16 +151,17 @@ Compare, with several seeds and rules written down first:
 3. a general model tested on a data type that it never saw;
 4. the general model plus a little data of the target type.
 
-### To try: AnyMatch
+### AnyMatch (done)
 
 [AnyMatch](https://arxiv.org/abs/2409.04073) trains GPT-2 (124M) on eight datasets and tests
-on the ninth. Its mean F1 is 81.96, against 86.36 for GPT-4.
+on the ninth. The paper reports a mean F1 of 81.96, against 86.36 for GPT-4. We did not reach it: 78.13
+with langres.
 
-- **Already in `langres.data.mining`:** `mine_misclassified_pairs`, `sample_negative_pairs`,
+- **Training pairs, in `langres.data.mining`:** `mine_misclassified_pairs`, `sample_negative_pairs`,
   `augment_by_attribute`, `flip_pairs` and `denoise_pairs`.
-- **Missing:** its text format, training a yes/no classifier on GPT-2, and the test that
-  holds one dataset out. `finetune()` trains a model to answer in words.
-- Its code has no licence. Write ours from the paper; do not copy.
+- **The matcher:** `SequenceClassifierMatcher`, trained with `fit(method=AnyMatch())`. The test that holds one
+  dataset out is research code in `examples/research/anymatch`.
+- Its code has no licence, so none of it is copied.
 
 The recipe is described in `docs/research/20260707_data_prep_hard_case_mining_survey.md`, §2.
 
@@ -201,7 +206,7 @@ First experiment: the same pairs with and without images, before any training.
 
 ## Research directions: how a matcher learns what "the same" means
 
-Noted on 2026-12-23 at David's request. **These are ideas; none is built or scheduled.**
+Noted on 2026-12-23 at David's request. **These are ideas. Those that we have already tried say so.**
 Matching needs a definition of equivalence. Programming languages already struggle to define
 equality for clean, typed values. Here the types are loose, values are wrong or missing, and
 the definition depends on the purpose.
@@ -282,7 +287,8 @@ such groups is not known; a quick search found no such study for entity matching
 - Compare with the simple alternative: asking all models and taking the mean answer. If the averaged
   model is not close to that, the ensemble or a distilled model is the better way.
 
-Script for step 1: `examples/research/weight_space/average_two.py`.
+Script for step 1: `examples/research/weight_space/average_two.py`. It needs `examples/research/anymatch`; the
+scores per seed are there too.
 
 **Step 1, first look (2026-12-25).** Two langres models per dataset, seeds 1 and 2, F1 in percent on
 the unseen dataset at cutoff 0.5, computed on the CPU:
@@ -495,7 +501,7 @@ been tried.
    the same number of weights, and one of the same computing time. Without the second comparison a
    gain could simply come from more computing.
 
-Question 3 comes after the AnyMatch proof, because it uses the same recipe.
+Question 3 was to follow the AnyMatch study, because it uses the same recipe. It has not been started.
 
 **Result of questions 1 and 2 (2026-12-24, `loops.py`): not a success by our criterion.** It asked
 for a rise from one to four loops in both rule scores, and only one rose.
@@ -538,7 +544,7 @@ not read them in full.
 **Results (2026-12-24), Saif 2B.**
 
 *Trace.* Up to layer 13 of 24, copying the state of the last word moves almost nothing of the answer
-(1% or less). Then it moves in jumps: 13% at layer 16, 47% at layer 20, 61% at layer 23 and, by
+(1% or less). Then it moves in jumps: 14% at layer 16, 47% at layer 20, 61% at layer 23 and, by
 construction, 100% at layer 24. Layers 4, 8, 12, 16, 20 and 24 are the only ones with full attention
 over the text. This shows when the last word receives the decision. It does not show where the model
 works it out, and the early layers may well do that in the states of the other words.

@@ -385,8 +385,10 @@ def failure_pairs(
         judgements: Rows as :meth:`JudgementLog.read()
             <langres.tracking.judgement_log.JudgementLog.read>` returns them: ``left_id``,
             ``right_id``, ``score``, ``verdict``, and ``model`` as the matcher's name. Put
-            the rows of several matchers in one list. If a matcher has several rows for a
-            pair, in either order of the ids, the last one counts.
+            the rows of several matchers in one list, and give each matcher one name of its
+            own: a cascade logs the model behind each answer, and would count as several
+            matchers. Rows without ``model`` all count as one matcher. If a matcher has
+            several rows for a pair, in either order of the ids, the last one counts.
         gold_pairs: The true matches, as 2-id collections in either order. Every other
             judged pair is a true non-match.
         records: Record id to its fields. Only the fields given here are shown or exported.

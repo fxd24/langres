@@ -4,7 +4,8 @@
 
 Only numbers, record ids and labels go in, never the text of a record: several benchmarks have no
 licence that would let us pass their records on. ``check`` fails if a file contains a column or a
-value that looks like record text. The rule catalogue is the one exception: all its text is ours.
+value that looks like record text. The rule catalogue is the one exception: its text is
+ours, apart from a few quoted words of each cited source.
 Every number is read from the committed result files; the card is generated from the same tables.
 """
 

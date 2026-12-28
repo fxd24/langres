@@ -992,6 +992,10 @@ This is the flywheel's inlet; the harvest half is below.
 `profile_failure_mode` counts errors per slice. `failure_pairs` shows the pairs themselves.
 Both read `JudgementLog` rows; put the rows of several matchers in one list to compare them.
 
+**Give each matcher one name first.** Rows are grouped by `model`. A cascade logs the model behind each
+answer, so it would count as several matchers, and rows without a `model` all count as one:
+`rows = [{**row, "model": "my cascade"} for row in rows]`.
+
 ```python
 from langres.data.data_profile import failure_pairs
 

@@ -36,7 +36,7 @@ Saif is [GyrTech's Saif](https://huggingface.co/GyrTech) and Glide is
 | `pair_scores.csv` | Our score for every pair, by record id, with the benchmark's label |
 | `rule_following.csv` | Does Saif 2B follow a rule? Unchanged, and with layers 1 to 8 run twice |
 | `looped_model.csv` | The same question for the looped model Ouro-1.4B, after 1 to 6 loops |
-| `rules.jsonl` | 170 rules from 16 fields for when two records are the same, with sources |
+| `rules.jsonl` | 170 rules from 16 fields for when two records are the same, with sources and a few quoted words of each |
 
 ## Limits
 
