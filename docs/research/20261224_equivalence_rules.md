@@ -8,9 +8,9 @@ We collected <!-- rules -->170<!-- / --> rules from <!-- fields -->16<!-- / --> 
 <!-- evidence seen in labels -->14<!-- / --> from benchmark labels, and
 <!-- evidence our proposal -->9<!-- / --> are our own proposals.
 
-- The rules: [`rules.jsonl`](../../examples/research/equivalence_rules/rules.jsonl). Names in
+- The rules: [`rules.jsonl`](https://github.com/fxd24/langres/blob/main/examples/research/equivalence_rules/rules.jsonl). Names in
   `code` below are rule ids. Each rule there names its source.
-- The checker: [`rules.py`](../../examples/research/equivalence_rules/rules.py). It writes every
+- The checker: [`rules.py`](https://github.com/fxd24/langres/blob/main/examples/research/equivalence_rules/rules.py). It writes every
   count and table in this document that comes from the rules or the labels.
 
 **The example pairs in the file were made up by Claude. Their answers explain the rules. Do not
