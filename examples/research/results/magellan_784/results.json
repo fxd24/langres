@@ -1,0 +1,1094 @@
+{
+ "datasets": {
+  "anime": {
+   "pairs": 393,
+   "matches": 161,
+   "unlabelled": 0,
+   "records": 542,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.5812274368231047,
+    "title": 0.9845201238390093,
+    "text": 0.9876543209876543
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "baby_products": {
+   "pairs": 400,
+   "matches": 108,
+   "unlabelled": 0,
+   "records": 526,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.4251968503937008,
+    "title": 0.5454545454545454,
+    "text": 0.47619047619047616
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "beer": {
+   "pairs": 450,
+   "matches": 68,
+   "unlabelled": 0,
+   "records": 544,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.2625482625482625,
+    "title": 0.7086614173228346,
+    "text": 0.7086614173228346
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     244
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "bikes": {
+   "pairs": 450,
+   "matches": 130,
+   "unlabelled": 0,
+   "records": 830,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.4482758620689655,
+    "title": 0.6118980169971672,
+    "text": 0.7167235494880546
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     150,
+     296
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "books1": {
+   "pairs": 374,
+   "matches": 232,
+   "unlabelled": 0,
+   "records": 714,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.7656765676567657,
+    "title": 0.8298279158699808,
+    "text": 0.8560157790927022
+   },
+   "doubts": {
+    "same_text_non_match": [
+     278
+    ],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "books2": {
+   "pairs": 397,
+   "matches": 92,
+   "unlabelled": 0,
+   "records": 613,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.37627811860940696,
+    "title": 0.6985645933014354,
+    "text": 0.8,
+    "number": 0.6993006993006993
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [
+     335
+    ],
+    "other_number_match": [
+     0,
+     10,
+     46,
+     65,
+     70,
+     77,
+     82,
+     88,
+     118,
+     138,
+     234,
+     237,
+     248,
+     260,
+     274,
+     277,
+     301,
+     304,
+     315,
+     317,
+     319,
+     322,
+     331,
+     345,
+     348,
+     349,
+     378,
+     389,
+     392
+    ],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 42,
+     "non_match": 1
+    },
+    "different": {
+     "match": 27,
+     "non_match": 34
+    }
+   }
+  },
+  "books3": {
+   "pairs": 450,
+   "matches": 327,
+   "unlabelled": 0,
+   "records": 738,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.8416988416988417,
+    "title": 0.8599033816425121,
+    "text": 0.8402061855670103,
+    "number": 0.998468606431853
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [
+     442
+    ],
+    "unlike_titles_match": [
+     3,
+     8,
+     37,
+     44,
+     50,
+     57,
+     70,
+     95,
+     139,
+     162,
+     179,
+     180,
+     187,
+     190,
+     206,
+     218,
+     232,
+     234,
+     293,
+     305,
+     346,
+     366,
+     382,
+     388,
+     411,
+     430,
+     441
+    ],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 117,
+     "non_match": 0
+    },
+    "different": {
+     "match": 0,
+     "non_match": 0
+    }
+   }
+  },
+  "books4": {
+   "pairs": 450,
+   "matches": 99,
+   "unlabelled": 0,
+   "records": 730,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.36065573770491804,
+    "title": 0.8080808080808081,
+    "text": 0.64,
+    "number": 0.7468354430379747
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [
+     4,
+     12,
+     92,
+     109,
+     131,
+     140,
+     207,
+     217,
+     250,
+     349,
+     364
+    ],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 46,
+     "non_match": 0
+    },
+    "different": {
+     "match": 8,
+     "non_match": 14
+    }
+   }
+  },
+  "books5": {
+   "pairs": 398,
+   "matches": 40,
+   "unlabelled": 0,
+   "records": 610,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.182648401826484,
+    "title": 0.574468085106383,
+    "text": 0.8354430379746836,
+    "number": 1.0
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 22,
+     "non_match": 0
+    },
+    "different": {
+     "match": 0,
+     "non_match": 16
+    }
+   }
+  },
+  "citations": {
+   "pairs": 400,
+   "matches": 92,
+   "unlabelled": 0,
+   "records": 727,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.37398373983739835,
+    "title": 0.847926267281106,
+    "text": 0.9139784946236559
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [
+     35,
+     41,
+     48,
+     161,
+     184,
+     192,
+     193,
+     208,
+     227,
+     237,
+     240,
+     243,
+     320,
+     364,
+     369
+    ],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 87,
+     "non_match": 7
+    },
+    "different": {
+     "match": 5,
+     "non_match": 26
+    }
+   }
+  },
+  "cosmetics": {
+   "pairs": 408,
+   "matches": 128,
+   "unlabelled": 0,
+   "records": 525,
+   "repeated_pairs": 14,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.47761194029850745,
+    "title": 0.5169230769230769,
+    "text": 0.6618181818181819
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     7,
+     37,
+     63,
+     225
+    ],
+    "non_match_inside_cluster": []
+   },
+   "same_title": {
+    "equal": {
+     "match": 6,
+     "non_match": 0
+    },
+    "different": {
+     "match": 0,
+     "non_match": 8
+    }
+   }
+  },
+  "ebooks1": {
+   "pairs": 400,
+   "matches": 131,
+   "unlabelled": 0,
+   "records": 671,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.4934086629001883,
+    "title": 0.9615384615384616,
+    "text": 0.8408163265306122
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     138
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "ebooks2": {
+   "pairs": 400,
+   "matches": 77,
+   "unlabelled": 0,
+   "records": 728,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.3228511530398323,
+    "title": 0.9868421052631579,
+    "text": 0.8701298701298701
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     108
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "electronics": {
+   "pairs": 395,
+   "matches": 58,
+   "unlabelled": 0,
+   "records": 704,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.2560706401766004,
+    "title": 0.7313432835820896,
+    "text": 0.6078431372549019
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     151,
+     187,
+     220,
+     269,
+     291,
+     296
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "movies1": {
+   "pairs": 600,
+   "matches": 190,
+   "unlabelled": 0,
+   "records": 1114,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.4810126582278481,
+    "title": 0.9762532981530343,
+    "text": 0.9042553191489362
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     183
+    ],
+    "non_match_inside_cluster": []
+   },
+   "split": {
+    "train": [
+     360,
+     110
+    ],
+    "valid": [
+     120,
+     42
+    ],
+    "test": [
+     120,
+     38
+    ]
+   },
+   "test_f1": {
+    "title": 1.0,
+    "text": 0.958904109589041
+   }
+  },
+  "movies2": {
+   "pairs": 400,
+   "matches": 256,
+   "unlabelled": 0,
+   "records": 713,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.7804878048780488,
+    "title": 0.9902534113060428,
+    "text": 0.9921875
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "movies3": {
+   "pairs": 398,
+   "matches": 169,
+   "unlabelled": 1,
+   "records": 663,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.5961199294532628,
+    "title": 0.9941176470588236,
+    "text": 0.9819277108433735
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "movies4": {
+   "pairs": 412,
+   "matches": 53,
+   "unlabelled": 0,
+   "records": 644,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.22795698924731184,
+    "title": 0.7843137254901961,
+    "text": 0.8727272727272727
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     36,
+     88,
+     140,
+     389
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "movies5": {
+   "pairs": 373,
+   "matches": 241,
+   "unlabelled": 0,
+   "records": 682,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.7850162866449512,
+    "title": 0.8534798534798534,
+    "text": 0.9363449691991786
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [
+     80
+    ],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [],
+    "non_match_inside_cluster": []
+   }
+  },
+  "music": {
+   "pairs": 539,
+   "matches": 132,
+   "unlabelled": 0,
+   "records": 939,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.39344262295081966,
+    "title": 0.9416342412451362,
+    "text": 0.5591397849462365
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     51
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "restaurants1": {
+   "pairs": 450,
+   "matches": 124,
+   "unlabelled": 0,
+   "records": 633,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.43205574912891986,
+    "title": 0.9029535864978903,
+    "text": 0.9672131147540983,
+    "number": 0.9446808510638298
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [
+     187,
+     190,
+     228,
+     247,
+     250,
+     281,
+     296,
+     297,
+     372,
+     409,
+     435
+    ],
+    "unlike_titles_match": [
+     75,
+     192,
+     205,
+     250,
+     281,
+     290,
+     299,
+     304
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "restaurants2": {
+   "pairs": 444,
+   "matches": 90,
+   "unlabelled": 0,
+   "records": 723,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.33707865168539325,
+    "title": 0.9166666666666666,
+    "text": 0.9302325581395349,
+    "number": 0.9534883720930233
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [
+     19,
+     32,
+     39,
+     66,
+     154,
+     163
+    ],
+    "unlike_titles_match": [
+     59,
+     97,
+     209
+    ],
+    "non_match_inside_cluster": []
+   },
+   "split": {
+    "train": [
+     266,
+     59
+    ],
+    "valid": [
+     89,
+     10
+    ],
+    "test": [
+     89,
+     21
+    ]
+   },
+   "test_f1": {
+    "title": 0.8108108108108109,
+    "text": 0.95
+   }
+  },
+  "restaurants3": {
+   "pairs": 400,
+   "matches": 88,
+   "unlabelled": 0,
+   "records": 740,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.36065573770491804,
+    "title": 0.8536585365853658,
+    "text": 0.896969696969697
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [],
+    "other_number_match": [],
+    "unlike_titles_match": [
+     60,
+     118
+    ],
+    "non_match_inside_cluster": []
+   }
+  },
+  "restaurants4": {
+   "pairs": 400,
+   "matches": 130,
+   "unlabelled": 0,
+   "records": 569,
+   "repeated_pairs": 0,
+   "contradicting_ids": 0,
+   "contradicting_texts": 0,
+   "f1": {
+    "all_match": 0.49056603773584906,
+    "title": 0.8523206751054853,
+    "text": 0.9291338582677166,
+    "number": 0.9765625
+   },
+   "doubts": {
+    "same_text_non_match": [],
+    "same_title_year_non_match": [],
+    "same_number_non_match": [
+     133
+    ],
+    "other_number_match": [
+     68,
+     224,
+     301,
+     333,
+     397
+    ],
+    "unlike_titles_match": [
+     6,
+     34,
+     288
+    ],
+    "non_match_inside_cluster": []
+   }
+  }
+ },
+ "overlaps": [
+  {
+   "a": "restaurants1",
+   "b": "restaurants2",
+   "key": "number",
+   "records_a": 74,
+   "records_b": 64,
+   "of_a": 633,
+   "of_b": 723,
+   "same_pairs": 5,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants1",
+   "b": "restaurants3",
+   "key": "title",
+   "records_a": 8,
+   "records_b": 8,
+   "of_a": 633,
+   "of_b": 740,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants1",
+   "b": "fodors_zagat",
+   "key": "number",
+   "records_a": 7,
+   "records_b": 6,
+   "of_a": 633,
+   "of_b": 864,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants2",
+   "b": "restaurants3",
+   "key": "title",
+   "records_a": 30,
+   "records_b": 28,
+   "of_a": 723,
+   "of_b": 740,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants2",
+   "b": "restaurants4",
+   "key": "number",
+   "records_a": 7,
+   "records_b": 10,
+   "of_a": 723,
+   "of_b": 569,
+   "same_pairs": 1,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants2",
+   "b": "fodors_zagat",
+   "key": "number",
+   "records_a": 4,
+   "records_b": 4,
+   "of_a": 723,
+   "of_b": 864,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants3",
+   "b": "restaurants4",
+   "key": "title",
+   "records_a": 7,
+   "records_b": 9,
+   "of_a": 740,
+   "of_b": 569,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants3",
+   "b": "fodors_zagat",
+   "key": "title",
+   "records_a": 2,
+   "records_b": 1,
+   "of_a": 740,
+   "of_b": 864,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "restaurants4",
+   "b": "fodors_zagat",
+   "key": "number",
+   "records_a": 4,
+   "records_b": 7,
+   "of_a": 569,
+   "of_b": 864,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies1",
+   "b": "movies2",
+   "key": "title+year",
+   "records_a": 80,
+   "records_b": 97,
+   "of_a": 1114,
+   "of_b": 713,
+   "same_pairs": 10,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies1",
+   "b": "movies3",
+   "key": "title+year",
+   "records_a": 57,
+   "records_b": 61,
+   "of_a": 1114,
+   "of_b": 663,
+   "same_pairs": 3,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies1",
+   "b": "movies4",
+   "key": "title+year",
+   "records_a": 30,
+   "records_b": 33,
+   "of_a": 1114,
+   "of_b": 644,
+   "same_pairs": 2,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies1",
+   "b": "movies5",
+   "key": "title+year",
+   "records_a": 51,
+   "records_b": 49,
+   "of_a": 1114,
+   "of_b": 682,
+   "same_pairs": 10,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies2",
+   "b": "movies3",
+   "key": "title+year",
+   "records_a": 28,
+   "records_b": 23,
+   "of_a": 713,
+   "of_b": 663,
+   "same_pairs": 4,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies2",
+   "b": "movies4",
+   "key": "title+year",
+   "records_a": 51,
+   "records_b": 47,
+   "of_a": 713,
+   "of_b": 644,
+   "same_pairs": 2,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies2",
+   "b": "movies5",
+   "key": "title+year",
+   "records_a": 47,
+   "records_b": 45,
+   "of_a": 713,
+   "of_b": 682,
+   "same_pairs": 5,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies3",
+   "b": "movies4",
+   "key": "title+year",
+   "records_a": 21,
+   "records_b": 28,
+   "of_a": 663,
+   "of_b": 644,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies3",
+   "b": "movies5",
+   "key": "title+year",
+   "records_a": 31,
+   "records_b": 37,
+   "of_a": 663,
+   "of_b": 682,
+   "same_pairs": 6,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "movies4",
+   "b": "movies5",
+   "key": "title+year",
+   "records_a": 39,
+   "records_b": 50,
+   "of_a": 644,
+   "of_b": 682,
+   "same_pairs": 3,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "books1",
+   "b": "books4",
+   "key": "title",
+   "records_a": 9,
+   "records_b": 7,
+   "of_a": 714,
+   "of_b": 730,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "books1",
+   "b": "books5",
+   "key": "title",
+   "records_a": 69,
+   "records_b": 56,
+   "of_a": 714,
+   "of_b": 610,
+   "same_pairs": 1,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "books4",
+   "b": "books5",
+   "key": "number",
+   "records_a": 7,
+   "records_b": 6,
+   "of_a": 730,
+   "of_b": 610,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "ebooks1",
+   "b": "ebooks2",
+   "key": "title",
+   "records_a": 111,
+   "records_b": 103,
+   "of_a": 671,
+   "of_b": 728,
+   "same_pairs": 10,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "citations",
+   "b": "dblp_acm",
+   "key": "title+year",
+   "records_a": 8,
+   "records_b": 11,
+   "of_a": 727,
+   "of_b": 4910,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "citations",
+   "b": "dblp_scholar",
+   "key": "title+year",
+   "records_a": 12,
+   "records_b": 14,
+   "of_a": 727,
+   "of_b": 66879,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  },
+  {
+   "a": "electronics",
+   "b": "walmart_amazon",
+   "key": "title",
+   "records_a": 6,
+   "records_b": 6,
+   "of_a": 704,
+   "of_b": 24628,
+   "same_pairs": 0,
+   "same_pairs_other_label": 0
+  }
+ ]
+}

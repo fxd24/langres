@@ -33,6 +33,13 @@ The Fodors-Zagat benchmark itself originates from the restaurant-matching
 dataset long used by the database / record-linkage community (e.g. the RIDDLE
 repository and subsequent ER literature).
 
+License: **not stated**. The DeepER repository has none (checked 2026-12-25). Neither do the
+[RIDDLE pages](https://web.archive.org/web/20151225005637/http://www.cs.utexas.edu/users/ml/riddle/data.html)
+of the University of Texas, where the data was first published, nor the archive with its
+README offered there (Internet Archive copies, checked 2026-12-26). The README of
+[megagonlabs/machamp](https://github.com/megagonlabs/machamp) lists the data as BSD 3-Clause;
+we found nothing at the source that supports this.
+
 ## Usage note
 
 Vendored **for research and benchmarking use only**, to validate langres

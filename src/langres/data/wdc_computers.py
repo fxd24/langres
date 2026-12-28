@@ -11,7 +11,7 @@ language-tagged fragments), so the loader's blocking text is that ``title`` alon
 — the matchbench mirror ships only ``id,title`` columns, so there is no separate
 description/brand/price to concatenate (contrast Amazon-Google's title +
 manufacturer). See ``datasets/wdc_computers/ATTRIBUTION.md`` for provenance,
-row/pair counts, and the license (CC-BY 4.0 via matchbench).
+row/pair counts, and the license (none is stated).
 
 Like Amazon-Google this is genuinely **many-to-many** (an offer can match several
 others), so the gold clusters are the connected components of the match graph and

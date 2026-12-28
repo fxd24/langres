@@ -1,0 +1,317 @@
+{
+ "amazon_mi": {
+  "pairs": {
+   "train": 9242,
+   "valid": 3081,
+   "test": 3081
+  },
+  "records": 2751,
+  "distinct_pairs": 15404,
+  "meanings": {
+   "equivalence": {
+    "positive": {
+     "train": 1596,
+     "valid": 586,
+     "test": 548
+    },
+    "contradicting": 0,
+    "cutoff": 65.11627906976744,
+    "test_f1": 0.9086021505376344,
+    "test_f1_all_match": 0.3020115734362083
+   },
+   "same_brand": {
+    "positive": {
+     "train": 1718,
+     "valid": 598,
+     "test": 608
+    },
+    "contradicting": 0,
+    "cutoff": 61.01694915254237,
+    "test_f1": 0.8949096880131363,
+    "test_f1_all_match": 0.3296286256438059
+   },
+   "similar_category_set": {
+    "positive": {
+     "train": 4489,
+     "valid": 1514,
+     "test": 1477
+    },
+    "contradicting": 0,
+    "cutoff": 43.925233644859816,
+    "test_f1": 0.6689241990101589,
+    "test_f1_all_match": 0.6480912681000439
+   },
+   "same_main_category": {
+    "positive": {
+     "train": 6120,
+     "valid": 2045,
+     "test": 2060
+    },
+    "contradicting": 0,
+    "cutoff": 34.93975903614458,
+    "test_f1": 0.8042411152562341,
+    "test_f1_all_match": 0.8014005057381832
+   },
+   "same_main_category_and_similar_category_set": {
+    "positive": {
+     "train": 3185,
+     "valid": 1093,
+     "test": 1056
+    },
+    "contradicting": 0,
+    "cutoff": 48.924731182795696,
+    "test_f1": 0.6305139619587211,
+    "test_f1_all_match": 0.5105148658448151
+   }
+  },
+  "combinations": {
+   "00000": 5069,
+   "00111": 2709,
+   "00010": 2584,
+   "11111": 2233,
+   "00110": 1878,
+   "01111": 237,
+   "10111": 155,
+   "11110": 137,
+   "01110": 112,
+   "11010": 81,
+   "01010": 68,
+   "10000": 54,
+   "11000": 39,
+   "10110": 19,
+   "01000": 17,
+   "10010": 12
+  },
+  "broken_implications": [
+   [
+    "equivalence",
+    "same_brand",
+    240,
+    2730
+   ],
+   [
+    "equivalence",
+    "similar_category_set",
+    186,
+    2730
+   ],
+   [
+    "equivalence",
+    "same_main_category",
+    93,
+    2730
+   ],
+   [
+    "same_main_category_and_similar_category_set",
+    "similar_category_set",
+    0,
+    5334
+   ],
+   [
+    "same_main_category_and_similar_category_set",
+    "same_main_category",
+    0,
+    5334
+   ]
+  ],
+  "both_parts_without_the_whole": 2146,
+  "record_with_itself": {
+   "pairs": 0,
+   "not_equivalent": 0
+  },
+  "unlike_titles_equivalent": 42,
+  "non_match_inside_cluster": 0,
+  "test_seen_before": {
+   "pairs": 0,
+   "one_record": 3048,
+   "both_records": 2963
+  },
+  "overlap": null
+ },
+ "walmart_amazon": {
+  "pairs": {
+   "train": 6144,
+   "valid": 2049,
+   "test": 2049
+  },
+  "records": 6933,
+  "distinct_pairs": 10233,
+  "meanings": {
+   "equivalence": {
+    "positive": {
+     "train": 576,
+     "valid": 193,
+     "test": 193
+    },
+    "contradicting": 1,
+    "cutoff": 82.25806451612902,
+    "test_f1": 0.34554973821989526,
+    "test_f1_all_match": 0.17216770740410348
+   },
+   "same_brand": {
+    "positive": {
+     "train": 4649,
+     "valid": 1552,
+     "test": 1566
+    },
+    "contradicting": 0,
+    "cutoff": 34.285714285714285,
+    "test_f1": 0.866390041493776,
+    "test_f1_all_match": 0.866390041493776
+   },
+   "same_main_category": {
+    "positive": {
+     "train": 4912,
+     "valid": 1618,
+     "test": 1640
+    },
+    "contradicting": 2,
+    "cutoff": 34.285714285714285,
+    "test_f1": 0.8891298454865817,
+    "test_f1_all_match": 0.8891298454865817
+   },
+   "same_general_category": {
+    "positive": {
+     "train": 5509,
+     "valid": 1849,
+     "test": 1855
+    },
+    "contradicting": 1,
+    "cutoff": 34.285714285714285,
+    "test_f1": 0.9503073770491803,
+    "test_f1_all_match": 0.9503073770491803
+   }
+  },
+  "combinations": {
+   "0111": 5454,
+   "0011": 1754,
+   "1111": 962,
+   "0101": 719,
+   "0100": 632,
+   "0000": 397,
+   "0001": 324
+  },
+  "broken_implications": [
+   [
+    "equivalence",
+    "same_brand",
+    0,
+    962
+   ],
+   [
+    "equivalence",
+    "same_main_category",
+    0,
+    962
+   ],
+   [
+    "same_main_category",
+    "same_general_category",
+    0,
+    8170
+   ]
+  ],
+  "both_parts_without_the_whole": null,
+  "record_with_itself": {
+   "pairs": 0,
+   "not_equivalent": 0
+  },
+  "unlike_titles_equivalent": 28,
+  "non_match_inside_cluster": 4,
+  "test_seen_before": {
+   "pairs": 4,
+   "one_record": 1944,
+   "both_records": 1277
+  },
+  "overlap": {
+   "shipped": "walmart_amazon",
+   "titles": 6808,
+   "titles_shared": 6808,
+   "matches": 950,
+   "matches_shared": 950
+  }
+ },
+ "wdc": {
+  "pairs": {
+   "train": 18401,
+   "valid": 6135,
+   "test": 6137
+  },
+  "records": 10935,
+  "distinct_pairs": 26081,
+  "meanings": {
+   "equivalence": {
+    "positive": {
+     "train": 2127,
+     "valid": 697,
+     "test": 692
+    },
+    "contradicting": 80,
+    "cutoff": 60.7773851590106,
+    "test_f1": 0.28314028314028317,
+    "test_f1_all_match": 0.2026651047005418
+   },
+   "same_category": {
+    "positive": {
+     "train": 8061,
+     "valid": 2687,
+     "test": 2688
+    },
+    "contradicting": 191,
+    "cutoff": 11.428571428571432,
+    "test_f1": 0.6091784702549575,
+    "test_f1_all_match": 0.6091784702549575
+   },
+   "same_general_category": {
+    "positive": {
+     "train": 12332,
+     "valid": 4085,
+     "test": 4127
+    },
+    "contradicting": 53,
+    "cutoff": 11.428571428571432,
+    "test_f1": 0.8041699142634451,
+    "test_f1_all_match": 0.8041699142634451
+   }
+  },
+  "combinations": {
+   "000": 10129,
+   "011": 9920,
+   "001": 7108,
+   "111": 3516
+  },
+  "broken_implications": [
+   [
+    "equivalence",
+    "same_category",
+    0,
+    3516
+   ],
+   [
+    "same_category",
+    "same_general_category",
+    0,
+    13436
+   ]
+  ],
+  "both_parts_without_the_whole": null,
+  "record_with_itself": {
+   "pairs": 413,
+   "not_equivalent": 388
+  },
+  "unlike_titles_equivalent": 757,
+  "non_match_inside_cluster": 315,
+  "test_seen_before": {
+   "pairs": 1382,
+   "one_record": 6047,
+   "both_records": 5367
+  },
+  "overlap": {
+   "shipped": "wdc_computers",
+   "titles": 10912,
+   "titles_shared": 3321,
+   "matches": 3409,
+   "matches_shared": 973
+  }
+ }
+}
