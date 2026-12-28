@@ -43,8 +43,15 @@ from langres.data.data_profile.embedding_source import (
 )
 from langres.data.data_profile.failure_mode import (
     FailureModeSection,
+    FailureReason,
     FailureSlice,
     profile_failure_mode,
+)
+from langres.data.data_profile.failure_pairs import (
+    FailurePair,
+    FailurePairs,
+    MatcherAnswer,
+    failure_pairs,
 )
 from langres.data.data_profile.hero import HeroSection, build_hero
 from langres.data.data_profile.label_structure import (
@@ -78,6 +85,7 @@ __all__ = [
     "MiningReadinessSection",
     "FailureModeSection",
     "FailureSlice",
+    "FailureReason",
     "CorpusFieldSection",
     "FieldStat",
     "SeparabilitySection",
@@ -85,6 +93,11 @@ __all__ = [
     "TokenOverlap",
     "EmbeddingSection",
     "EmbeddingComparisonSection",
+    # The wrong pairs themselves
+    "failure_pairs",
+    "FailurePairs",
+    "FailurePair",
+    "MatcherAnswer",
     # Profiler functions
     "build_hero",
     "profile_label_structure",

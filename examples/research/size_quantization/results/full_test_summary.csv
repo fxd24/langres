@@ -1,0 +1,28 @@
+what,value,low,high
+mean F1 2b_full,84.0,,
+mean F1 2b_4bit,84.2,,
+mean F1 9b_4bit-lean,90.4,,
+9b 4bit minus 2b full,6.3,4.6,8.1
+"9b 4bit minus 2b full, without abt_buy",5.9,4.1,7.9
+2b 4bit minus 2b full,0.2,-0.9,1.2
+rule followed 2b_full colour,79.0,,
+rule followed 2b_full capacity,46.0,,
+rule followed 2b_full licence,98.0,,
+rule followed 2b_full version,84.0,,
+rule followed 2b_full address,98.0,,
+rule followed 2b_full venue,82.0,,
+rule followed 2b_full all,81.2,,
+rule followed 2b_4bit colour,93.0,,
+rule followed 2b_4bit capacity,63.0,,
+rule followed 2b_4bit licence,99.0,,
+rule followed 2b_4bit version,81.0,,
+rule followed 2b_4bit address,91.0,,
+rule followed 2b_4bit venue,81.0,,
+rule followed 2b_4bit all,84.7,,
+rule followed 9b_4bit-lean colour,100.0,,
+rule followed 9b_4bit-lean capacity,75.0,,
+rule followed 9b_4bit-lean licence,100.0,,
+rule followed 9b_4bit-lean version,100.0,,
+rule followed 9b_4bit-lean address,100.0,,
+rule followed 9b_4bit-lean venue,87.0,,
+rule followed 9b_4bit-lean all,93.7,,

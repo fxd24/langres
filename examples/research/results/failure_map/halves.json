@@ -1,0 +1,114 @@
+{
+ "abt_buy": {
+  "analyst": {
+   "pairs": 766,
+   "matches": 99
+  },
+  "check": {
+   "pairs": 709,
+   "matches": 107
+  },
+  "unused": {
+   "pairs": 25,
+   "matches": 0
+  }
+ },
+ "walmart_amazon": {
+  "analyst": {
+   "pairs": 746,
+   "matches": 97
+  },
+  "check": {
+   "pairs": 754,
+   "matches": 96
+  },
+  "unused": {
+   "pairs": 0,
+   "matches": 0
+  }
+ },
+ "wdc_computers": {
+  "analyst": {
+   "pairs": 266,
+   "matches": 75
+  },
+  "check": {
+   "pairs": 270,
+   "matches": 74
+  },
+  "unused": {
+   "pairs": 0,
+   "matches": 0
+  }
+ },
+ "amazon_google": {
+  "analyst": {
+   "pairs": 735,
+   "matches": 114
+  },
+  "check": {
+   "pairs": 699,
+   "matches": 120
+  },
+  "unused": {
+   "pairs": 66,
+   "matches": 0
+  }
+ },
+ "dblp_acm": {
+  "analyst": {
+   "pairs": 734,
+   "matches": 221
+  },
+  "check": {
+   "pairs": 727,
+   "matches": 223
+  },
+  "unused": {
+   "pairs": 39,
+   "matches": 0
+  }
+ },
+ "dblp_scholar": {
+  "analyst": {
+   "pairs": 751,
+   "matches": 534
+  },
+  "check": {
+   "pairs": 749,
+   "matches": 536
+  },
+  "unused": {
+   "pairs": 0,
+   "matches": 0
+  }
+ },
+ "fodors_zagat": {
+  "analyst": {
+   "pairs": 552,
+   "matches": 20
+  },
+  "check": {
+   "pairs": 472,
+   "matches": 19
+  },
+  "unused": {
+   "pairs": 41,
+   "matches": 0
+  }
+ },
+ "febrl_person": {
+  "analyst": {
+   "pairs": 399,
+   "matches": 92
+  },
+  "check": {
+   "pairs": 382,
+   "matches": 91
+  },
+  "unused": {
+   "pairs": 134,
+   "matches": 0
+  }
+ }
+}

@@ -100,10 +100,13 @@ nav:
   - Tutorial - Your Own CSV: TUTORIAL_YOUR_OWN_CSV.md
   - Technical Overview: TECHNICAL_OVERVIEW.md
   - Model Resources: RESOURCE_API.md
+  - How We Get Better Results: RESEARCH_PRINCIPLES.md
   - Experiments: EXPERIMENTS.md
   - Reproducibility: REPRODUCIBILITY.md
+  - Rented GPUs and TPUs: RENTED_GPUS.md
   - Hugging Face: HUGGING_FACE.md
   - Benchmarks: BENCHMARKS.md
+  - Datasets We Have and Want: DATASETS.md
   - Adding a Resource or Architecture: ADDING_A_METHOD.md
   - Use Cases: USE_CASES.md
   - Roadmap: ROADMAP.md

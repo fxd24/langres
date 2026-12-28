@@ -1,0 +1,17 @@
+model,dataset,plain,rule,split,fitted,split_minus_plain,low,high
+glide,abt_buy,86.2,86.7,86.2,89.3,0.0,-4.5,4.3
+glide,walmart_amazon,79.1,81.6,80.5,82.3,1.4,-4.2,6.8
+glide,wdc_computers,93.4,90.1,92.7,92.7,-0.7,-3.6,2.0
+glide,amazon_google,62.0,57.8,62.7,68.4,0.7,-5.9,7.5
+glide,dblp_acm,86.7,82.2,92.7,97.0,6.0,2.4,10.2
+glide,dblp_scholar,86.3,79.6,87.3,91.4,1.0,-2.2,3.8
+glide,fodors_zagat,88.4,92.7,100.0,97.3,11.6,2.7,22.0
+glide,febrl_person,98.4,100.0,98.9,99.4,0.5,-1.7,2.8
+saif,abt_buy,79.8,84.7,87.7,88.2,7.9,2.5,13.0
+saif,walmart_amazon,65.1,82.9,75.5,79.1,10.4,3.2,17.8
+saif,wdc_computers,88.8,93.0,92.2,89.3,3.4,-0.4,7.9
+saif,amazon_google,59.2,62.3,68.4,70.9,9.2,4.0,14.4
+saif,dblp_acm,93.8,97.9,96.8,97.4,3.0,0.0,5.9
+saif,dblp_scholar,93.0,87.8,87.1,92.6,-5.9,-9.0,-3.0
+saif,fodors_zagat,97.4,95.0,100.0,97.3,2.6,0.0,8.1
+saif,febrl_person,95.2,98.9,98.9,99.4,3.7,0.5,7.1

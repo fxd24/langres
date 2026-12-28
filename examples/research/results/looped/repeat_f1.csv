@@ -1,0 +1,10 @@
+dataset,unchanged,repeated,gain,low,high
+abt_buy,79.8,88.2,8.4,,
+amazon_google,59.2,62.8,3.6,,
+dblp_acm,93.8,94.9,1.1,,
+dblp_scholar,93.0,91.8,-1.2,,
+febrl_person,95.2,100.0,4.8,,
+fodors_zagat,97.4,97.3,-0.1,,
+walmart_amazon,65.1,67.0,2.0,,
+wdc_computers,88.8,89.5,0.7,,
+mean,84.0,86.5,2.4,0.5,4.2
