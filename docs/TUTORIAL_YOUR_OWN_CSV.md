@@ -62,12 +62,11 @@ Two conventions input normalization relies on:
 
 ## 2. Author a Pydantic schema
 
-You *can* skip this — `FuzzyString().dedupe(records)` will infer an ephemeral
-all-`str | None` schema from the record keys. But an inferred schema is **not
-durable**: a saved artifact that references it cannot be reloaded in a fresh
-process (the class was minted at runtime and isn't importable by name). For
-anything you intend to `save`/`load`, declare a real schema and pass it as
-`schema=` at construction.
+You *can* skip this — `FuzzyString().dedupe(records)` will infer an
+all-`str | None` schema from the record keys. A saved model keeps those field
+names, so it loads in a new process without any class. Declare a schema and pass
+it as `schema=` at construction when you want to choose the fields or their types
+yourself.
 
 A langres schema is any Pydantic model with a **string `id`** field. Declare the
 fields you want to match on — the string judge compares them field-by-field:

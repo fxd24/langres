@@ -5,7 +5,8 @@ and Toronto, each matching OpenStreetMap to Foursquare (``osm_fsq``) or to Yelp
 (``osm_yelp``). Every line of the source is a pair of places and a label, already split
 into train, valid and test. This module reads those lines and keeps the split as it is.
 
-No data is shipped, because the source repository has no licence. The download, the
+Licence of the data: not stated (https://github.com/PasqualeTurin/Geo-ER), so no data is
+shipped. The download, the
 audit of the data and the baselines live in ``examples/research/geoer_baselines.py``.
 
 Know this before using the data (counts are in the generated report):

@@ -475,11 +475,6 @@ invented that loop. The delta:
   but does **not** eliminate it. **Do not feed untrusted third-party record
   content to an LLM judge without review.** `FuzzyString` (string similarity)
   and the `"embedding"` matcher are not affected.
-- **Inferred-schema artifacts don't reload in a fresh process.** When
-  `.dedupe()`/`.compare()` infers a schema from your records (no `schema=`
-  passed at construction), the resulting model can't be `save`/`load`-ed
-  across processes — pass an explicit Pydantic schema (via `schema=` on the
-  architecture, or `Resolver.from_schema`) for durable artifacts.
 - **`FuzzyString` is for small files and can merge unrelated records.** See the
   [measured limits](#first-run-one-command-offline-0) beside the first example.
 - **By default, `assign` does not learn from new records.** It searches only the

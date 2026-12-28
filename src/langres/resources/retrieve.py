@@ -16,8 +16,9 @@ from langres.core.op import Records, Source
 from langres.core.pairs import PairRow, Pairs
 from langres.core.registry import (
     OpSerializer,
-    get_schema,
     register_op_serializer,
+    schema_from_config,
+    schema_to_config,
 )
 from langres.resources.base import Embedder, require_unique_ids
 
@@ -75,7 +76,7 @@ class Retrieve(Source[SchemaT], Generic[SchemaT]):
     def config(self) -> dict[str, object]:
         """Safe scalar topology parameters; the Embedder is a nested resource."""
         return {
-            "schema_name": self._schema_name,
+            **schema_to_config(self._schema_name, key="schema_name"),
             "k": self.k,
             "text_field": self.text_field,
             "source_field": self.source_field,
@@ -88,7 +89,7 @@ class Retrieve(Source[SchemaT], Generic[SchemaT]):
         config: dict[str, object],
     ) -> "Retrieve[Any]":
         """Rebuild around a validated Embedder resource."""
-        schema = get_schema(str(config["schema_name"]))
+        schema = schema_from_config(config, key="schema_name")
         text_field = config["text_field"]
         source_field = config.get("source_field")
         return Retrieve(
@@ -184,6 +185,7 @@ class _RetrieveParams(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     schema_name: str = Field(min_length=1)
+    schema_fields: list[str] | None = None
     k: int = Field(gt=0)
     text_field: str | None = None
     source_field: str | None = None
@@ -206,7 +208,10 @@ def _load_retrieve(
 
 
 def _validate_retrieve(params: dict[str, object]) -> dict[str, object]:
-    return _RetrieveParams.model_validate(params).model_dump()
+    validated = _RetrieveParams.model_validate(params).model_dump()
+    if validated["schema_fields"] is None:  # only an inferred schema has this entry
+        del validated["schema_fields"]
+    return validated
 
 
 register_op_serializer(

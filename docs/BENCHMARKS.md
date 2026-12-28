@@ -46,8 +46,8 @@ bench = get_benchmark("dblp_acm")         # imports ONLY the selected loader, la
 `get_benchmark(name)` returns a ready benchmark conforming to
 `langres.core.benchmark.Benchmark` (and the `langres.methods.BlockingBenchmark`
 contract), so it drops straight into the race harness. A non-loadable entry
-(`opensanctions` and `geoer`, below) raises a clear external-only error instead of a broken
-load.
+(`opensanctions`, `geoer`, `magellan_784`, `flexer` and `billiger`, below) raises a clear external-only
+error instead of a broken load.
 
 **Race the whole portfolio** with the offline, zero-spend methods via
 [`examples/research/portfolio_race.py`](https://github.com/fxd24/langres/blob/main/examples/research/portfolio_race.py) —
@@ -77,21 +77,26 @@ uv run python examples/research/portfolio_race.py --fast --paid --budget 5   # +
 Entries carry a `task`. Most are **cross-source linkage** (find the pairs across
 two sources that refer to the same entity); `febrl_dedup` is the **single-source
 deduplication** entry (partition one record set into entities — what `dedupe()`
-does). All ship in-repo (`loadable=True`) except OpenSanctions and GeoER.
+does). All ship in-repo (`loadable=True`) except OpenSanctions, GeoER,
+Magellan 784, FlexER and Billiger.de Products. The licence is what the source states, also in
+`entry.license` and `entry.source_url`; `not stated` means we found none.
 
-| Benchmark | Task | Domain | Why it's in the portfolio |
-| --- | --- | --- | --- |
-| `febrl_dedup` | **dedup** | person | **The deduplication target (FEBRL3).** The only **single-source** entry: one 5000-record table, 2000 entities, clusters of size 1–6 (835 singletons). Other benchmarks also have clusters > 2 (`dblp_scholar` reaches 37, `amazon_google` 6), but theirs come from the transitive closure of a cross-source link file; here gold is entity **membership** read directly from the generator, so the multi-record clusters are real entities rather than closure artifacts. Blocking PC 0.9552 at the pinned `k=50`. **Caveat:** synthetic (ANU generator + injected corruptions), so its corruptions are typo/OCR/field-swap shaped and do not stand in for real-world messiness; and the entity/record ratio puts the all-singletons sanity floor at BCubed F1 0.5721 — read `delta_above_floor`, not the raw BCubed. |
-| `fodors_zagat` | linkage | restaurant | **Saturated regression guard.** Tiny, easy, blocking Pair-Completeness ≥ 0.99 — the "nothing should ever regress here" floor. |
-| `abt_buy` | linkage | product | **Product regression guard.** Short, noisy product titles; a standard DeepMatcher band to hold the line against. |
-| `amazon_google` | linkage | product | **Hard product guard.** Unsaturated — blocking PC ~0.84 caps recall, so it separates weak from strong scorers (used as the discrimination check). |
-| `dblp_acm` | linkage | bibliographic | **Clean, 1:1, gate-passing.** High-quality bibliographic records; blocking PC saturates early. The "does the honest pipeline pass a clean gate" check. |
-| `dblp_scholar` | linkage | bibliographic | **Many-to-many bibliographic.** Match graph has clusters > 2 records. **Caveat:** ~60% of gold pairs are *intra-source*, so the cross-source blocking PC reads ~0.39 — a many-to-many closure artifact, **not** a blocking failure (true cross-source recall is ~0.99). Read the loader header before concluding "blocking is bad". |
-| `walmart_amazon` | linkage | product | **Harder product.** Long, structured product records; blocking honestly *misses* — highest measured PC ~0.877 (gate not met), recorded in `WALMART_AMAZON_ACHIEVED_PC`. A dataset where the ceiling is a real, documented shortfall. |
-| `wdc_computers` | linkage | product | **Title-only, textually hard** — each record is one noisy free-text `title` blob (specs + brand + multilingual retailer fragments). Also exposes a derived **seen/unseen slice** (`wdc_slice_map`) to demonstrate the honest seen → unseen F1 drop at a fixed threshold. |
-| `febrl_person` | linkage | person | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
-| `opensanctions` | linkage | person/org | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
-| `geoer` | linkage | place | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
+| Benchmark | Task | Domain | Licence of the data | Why it's in the portfolio |
+| --- | --- | --- | --- | --- |
+| `febrl_dedup` | **dedup** | person | [ANUOS License 1.1](https://github.com/J535D165/recordlinkage) | **The deduplication target (FEBRL3).** The only **single-source** entry: one 5000-record table, 2000 entities, clusters of size 1–6 (835 singletons). Other benchmarks also have clusters > 2 (`dblp_scholar` reaches 37, `amazon_google` 6), but theirs come from the transitive closure of a cross-source link file; here gold is entity **membership** read directly from the generator, so the multi-record clusters are real entities rather than closure artifacts. Blocking PC 0.9552 at the pinned `k=50`. **Caveat:** synthetic (ANU generator + injected corruptions), so its corruptions are typo/OCR/field-swap shaped and do not stand in for real-world messiness; and the entity/record ratio puts the all-singletons sanity floor at BCubed F1 0.5721 — read `delta_above_floor`, not the raw BCubed. |
+| `fodors_zagat` | linkage | restaurant | [not stated](https://github.com/qcri/DeepER) | **Saturated regression guard.** Tiny, easy, blocking Pair-Completeness ≥ 0.99 — the "nothing should ever regress here" floor. |
+| `abt_buy` | linkage | product | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Product regression guard.** Short, noisy product titles; a standard DeepMatcher band to hold the line against. |
+| `amazon_google` | linkage | product | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Hard product guard.** Unsaturated — blocking PC ~0.84 caps recall, so it separates weak from strong scorers (used as the discrimination check). |
+| `dblp_acm` | linkage | bibliographic | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Clean, 1:1, gate-passing.** High-quality bibliographic records; blocking PC saturates early. The "does the honest pipeline pass a clean gate" check. |
+| `dblp_scholar` | linkage | bibliographic | [CC BY 4.0](https://dbs.uni-leipzig.de/research/projects/benchmark-datasets-for-entity-resolution) | **Many-to-many bibliographic.** Match graph has clusters > 2 records. **Caveat:** ~60% of gold pairs are *intra-source*, so the cross-source blocking PC reads ~0.39 — a many-to-many closure artifact, **not** a blocking failure (true cross-source recall is ~0.99). Read the loader header before concluding "blocking is bad". |
+| `walmart_amazon` | linkage | product | [not stated](https://huggingface.co/datasets/matchbench/Walmart-Amazon) | **Harder product.** Long, structured product records; blocking honestly *misses* — highest measured PC ~0.877 (gate not met), recorded in `WALMART_AMAZON_ACHIEVED_PC`. A dataset where the ceiling is a real, documented shortfall. |
+| `wdc_computers` | linkage | product | [not stated](https://huggingface.co/datasets/matchbench/WDC-computers) | **Title-only, textually hard** — each record is one noisy free-text `title` blob (specs + brand + multilingual retailer fragments). Also exposes a derived **seen/unseen slice** (`wdc_slice_map`) to demonstrate the honest seen → unseen F1 drop at a fixed threshold. |
+| `febrl_person` | linkage | person | [ANUOS License 1.1](https://github.com/J535D165/recordlinkage) | **Synthetic person set (FEBRL4).** A *second entity type* (not a product/bibliographic record) — the generality check that the pipeline isn't product-shaped. |
+| `opensanctions` | linkage | person/org | [CC BY-NC 4.0](https://www.opensanctions.org/licensing/) | **External baseline only — not bundled.** CC-BY-NC 4.0 is incompatible with langres's Apache-2.0 license, so it is never vendored; `get_benchmark` raises `ExternalBenchmarkError` pointing at where to fetch it and the published matcher F1 baselines. |
+| `geoer` | linkage | place | [not stated](https://github.com/PasqualeTurin/Geo-ER) | **External, pairs only — not bundled.** The source has no licence, and it labels pairs, not entities, so it cannot be a `Benchmark`. Read it with `langres.data.geoer`; see [Match places](#6-match-places). |
+| `magellan_784` | linkage | mixed | [not stated](https://sites.google.com/site/anhaidgroup/useful-stuff/the-magellan-data-repository) | **External, pairs only — not bundled.** 24 small datasets on 12 topics; the source states no licence. Read them with `langres.data.magellan_784`; see [24 small datasets](#7-24-small-datasets-on-many-topics). |
+| `flexer` | linkage | product | [Apache-2.0 (repository; data not mentioned)](https://github.com/BarGenossar/FlexER) | **External, pairs only — not bundled.** 56,319 product pairs in three datasets, each pair with one label per meaning of "the same" (same product, same brand, same category). Read them with `langres.data.flexer`; see [Several meanings of "the same"](#8-several-meanings-of-the-same). |
+| `billiger` | linkage | product | [not stated](https://github.com/wbsg-uni-mannheim/billiger-de-products) | **External, pairs only — not bundled.** German product offers with an English translation; half of the test products do not occur in training. Read them with `langres.data.billiger`; see [German and English offers](#9-german-and-english-offers). |
 
 ### 2a. Deduplication, scored on clusters
 
@@ -401,6 +406,10 @@ uv sync
 uv run python examples/research/profile_accretion_replication.py     # downloads ~28 MB once
 ```
 
+Licence of the data, as [the repository](https://github.com/xuemian168/profile-accretion)
+states it: the records are from FOPPA (CC BY 4.0) and the TED CSV dataset (EU reuse policy),
+the authors' own tables are CC BY 4.0.
+
 The script replays the paper's online linker from the authors' archived scores,
 rebuilds their prompts, recomputes the false-match, recall and online-linking tables,
 and scores the $0 baselines. A successful run exits 0. Any mismatch, unexpected skip
@@ -465,7 +474,7 @@ Once downloaded, read the pairs with `langres.data.geoer.load_geoer(data_dir, "o
 where `data_dir` is the `data/train_valid_test` folder below `tmp/geoer/`.
 `langres.core.geo.haversine_metres` gives the distance in metres for numbers or arrays.
 
-- **No data is shipped.** The source repository has no licence. The files are downloaded
+- **Licence: not stated**, so no data is shipped. The files are downloaded
   from a pinned commit into the gitignored `tmp/` and hash-checked. Do not pass them on.
 - **There are only pair labels.** Joining the matches into clusters contradicts some
   labelled non-matches, so `get_benchmark("geoer")` raises instead of inventing entities.
@@ -474,3 +483,100 @@ where `data_dir` is the `data/train_valid_test` folder below `tmp/geoer/`.
   comparable, but a model that remembers records could profit from it.
 - **The published values may be for other test pairs.** That paper does not say that it
   used the split files as published.
+
+## 7. 24 small datasets on many topics
+
+The "784" collection of the Magellan Data Repository (University of Wisconsin-Madison, 2015)
+holds 24 datasets of 373 to 600 labelled pairs each: restaurants, movies, books, e-books,
+music, anime, beer, bikes, citations, cosmetics, electronics and baby products.
+
+```bash
+uv run python examples/research/magellan_784_audit.py     # downloads ~12 MB once, no model calls
+```
+
+The script checks the files, audits the labels and scores free rules. Results:
+[`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/magellan_784/report.md).
+Once downloaded, read a dataset with
+`langres.data.magellan_784.load_magellan_784(Path("tmp/magellan_784"), "restaurants2")`.
+
+- **Licence: not stated**, so no data is shipped. This holds for the source and for the study. The files stay in the gitignored
+  `tmp/` and are hash-checked. Do not pass them on.
+- **Two datasets have a published split:** `restaurants2` and `movies1`, called `zomato_yelp`
+  and `rotten_imdb` in the
+  [study that split them](https://github.com/Jantory/cross-dataset-em-study). Use
+  `dataset.split` to compare with it. For the others `dataset.split` is `None`: if you split
+  them, say how, and keep in mind that records occur in several pairs.
+- **"The same" means something else in each dataset.** In `books3` and `books5` two editions of
+  a book are different; in `books2` and `books4` they are sometimes a match. In `citations`,
+  records of the same paper with different types, such as conference paper and article, are
+  mostly labelled as non-matches.
+- **Do not use `electronics` to measure quality.** Claude read all 58 matches: about 47 are
+  similar but different products, for example two laptop bags of different brands.
+- **Some are too easy.** Title similarity alone reaches an F1 above 97% on `anime`, `ebooks2`,
+  `movies1`, `movies2` and `movies3`.
+- **The datasets overlap.** The movie sets share films, `ebooks1` and `ebooks2` share books, and
+  `restaurants1` and `restaurants2` share restaurants. Remove shared records before you train on one and test on another.
+
+## 8. Several meanings of "the same"
+
+[FlexER](https://arxiv.org/abs/2209.07569) (Genossar et al., SIGMOD 2023) labels the same pair
+of products several times. Two shoes can be the same brand but not the same product; which of
+the two counts depends on the task.
+
+| Dataset | Pairs | Meanings, in the order of `labels` |
+| --- | --- | --- |
+| `amazon_mi` | 15,404 | `equivalence`, `same_brand`, `similar_category_set`, `same_main_category`, `same_main_category_and_similar_category_set` |
+| `walmart_amazon` | 10,242 | `equivalence`, `same_brand`, `same_main_category`, `same_general_category` |
+| `wdc` | 30,673 | `equivalence`, `same_category`, `same_general_category` |
+
+```bash
+uv run python examples/research/flexer_audit.py     # downloads ~33 MB once, no model calls
+```
+
+Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/flexer/report.md).
+Once downloaded, read a dataset with
+`langres.data.flexer.load_flexer(Path("tmp/flexer/data"), "wdc")`. Each pair has `labels`, for
+example `{"equivalence": False, "same_category": True, "same_general_category": True}`.
+
+- **Licence: Apache-2.0 for the repository.** That covers what its authors own, such as the
+  labels, but not necessarily the product texts from Amazon, Walmart and other web shops, which
+  the repository does not mention. The WDC offers come from the Common Crawl, whose
+  [terms of use](https://commoncrawl.org/terms-of-use) apply. So no data is shipped. Do not pass
+  the files on.
+- **The files only number the meanings, they do not name them.** Our names follow the
+  order in the paper. For `walmart_amazon` and `wdc` the share of positive labels equals the
+  paper's. For `amazon_mi` it differs by up to 3 points, and by about 15 for the last meaning,
+  whose labels are stricter than the paper's definition.
+- **In `amazon_mi`, `equivalence` includes variants.** Different sizes, colours and flavours are
+  often labelled equivalent, and in other pairs they are not.
+- **Do not trust the test split of `wdc`.** 1,382 of its 6,137 test pairs also occur in train or
+  valid. 388 pairs in the dataset compare a text with itself and are labelled as different.
+- **`walmart_amazon` is not new data.** All its matches are in the `walmart_amazon` benchmark that
+  langres ships; only the brand and category labels are new.
+
+## 9. German and English offers
+
+[Billiger.de Products](https://arxiv.org/abs/2609.37713) (Steiner et al., 2026) has product
+offers from the German price comparison site billiger.de and an English translation of each.
+`langres.data.billiger` reads the setting the authors recommend: 80% corner cases, tested on
+the Half-Seen test set (4,427 pairs, 339 matches), where half of the products are not in train.
+
+```bash
+uv run python examples/research/billiger_audit.py     # downloads ~55 MB once, no model calls
+```
+
+Results: [`report.md`](https://github.com/fxd24/langres/blob/main/examples/research/results/billiger/report.md).
+Once downloaded, read it with
+`langres.data.billiger.load_billiger(Path("tmp/billiger/data"), language="de", size="large")`.
+
+- **Licence: not stated.** The authors release the data with the permission of solute GmbH, the
+  operator of billiger.de. That is not a licence for others, so no data is shipped. Do not pass
+  the files on.
+- **Train and test labels follow different rules.** In train and valid, the same product id means
+  match. In test the authors corrected labels by hand: 117 of the 444 pairs with the same
+  product id are non-matches there. So train probably has wrong matches too; we found no count.
+- **The corrections may favour GPT models.** The authors reviewed the test pairs where a GPT
+  matcher disagreed with the label. Keep that in mind when you compare with their GPT-5.2 values.
+- **`pair.products` almost gives away the label.** Never show it to a matcher.
+- **The rest of the benchmark is not read:** the 20% and 50% corner-case sets, the Seen and
+  Unseen test sets, and the test set with one German and one English offer per pair.

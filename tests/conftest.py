@@ -4,6 +4,8 @@ import os
 from collections.abc import Iterable
 from typing import Any
 
+import pytest
+
 # W0.4 SPEND-SAFETY: the handful of @pytest.mark.integration tests that make a
 # real, billed OpenRouter call must never run by accident. A key alone used to
 # be enough to trigger them -- and litellm's import-time load_dotenv() side
@@ -51,4 +53,26 @@ def edge_list_from_groups(groups: Iterable[Any]) -> list[frozenset[str]]:
     return [frozenset([group.anchor.id, member.id]) for group in groups for member in group.members]
 
 
-# Add shared fixtures here as needed
+@pytest.fixture(scope="session")
+def tiny_gpt2(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A folder with an untrained two-layer GPT-2 that knows eight colours. No download."""
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    from tokenizers import Tokenizer, models, pre_tokenizers
+
+    words = ["[UNK]", "<end>", "N", "/", "A", "B", "COL", ",", ".", "<", ">", "p", "?"]
+    words += "red blue green black white pink grey brown".split()
+    words += "Record is Given the attributes of two records are they same".split()
+    raw = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="[UNK]"))
+    raw.pre_tokenizer = pre_tokenizers.Whitespace()
+    folder = tmp_path_factory.mktemp("tiny-gpt2")
+    transformers.PreTrainedTokenizerFast(
+        tokenizer_object=raw, unk_token="[UNK]", eos_token="<end>", model_max_length=128
+    ).save_pretrained(folder)
+    torch.manual_seed(0)
+    config = transformers.GPT2Config(
+        vocab_size=len(words), n_positions=128, n_embd=32, n_layer=2, n_head=2,
+        bos_token_id=1, eos_token_id=1,
+    )  # fmt: skip
+    transformers.GPT2Model(config).save_pretrained(folder)
+    return str(folder)

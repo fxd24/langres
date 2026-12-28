@@ -25,15 +25,19 @@ Three pipeline roles can be trained, each with its own fit signature:
   :class:`~langres.training.calibration.Calibrator` implements it, consumed by
   ``Resolver.fit(method=Platt()/Isotonic())``.
 
+A training *method* has its own contract, ``MatcherTrainer``: it turns labelled records into a
+finished matcher, which ``Resolver.fit(method=...)`` then puts into the pipeline.
+
 See ``Resolver.fit()`` for how the matcher mixins are consumed, and
 docs/TECHNICAL_OVERVIEW.md ("Fit-hook contract") for the full picture.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import Any, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
+from langres.core.matcher import Matcher
 from langres.core.models import ERCandidate
 
 # Generic type variable for schema types (must be a Pydantic model). Defined
@@ -136,5 +140,32 @@ class CalibratorFitMixin(Protocol):
 
         Returns:
             One calibrated probability per input score.
+        """
+        ...  # pragma: no cover — Protocol method body, never executed
+
+
+@runtime_checkable
+class MatcherTrainer(Protocol):
+    """A training method that turns labelled records into a finished matcher.
+
+    A :class:`~langres.core.methods_api.Method` of kind ``"finetune"`` that has this function
+    is trained on the labels themselves; ``Resolver.fit`` runs no candidate search for it.
+    """
+
+    def fit_matcher(
+        self,
+        sources: Mapping[str, Any],
+        *,
+        valid: Mapping[str, Any] | None = None,
+        seed: int = 0,
+    ) -> Matcher[Any]:
+        """Train a matcher.
+
+        Args:
+            sources: Labelled datasets by name
+                (:data:`~langres.training.anymatch.LabeledSource`). ``Resolver.fit`` passes
+                one, named ``"data"``.
+            valid: Pairs that decide when to stop, in the same form.
+            seed: Fixes every random choice.
         """
         ...  # pragma: no cover — Protocol method body, never executed

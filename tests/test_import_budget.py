@@ -611,10 +611,10 @@ def test_finetune_surface_stays_import_light() -> None:
 
 
 def test_anymatch_parts_stay_import_light() -> None:
-    """The trainable classifier and its training pairs load no model library until ``fit``."""
+    """The trainable classifier and ``AnyMatch`` load no model library until ``fit``."""
     script = (
         "import sys; import langres.core.matchers.sequence_classifier; "
-        "import langres.training.anymatch; "
+        "import langres; langres.AnyMatch(tracker='trackio'); "
         "leaked = [m for m in ['torch', 'transformers', 'sklearn', 'litellm'] if m in sys.modules]; "
         "assert not leaked, leaked"
     )

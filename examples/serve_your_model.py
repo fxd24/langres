@@ -63,10 +63,7 @@ class Company(BaseModel):
 
     ``dedupe(records, matcher=my_matcher)`` used to infer this from the records'
     keys. That convenience is gone with the verbs: ``ERModel.from_schema`` wants
-    a real schema, because an *inferred* one is an ephemeral class a fresh
-    process cannot import back — so it could never round-trip through
-    ``save()``/``load()``, which is precisely what you want for a model you
-    fine-tuned and intend to serve. Six lines, once.
+    a real schema. Six lines, once.
     """
 
     id: str

@@ -43,6 +43,12 @@
   with other columns. `langres.training.anymatch.anymatch_pairs` builds the training pairs
   of the [AnyMatch paper](https://arxiv.org/abs/2409.04073) from your records and labels.
   Needs `langres[semantic,trained]`.
+- **`fit(method=AnyMatch())`** trains such a matcher inside a pipeline, and
+  `AnyMatch().fit_matcher({"name": (records, labels)})` trains one on several datasets.
+  `AnyMatch(tracker="trackio")` shows the loss after every epoch. See
+  [Getting started](https://github.com/fxd24/langres/blob/main/docs/GETTING_STARTED.md#or-train-a-small-language-model-yourself).
+- `Resolver.from_schema(blocker="embedding")` compares each record only with its nearest ones,
+  with any matcher.
 - `langres.data.pairs_from_labels` turns records and labels into training pairs without a
   candidate search. `langres.data.value_pairs` makes pairs of single values from them.
 - **`Canonicalizer.merge`** returns the values of `canonicalize` with their provenance.
@@ -50,6 +56,22 @@
   OpenStreetMap, Foursquare and Yelp. The data has no licence, so it is not shipped;
   `examples/research/geoer_baselines.py` downloads it and scores free baselines. See
   [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#6-match-places).
+- **24 small labelled datasets on many topics:** `langres.data.magellan_784` reads the "784"
+  collection of the Magellan Data Repository. No data is shipped, because the source states no
+  licence; `examples/research/magellan_784_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#7-24-small-datasets-on-many-topics).
+- **Product pairs with one label per meaning of "the same":** `langres.data.flexer` reads the
+  three FlexER datasets, where a pair can be the same brand but not the same product. No data
+  is shipped; `examples/research/flexer_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#8-several-meanings-of-the-same).
+- **German product offers with an English translation:** `langres.data.billiger` reads the
+  recommended setting of Billiger.de Products. No data is shipped, because the source states no
+  licence; `examples/research/billiger_audit.py` downloads and audits it. See
+  [Benchmarks](https://github.com/fxd24/langres/blob/main/docs/BENCHMARKS.md#9-german-and-english-offers).
+- **Every benchmark states the licence of its data:** `BenchmarkEntry.license` and
+  `BenchmarkEntry.source_url`, also shown when you ask for a dataset that langres does not
+  ship. Both are optional for your own entries. The notes on Walmart-Amazon and
+  WDC computers no longer claim CC-BY 4.0, because no source states it.
 - **`langres.core.geo.haversine_metres`** gives the distance in metres between
   coordinates, for numbers or arrays. `point_distance_metres` does the same for one pair,
   much faster.
@@ -74,6 +96,18 @@
 
 ### Fixed
 
+- On macOS, running a torch model after a FAISS search crashed or hung forever, for example
+  when training a matcher in a pipeline with embedding search. langres now sets
+  `OMP_NUM_THREADS=1` on macOS when it loads FAISS, unless you have set it yourself.
+- **A model that inferred its schema now loads in a new process.** Without `schema=`,
+  `save` stored only a generated schema name, so `load` raised `SchemaNotRegistered`
+  anywhere else. It now also stores the field names, and `load` rebuilds the schema from
+  them. For a model saved earlier, the error says how to save it again. Models with your
+  own schema are saved as before, and that schema must still be registered before
+  loading. The `recipe_id` and the `replay_prefix_id` of a model with an inferred schema
+  change, so earlier runs and checkpoints of such a model are not reused.
+- `Resolver.from_schema(matcher="embedding")` can now be saved and loaded. `save` used to
+  raise an error.
 - **A second `dedupe` or `compare` no longer fails on records with numbers.** Without
   `schema=`, the first call turns every value into text, but later calls on the same model
   did not and raised a `ValidationError`. All later calls now convert the same way,

@@ -191,7 +191,9 @@ class FitReport(BaseModel):
             iff ``split`` is not ``None`` -- the only split algorithm).
         coverage: Blocking coverage of the labeled positives, or ``None`` when
             fit was given pre-aligned labels (no id-join, so no coverage) or
-            nothing trained.
+            nothing trained. Also ``None`` for ``AnyMatch``, which trains on the labels
+            without a search; ``align_pairs(model.candidates(records), labels).coverage``
+            measures the search.
         threshold: The decision threshold in force after this fit, or ``None``.
         threshold_fit: Where that threshold came from -- derived from labels or
             left at its constructed default (see :class:`ThresholdFit`), or
@@ -368,7 +370,9 @@ class FitReport(BaseModel):
 
         lines.append("## Gold coverage (labeled positives kept by blocking)")
         if self.coverage is None:
-            lines.append("- Not computed (fit received pre-aligned labels or nothing trained).")
+            lines.append(
+                "- Not computed (fit ran no search, received pre-aligned labels, or nothing trained)."
+            )
         else:
             c = self.coverage
             lines += [

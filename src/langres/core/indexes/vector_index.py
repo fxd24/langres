@@ -14,6 +14,7 @@ Key design principles:
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import ClassVar, Literal, Protocol, cast
 
@@ -22,6 +23,10 @@ from typing import ClassVar, Literal, Protocol, cast
 # into the documented workaround before faiss loads keeps the dev/test flow
 # (parallel pytest) stable. No effect once an OpenMP runtime is already loaded.
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+# That alone turns the abort into a crash or an endless wait as soon as a torch model runs.
+# One OpenMP thread avoids both. Models on the GPU are not slowed down.
+if sys.platform == "darwin":
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import faiss
 import numpy as np

@@ -191,7 +191,7 @@ print(json.dumps(sorted(sorted(c) for c in model.dedupe(records))))
 
 
 def test_after_save_and_load(tmp_path: Path) -> None:
-    """A fresh process knows the schema only once it has inferred the same fields itself."""
+    """It does not matter whether the new process has inferred the same fields itself."""
     bound().save(tmp_path / "model")
     assert FuzzyString.load(tmp_path / "model").dedupe(RECORDS) == [{"1", "2"}]
 
@@ -208,9 +208,7 @@ def test_after_save_and_load(tmp_path: Path) -> None:
             env={**os.environ, "PYTHONPATH": path},
         )
 
-    direct = load("direct")
-    assert direct.returncode != 0
-    assert "SchemaNotRegistered" in direct.stderr
-    after_first = load("first")
-    assert after_first.returncode == 0, after_first.stderr
-    assert json.loads(after_first.stdout) == [["1", "2"]]
+    for order in ("direct", "first"):
+        loaded = load(order)
+        assert loaded.returncode == 0, loaded.stderr
+        assert json.loads(loaded.stdout) == [["1", "2"]]

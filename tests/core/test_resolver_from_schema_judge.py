@@ -4,6 +4,9 @@ Zero-spend: the "zero_shot_llm" branch is only exercised up to construction
 (model/price), never a real `.forward()` call.
 """
 
+from pathlib import Path
+from typing import Any
+
 import pytest
 from dspy.utils.dummies import DummyLM
 from pydantic import BaseModel
@@ -50,6 +53,20 @@ class TestFromSchemaJudgeOptions:
 
         resolver = Resolver.from_schema(ResolverJudgeCo, matcher="embedding")
         assert isinstance(resolver.blocker, VectorBlocker)
+
+    @pytest.mark.parametrize("matcher", ["string", "embedding"])
+    def test_embedding_search_can_be_saved(self, matcher: Any, tmp_path: Path) -> None:
+        from langres.core.blockers.vector import VectorBlocker
+
+        resolver = Resolver.from_schema(ResolverJudgeCo, matcher=matcher, blocker="embedding")
+        resolver.save(tmp_path)
+        loaded = Resolver.load(tmp_path)
+        assert isinstance(loaded.blocker, VectorBlocker)
+        assert loaded.blocker.config == resolver.blocker.config  # type: ignore[attr-defined]
+
+    def test_unknown_blocker_is_an_error(self) -> None:
+        with pytest.raises(ValueError, match="blocker='all'"):
+            Resolver.from_schema(ResolverJudgeCo, blocker="all")  # type: ignore[arg-type]
 
     @pytest.mark.slow
     def test_embedding_judge_resolves_without_similarity_score_error(self) -> None:

@@ -62,6 +62,7 @@ from langres.core.feature import FeatureSpec
 from langres.core.fit import (
     BlockerFitMixin,
     CalibratorFitMixin,
+    MatcherTrainer,
     SupervisedFitMixin,
     UnsupervisedFitMixin,
 )
@@ -232,7 +233,7 @@ def _build_module_for_judge(
 
 
 def _build_embedding_blocker(schema: type[BaseModel]) -> "VectorBlocker[Any]":
-    """Build the ``VectorBlocker`` a ``matcher="embedding"`` pipeline needs.
+    """Build the ``VectorBlocker`` of ``blocker="embedding"`` and ``matcher="embedding"``.
 
     ``AllPairsBlocker``'s candidates never carry ``similarity_score``, which
     ``EmbeddingScoreMatcher`` requires to score -- ``matcher="embedding"`` must
@@ -246,19 +247,15 @@ def _build_embedding_blocker(schema: type[BaseModel]) -> "VectorBlocker[Any]":
     from langres.core.blockers.vector import VectorBlocker
     from langres.core.embeddings import SentenceTransformerEmbedder
     from langres.core.indexes.vector_index import FAISSIndex
-
-    field_names = [spec.name for spec in StringComparator.from_schema(schema).feature_specs]
-
-    def extract(entity: Any) -> str:
-        parts = [str(getattr(entity, name)) for name in field_names if getattr(entity, name, None)]
-        return " ".join(parts)
-
     from langres.core.method_registry import DEFAULT_EMBEDDING_MODEL
 
     embedder = SentenceTransformerEmbedder(DEFAULT_EMBEDDING_MODEL)
     index = FAISSIndex(embedder=embedder, metric="cosine")
     return VectorBlocker(
-        vector_index=index, schema=schema, text_field_extractor=extract, k_neighbors=10
+        vector_index=index,
+        schema=schema,
+        text_field_extractor="concat_comparable_fields",  # by name, so that it can be saved
+        k_neighbors=10,
     )
 
 
@@ -364,6 +361,7 @@ class ERModel(ModelRun, ModelPersistence):
         exclude: set[str] | None = None,
         extra_features: Sequence[FeatureSpec] | None = None,
         matcher: "_FromSchemaJudge | Matcher[Any]" = "string",
+        blocker: Literal["embedding"] | None = None,
         model: str | None = None,
         entity_noun: str = "entity",
         prompt_template: str | None = None,
@@ -407,6 +405,9 @@ class ERModel(ModelRun, ModelPersistence):
                 labeled data before it can score), or a ``Matcher`` instance. This
                 is an explicit switch: there is no ``"auto"`` key-based
                 resolution. A paid matcher is spend-capped, via ``budget_usd``.
+            blocker: ``"embedding"`` compares each record only with its 10 nearest by
+                embedding (needs the ``[semantic]`` extra). Use it with a slow matcher.
+                By default all pairs are compared.
             model: Model id override for ``matcher="zero_shot_llm"``/``"prompt_llm"``.
             entity_noun: Domain noun woven into the LLM judge's prompt.
             prompt_template: ``matcher="prompt_llm"`` only: custom prompt with
@@ -427,8 +428,11 @@ class ERModel(ModelRun, ModelPersistence):
         Raises:
             ValueError: For an unsupported ``judge`` name, or a prompt-seam
                 kwarg with a non-``"prompt_llm"`` judge (never silently
-                ignored). Also for ``extra_features`` a matcher would ignore.
+                ignored). Also for ``extra_features`` a matcher would ignore, and for
+                an unsupported ``blocker``.
         """
+        if blocker not in (None, "embedding"):
+            raise ValueError(f"unsupported blocker={blocker!r}; use 'embedding' or leave it out.")
         from langres.core.blockers.all_pairs import AllPairsBlocker
         from langres.core.method_registry import get_method
 
@@ -462,13 +466,13 @@ class ERModel(ModelRun, ModelPersistence):
             entity_noun=entity_noun,
             judge_params=judge_params or None,
         )
-        blocker: Blocker[Any] = (
+        search: Blocker[Any] = (
             _build_embedding_blocker(schema)
-            if matcher == "embedding"
+            if "embedding" in (blocker, matcher)
             else AllPairsBlocker(schema=schema)
         )
         return cls(
-            blocker=blocker,
+            blocker=search,
             comparator=comparator,
             matcher=module,
             clusterer=Clusterer(threshold=threshold),
@@ -980,6 +984,9 @@ class ERModel(ModelRun, ModelPersistence):
     ) -> Self:
         """Fit via fine-tuning (``method.kind == "finetune"``): QLoRA train → serve.
 
+        A method that builds its own matcher (:class:`~langres.core.fit.MatcherTrainer`, such
+        as ``AnyMatch``) goes to :meth:`_fit_matcher_trainer` instead.
+
         Aligns the labeled ``pairs`` to candidates, fine-tunes ``method.base`` on
         them (:func:`~langres.training.finetune.run_finetune`), repoints this
         Resolver's matcher at the resulting ``model_ref`` as an in-process,
@@ -998,6 +1005,11 @@ class ERModel(ModelRun, ModelPersistence):
             ValueError: If neither ``pairs`` nor ``labels`` is given (fine-tuning
                 needs supervision), or both are.
         """
+        if isinstance(method, MatcherTrainer):
+            return self._fit_matcher_trainer(
+                data, labels=labels, pairs=pairs, split=split, seed=seed, method=method
+            )
+
         from langres.training.finetune import FINETUNE_YES_NO_PROMPT, QLoRA, run_finetune
         from langres.core.matchers.llm_judge import LLMMatcher
         from langres.core.model_ref import to_config
@@ -1074,6 +1086,56 @@ class ERModel(ModelRun, ModelPersistence):
             cost=outcome.dollars,
             gpu_seconds=outcome.gpu_seconds,
             model_ref=to_config(outcome.model_ref),
+            run_ref=current_run.get(),
+        )
+        return self
+
+    def _fit_matcher_trainer(
+        self,
+        data: list[Any],
+        *,
+        labels: Sequence[bool] | None,
+        pairs: str | Path | Sequence[LabeledPair] | Sequence[Correction] | None,
+        split: float | None,
+        seed: int,
+        method: MatcherTrainer,
+    ) -> Self:
+        """Train a new matcher on the labelled pairs themselves; no candidate search runs.
+
+        So a labelled match that the search would miss is trained on, and the report has no
+        coverage.
+        """
+        from langres.data.mining import pairs_from_labels
+
+        name = type(method).__name__
+        if pairs is None or labels is not None:
+            raise ValueError(f"{name} trains on labels by record id: pass pairs=, not labels=.")
+        if self.schema is None:
+            raise ValueError(f"{name} needs a pipeline whose blocker was built with schema=.")
+        threshold = self.clusterer.threshold
+        labelled = [c for c, _ in pairs_from_labels(data, pairs, schema=self.schema)]
+        aligned = align_pairs(labelled, pairs, split=split, seed=seed)
+        self.module = method.fit_matcher({"data": aligned.train}, seed=seed)
+
+        metrics: PairMetrics | None = None
+        if aligned.valid.candidates:
+            gold = {
+                _pair_key(c)
+                for c, label in zip(aligned.valid.candidates, aligned.valid.labels, strict=True)
+                if label
+            }
+            judgements = list(self._scorer().forward(iter(aligned.valid.candidates)))
+            metrics = classify_pairs(judgements, gold, threshold)
+
+        self.fit_report_ = FitReport.build(
+            trainable=f"{type(self.module).__name__} ({name})",
+            trained=True,
+            n_train=len(aligned.train.labels),
+            n_valid=len(aligned.valid.labels),
+            split=split,
+            seed=seed,
+            threshold=threshold,
+            metrics=metrics,
             run_ref=current_run.get(),
         )
         return self

@@ -385,6 +385,64 @@ Depth: [`EXPERIMENTS.md` § The fit seam](EXPERIMENTS.md) and
 [`examples/flywheel_closed_loop.py`](https://github.com/fxd24/langres/blob/main/examples/flywheel_closed_loop.py)
 (the deeper harness, which builds `train_candidates` / `student_scores` for you).
 
+#### Or train a small language model yourself
+
+`AnyMatch` trains GPT-2 (124M parameters) on your labelled pairs, on your own machine and
+without an API. It follows the [AnyMatch paper](https://arxiv.org/abs/2409.04073). It needs
+`langres[semantic]`, `[trained]` for more than 1,200 labelled pairs, and `[trackio]` to watch it.
+
+<!-- docs-gate: requires-extra=semantic -->
+```python
+from pydantic import BaseModel
+from langres import AnyMatch, Correction, Resolver, align_pairs
+
+class Product(BaseModel):
+    id: str
+    name: str | None = None
+    price: str | None = None
+
+records = [{"id": "a1", "name": "Bose QC 35 II black", "price": "299"}, ...]
+labels = [                                          # or the path of a corrections.jsonl
+    Correction(left_id="a1", right_id="b7", label=True),
+    Correction(left_id="a1", right_id="b9", label=False), ...
+]
+
+model = Resolver.from_schema(Product, blocker="embedding", threshold=0.5)
+model.fit(records, pairs=labels, split=0.2, method=AnyMatch(tracker="trackio"))
+print(model.fit_report_.metrics)                    # on the 20% that was held out
+
+model.save("my-anymatch")                           # before any search, see below
+print(align_pairs(model.candidates(records), labels).coverage)   # matches the search finds
+result = Resolver.load("my-anymatch").dedupe(records)
+```
+
+- **Labels** need both kinds: matches, and pairs that you looked at and that are different.
+  Write them as `Correction`. `LabeledPair` is for labels read from a judgement log and also
+  asks for a `score` and a `source`.
+- **Watch the training:** run `trackio show --project train-matcher` in a second terminal. It
+  shows the loss and `early_stopping_f1` after every epoch. That F1 only decides when to stop and
+  looks better than the matcher is; the quality is in `fit_report_.metrics`. `"wandb"` and
+  `"mlflow"` work too. Without `tracker=` nothing is recorded.
+- **Leave out columns that contain the answer**, such as a cluster number. The model reads every
+  column of the schema except `id`.
+- **Save before you search.** After `candidates` or `dedupe`, a saved folder also contains the
+  text of your records. The folder has the trained weights, about 500 MB.
+- **`blocker="embedding"`** compares each record with its 10 nearest only. The default compares
+  all pairs, which is too slow for a language model on more than a few hundred records.
+- **The same seed** gives the same training pairs on one machine with fixed package versions. On
+  another machine a few of them can differ.
+
+To train on several datasets, also with different columns, give each a name. The matcher can
+then be used on records with yet other columns:
+
+<!-- docs-gate: requires-extra=semantic -->
+```python
+matcher = AnyMatch().fit_matcher(
+    {"products": (records, labels), "customers": (customers, customer_labels)}
+)
+places = Resolver.from_schema(Place, blocker="embedding", matcher=matcher, threshold=0.5)
+```
+
 ### 6. Cascade — cheap everywhere, frontier only at the margin
 
 `CascadeMatcher` runs the student on every pair and escalates **only** pairs whose

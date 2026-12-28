@@ -28,8 +28,9 @@ from langres.core.named_callable import resolve_named
 from langres.core.registry import (
     UnknownComponentType,
     get_component,
-    get_schema,
     register,
+    schema_from_config,
+    schema_to_config,
 )
 from langres.core.reports import CandidateInspectionReport
 from langres.core.serialization import ComponentSpec, SerializableState
@@ -619,7 +620,7 @@ class VectorBlocker(Blocker[SchemaT]):
             config=_index_config_dict(self.vector_index),
         )
         return {
-            "schema_type_name": self._schema_type_name,
+            **schema_to_config(self._schema_type_name),
             "text_field": self._text_field,
             "text_field_extractor": self._extractor_name,
             "k_neighbors": self.k_neighbors,
@@ -652,7 +653,7 @@ class VectorBlocker(Blocker[SchemaT]):
         Returns:
             A VectorBlocker equivalent to the one that produced ``config``.
         """
-        schema = get_schema(str(config["schema_type_name"]))
+        schema = schema_from_config(config)
         index_spec = config["vector_index"]
         if not isinstance(index_spec, ComponentSpec):
             index_spec = ComponentSpec.model_validate(index_spec)

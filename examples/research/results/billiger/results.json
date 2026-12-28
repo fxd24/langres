@@ -1,0 +1,124 @@
+{
+ "splits": {
+  "train_small": {
+   "pairs": 2475,
+   "offers": 1000,
+   "products": 500,
+   "matches": 492,
+   "repeated_pairs": 0,
+   "same_product": 492,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 5,
+   "unlike_names_match": 99,
+   "non_match_inside_cluster": 0
+  },
+  "train_medium": {
+   "pairs": 5897,
+   "offers": 1500,
+   "products": 500,
+   "matches": 1462,
+   "repeated_pairs": 0,
+   "same_product": 1462,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 13,
+   "unlike_names_match": 234,
+   "non_match_inside_cluster": 0
+  },
+  "train_large": {
+   "pairs": 26571,
+   "offers": 3498,
+   "products": 500,
+   "matches": 12747,
+   "repeated_pairs": 0,
+   "same_product": 12747,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 61,
+   "unlike_names_match": 1947,
+   "non_match_inside_cluster": 0
+  },
+  "valid_small": {
+   "pairs": 2470,
+   "offers": 1000,
+   "products": 500,
+   "matches": 485,
+   "repeated_pairs": 0,
+   "same_product": 485,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 5,
+   "unlike_names_match": 155,
+   "non_match_inside_cluster": 0
+  },
+  "valid_medium": {
+   "pairs": 3455,
+   "offers": 1000,
+   "products": 500,
+   "matches": 485,
+   "repeated_pairs": 0,
+   "same_product": 485,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 5,
+   "unlike_names_match": 155,
+   "non_match_inside_cluster": 0
+  },
+  "valid_large": {
+   "pairs": 4452,
+   "offers": 1000,
+   "products": 500,
+   "matches": 485,
+   "repeated_pairs": 0,
+   "same_product": 485,
+   "same_product_non_match": 0,
+   "other_product_match": 0,
+   "same_name_non_match": 5,
+   "unlike_names_match": 155,
+   "non_match_inside_cluster": 0
+  },
+  "test": {
+   "pairs": 4427,
+   "offers": 999,
+   "products": 500,
+   "matches": 339,
+   "repeated_pairs": 0,
+   "same_product": 444,
+   "same_product_non_match": 117,
+   "other_product_match": 12,
+   "same_name_non_match": 5,
+   "unlike_names_match": 108,
+   "non_match_inside_cluster": 6
+  }
+ },
+ "shared": {
+  "train, valid": {
+   "offers": 0,
+   "products": 500
+  },
+  "train, test": {
+   "offers": 0,
+   "products": 250
+  },
+  "valid, test": {
+   "offers": 0,
+   "products": 250
+  }
+ },
+ "aligned": true,
+ "rule": {
+  "de": {
+   "cutoff": 47.05882352941176,
+   "test_f1": 0.24726581074655254,
+   "all_match_f1": 0.14225765841376417,
+   "product_id_f1": 0.8352490421455939
+  },
+  "en": {
+   "cutoff": 48.421052631578945,
+   "test_f1": 0.2479030754892824,
+   "all_match_f1": 0.14225765841376417,
+   "product_id_f1": 0.8352490421455939
+  }
+ }
+}

@@ -24,7 +24,7 @@ import pytest
 from langres.core.blockers.all_pairs import AllPairsBlocker
 from langres.core.clusterer import Clusterer
 from langres.training.finetune import TrainOutcome
-from langres.curation.harvest import LabeledPair
+from langres.curation.harvest import Correction, LabeledPair
 from langres.core.matchers.cascade_judge import CascadeMatcher
 from langres.core.matchers.llm_judge import LLMMatcher
 from langres.core.methods_api import Method
@@ -442,3 +442,51 @@ def test_split_that_holds_out_nothing_warns_once_and_still_trains(
     assert report is not None
     assert (report.n_train, report.n_valid, report.metrics) == (5, 0, None)
     assert "quality was not measured" in report.to_markdown()
+
+
+# --- methods that build their own matcher from the labels (MatcherTrainer) -------------------
+
+
+class _Trainer(Method):
+    """Returns a string matcher and remembers what it was given."""
+
+    kind: ClassVar[str] = "finetune"
+    seen: list[Any] = []
+
+    def fit_matcher(self, sources: Any, *, valid: Any = None, seed: int = 0) -> Any:
+        self.seen.append((sources, valid, seed))
+        return Resolver.from_schema(CompanySchema).module
+
+
+_LABELS = [
+    Correction(left_id="a", right_id="b", label=True),
+    Correction(left_id="c", right_id="f", label=False),
+]
+
+
+def test_a_matcher_trainer_gets_the_labelled_pairs_and_its_matcher_is_used() -> None:
+    model, method = Resolver.from_schema(CompanySchema, threshold=0.5), _Trainer()
+    model.fit(RECORDS, pairs=_LABELS, method=method, seed=3)
+    [(sources, valid, seed)] = method.seen
+    assert (list(sources), valid, seed) == (["data"], None, 3)
+    assert [c.left.id for c in sources["data"].candidates] == ["a", "c"]
+    assert sources["data"].labels == [True, False]
+    assert model.fit_report_ is not None
+    assert model.fit_report_.metrics is None and model.fit_report_.coverage is None
+
+
+@pytest.mark.parametrize("given", [{}, {"labels": [True]}, {"labels": [True], "pairs": _LABELS}])
+def test_a_matcher_trainer_needs_pairs(given: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="pairs="):
+        Resolver.from_schema(CompanySchema).fit(RECORDS, method=_Trainer(), **given)
+
+
+def test_a_matcher_trainer_needs_the_pipeline_s_schema() -> None:
+    model = Resolver(
+        blocker=AllPairsBlocker(schema_factory=lambda r: CompanySchema(**r)),
+        comparator=None,
+        matcher=Resolver.from_schema(CompanySchema).module,
+        clusterer=Clusterer(threshold=0.5),
+    )
+    with pytest.raises(ValueError, match="schema="):
+        model.fit(RECORDS, pairs=_LABELS, method=_Trainer())
